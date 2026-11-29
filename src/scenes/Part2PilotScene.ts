@@ -104,6 +104,9 @@ export class Part2PilotScene extends Phaser.Scene{
  private lightPlatforms:{spec:LightPlatform;body:Phaser.Physics.Arcade.Sprite;art:Phaser.GameObjects.Image}[]=[];
  private relays:{spec:LightRelay & {requires?:string};view:Phaser.GameObjects.Rectangle}[]=[];
  private lit:string[]=[];
+ private opalPickups:{x:number;y:number;kind:'coin'|'shard';view:Phaser.GameObjects.Sprite;collected:boolean}[]=[];
+ private coins=0;
+ private shards=0;
  private furnace?:FurnaceState;
  private vents:{spec:ThermalVent;view:Phaser.GameObjects.Rectangle}[]=[];
  private shuttles:{spec:Shuttle;body:Phaser.Physics.Arcade.Sprite;art:Phaser.GameObjects.Image}[]=[];
@@ -141,7 +144,7 @@ export class Part2PilotScene extends Phaser.Scene{
   ensureBlockTextures(this);
   this.respawnX=150;this.respawnY=594;this.journeyGates=[];this.restoredBridges=[];this.journeyBeacon=undefined;this.journeyReached.clear();this.galleryGates=[];this.galleryCheckpoints=[];this.galleryShortcuts=[];this.gallerySeen.clear();this.caveVisited.clear();this.caveCheckpoints.clear();this.caveReturns=[];this.caveHatches=[];this.checkpointArts=[];this.routePortals=[];this.exitPortal=undefined;this.iceHazards=[];this.portalCooldown=0;this.sectorsSeen.clear();
   applyColorblind(this);this.foes=[];this.shots=[];this.enemyShots=[];this.slabs=[];this.complete=false;this.checkpoint=false;this.saved=true;this.t=0;this.wasGliding=false;this.crown=undefined;this.crownView=undefined;this.crownDanger=undefined;this.crownDanger2=undefined;this.crownHit=false;this.crownRitualRound=0;this.mid=undefined;this.near=undefined;this.crownArt=undefined;this.crownEffect=undefined;this.talking=false;this.finishing=false;this.earned=false;
-  this.sovereign=undefined;this.mirrorPlatforms=[];this.motionHistory=[];this.furnace=undefined;this.vents=[];this.shuttles=[];this.bloom=undefined;this.leviathan=undefined;this.waterZones=[];this.exitLabel=undefined;this.exitGate=undefined;this.checkpointMark=undefined;this.lightPlatforms=[];this.relays=[];this.lit=[];
+  this.sovereign=undefined;this.mirrorPlatforms=[];this.motionHistory=[];this.furnace=undefined;this.vents=[];this.shuttles=[];this.bloom=undefined;this.leviathan=undefined;this.waterZones=[];this.exitLabel=undefined;this.exitGate=undefined;this.checkpointMark=undefined;this.lightPlatforms=[];this.relays=[];this.lit=[];this.opalPickups=[];this.coins=0;this.shards=0;
   this.physics.world.resume();
   const width=stage.width;
   this.physics.world.setBounds(0,0,width,stage.depth??1300);
@@ -334,6 +337,32 @@ export class Part2PilotScene extends Phaser.Scene{
    }
   }
   for(const spec of this.worldId===8?(stage.relays??[]):[]){const view=this.add.rectangle(spec.x,spec.y,26,40,0x514072).setAngle(45).setStrokeStyle(3,0xd5c4ff).setDepth(6);this.relays.push({spec,view});}
+  if(stage.journey&&this.worldId===8){
+   const addPickup=(x:number,y:number,kind:'coin'|'shard')=>{
+    const frame=kind==='coin'?F.collectibles.coin[0]:F.collectibles.shard;
+    const art=has(this,'collectibles')&&this.textures.get('collectibles').has(String(frame));
+    const view=this.add.sprite(x,y,art?'collectibles':kind,art?String(frame):undefined).setDepth(7);
+    view.setDisplaySize(kind==='coin'?28:38,kind==='coin'?28:48);
+    if(kind==='coin'&&art&&this.anims.exists('coin-spin'))view.play('coin-spin');
+    this.opalPickups.push({x,y,kind,view,collected:false});
+   };
+   const blocked=(x:number,y:number)=>stage.slabs.some(s=>x>s.x-18&&x<s.x+s.w+18&&y>s.y-18&&y<s.y+s.h+18);
+   for(const slab of stage.slabs){
+    if(slab.breakable)continue;
+    const count=Math.min(5,Math.max(1,Math.floor(slab.w/90)));
+    for(let i=0;i<count;i++){
+     const x=slab.x+slab.w*(i+1)/(count+1),y=slab.y-48;
+     if(x<250||Math.abs(x-stage.exit)<110||blocked(x,y)||stage.journey.some(a=>Math.abs(x-a.end)<85||Math.hypot(x-a.relay.x,y-a.relay.y)<90)||stage.hazards?.some(h=>Math.abs(x-h.x)<h.width/2+35&&Math.abs(y-(h.y??640))<100))continue;
+     addPickup(x,y,'coin');
+    }
+   }
+   // One optional collectible crystal per act, on a permanent ledge away from the mandatory relay.
+   for(const a of stage.journey){
+    const ledges=stage.slabs.filter(s=>!s.breakable&&s.h===24&&s.x+s.w/2>a.start+100&&s.x+s.w/2<a.end-100).sort((u,v)=>Math.abs(v.x+v.w/2-a.relay.x)-Math.abs(u.x+u.w/2-a.relay.x));
+    const s=ledges.find(s=>!blocked(s.x+s.w/2,s.y-58)&&Math.hypot(s.x+s.w/2-a.relay.x,s.y-58-a.relay.y)>100);
+    if(s)addPickup(s.x+s.w/2,s.y-58,'shard');
+   }
+  }
   if(this.branch){
    const b=this.branch;
    const color=[0x9ed9ed,0xe5a454,0xb68ce0,0x71cba5][this.worldId-8];
@@ -622,6 +651,15 @@ export class Part2PilotScene extends Phaser.Scene{
   for(const r of this.relays){const active=(this.bloom?.lit??this.lit).includes(r.spec.id)||this.bloom?.phase==='restored';const unlocked=relayAvailable(r.spec,this.lit);r.view.setFillStyle(active?0x8bf5eb:unlocked?0x514072:0x39354c).setStrokeStyle(3,active?0xe4fff8:unlocked?0xd5c4ff:0x8e849d);}
   p.update(dt,c);
   if(this.stage.journey)this.updateJourney();
+  for(const item of this.opalPickups){
+   if(item.collected)continue;
+   item.view.y=item.y+Math.sin(this.t*4+item.x*.02)*4;
+   if(Math.hypot(p.hit.x-item.x,p.hit.y-item.view.y)>40)continue;
+   item.collected=true;item.view.destroy();
+   if(item.kind==='coin'){this.coins++;playSfx(this,'coin',0);if(this.coins%50===0){p.hp=Math.min(p.maxHp,p.hp+1);playSfx(this,'heart',0);this.events.emit('toast','50 faíscas: +1 coração');}}
+   else{this.shards++;playSfx(this,'shard',0);this.events.emit('toast','Cristal de luz '+this.shards+'/'+this.opalPickups.filter(q=>q.kind==='shard').length);}
+   this.prismPulse(item.x,item.y,8,item.kind==='coin'?28:65);
+  }
   if(this.worldId===12){this.motionHistory.push({t:this.t,vx:p.body.velocity.x});while(this.motionHistory.length>1&&this.motionHistory[1].t<this.t-.65)this.motionHistory.shift();}
   this.trailClock-=dt;
   if(p.gliding&&this.trailClock<=0){this.trailClock=.11;const mote=this.add.circle(p.hit.x-24*p.facing,p.hit.y-20,5,0xc6b6fa,.7).setDepth(8);this.tweens.add({targets:mote,alpha:0,scaleX:2,scaleY:2,duration:260,onComplete:()=>mote.destroy()});}
@@ -817,7 +855,7 @@ export class Part2PilotScene extends Phaser.Scene{
   return objectiveDirection(p.hit.x,target.x)+' '+kind+' · '+Math.round(Math.abs(target.x-p.hit.x)/64)+' blocos';
  }
  private get requiredRestored(){if(this.stage?.journey)return 0;return this.worldId===8&&this.stage?.switchback?this.stage.switchback.rows.reduce((n,r)=>n+restorationQuota(r.foes.length),0)+4:this.foes.length;}
- get status(){return {world:this.worldId,stage:this.stage?.id??1,name:this.stage?.name??'Opala',brief:this.stage?.brief??'',guidance:this.guidance,crown:this.bossState,heat:this.furnace?.heat,fragment:this.branch?Number(this.fragmentFound||this.fragmentPreviouslyFound):undefined,fragmentNew:this.fragmentFound,lit:(this.bloom?.lit??this.lit).length,relays:this.relays.length,hp:this.player?.hp??4,maxHp:this.player?.maxHp??4,restored:this.foes.filter(f=>f.restored).length,total:this.foes.length,requiredRestored:this.requiredRestored,complete:this.complete,saved:this.saved,earned:this.earned,finaleReady:this.finaleReady,busy:this.talking||this.finishing,checkpoint:this.checkpoint};}
+ get status(){return {coins:this.coins,shards:this.shards,coinTotal:this.opalPickups.filter(q=>q.kind==='coin').length,shardTotal:this.opalPickups.filter(q=>q.kind==='shard').length,world:this.worldId,stage:this.stage?.id??1,name:this.stage?.name??'Opala',brief:this.stage?.brief??'',guidance:this.guidance,crown:this.bossState,heat:this.furnace?.heat,fragment:this.branch?Number(this.fragmentFound||this.fragmentPreviouslyFound):undefined,fragmentNew:this.fragmentFound,lit:(this.bloom?.lit??this.lit).length,relays:this.relays.length,hp:this.player?.hp??4,maxHp:this.player?.maxHp??4,restored:this.foes.filter(f=>f.restored).length,total:this.foes.length,requiredRestored:this.requiredRestored,complete:this.complete,saved:this.saved,earned:this.earned,finaleReady:this.finaleReady,busy:this.talking||this.finishing,checkpoint:this.checkpoint};}
  recoverCheckpoint(){
   if(this.stage.boss){this.restartRoute();return;}
   const x=this.worldId===8?this.respawnX:this.checkpoint?this.stage.checkpoint:150,y=this.worldId===8?this.respawnY:594;
