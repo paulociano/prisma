@@ -114,6 +114,8 @@ export class WorldMapScene extends Phaser.Scene {
 
     this.add.text(GAME_W / 2, 34, `Mundo ${w.id} · ${w.name}`, textStyle(34, Phaser.Display.Color.IntegerToColor(w.color).rgba)).setOrigin(0.5);
 
+    this.add.text(18,20,'← Mapa',textStyle(22)).setInteractive({useHandCursor:true}).on('pointerdown',()=>this.back());
+
     // clareiras das fases
     this.levels.forEach((l, i) => {
       const open = this.open(l);
@@ -153,12 +155,14 @@ export class WorldMapScene extends Phaser.Scene {
     for (const k of ['RIGHT', 'D', 'DOWN', 'S']) kb.on(`keydown-${k}`, () => step(1));
     for (const k of ['ENTER', 'SPACE', 'Z', 'X', 'J']) kb.on(`keydown-${k}`, () => this.play());
     kb.on('keydown-ESC', () => this.back());
-    this.input.gamepad?.on('down', (_p: Phaser.Input.Gamepad.Gamepad, b: Phaser.Input.Gamepad.Button) => {
+    const pad=(_p: Phaser.Input.Gamepad.Gamepad,b:Phaser.Input.Gamepad.Button)=>{
       if (b.index === 14) step(-1);
       else if (b.index === 15) step(1);
       else if (b.index === 0) this.play();
       else if (b.index === 1) this.back();
-    });
+    };
+    this.input.gamepad?.on('down',pad);
+    this.events.once('shutdown',()=>this.input.gamepad?.off('down',pad));
 
     this.pts = pts;
     this.select(this.cursor, true);

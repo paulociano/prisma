@@ -77,10 +77,12 @@ export function menuNav(scene: Phaser.Scene, buttons: Button[], start = 0) {
   kb.on('keydown-DOWN', (event: KeyboardEvent) => navigate(1, event));
   kb.on('keydown-S', (event: KeyboardEvent) => navigate(1, event));
   for (const k of ['ENTER', 'SPACE', 'Z', 'X', 'J']) kb.on(`keydown-${k}`, (event: KeyboardEvent) => { if (!event.repeat) buttons[i].press(); });
-  scene.input.gamepad?.on('down', (_pad: Phaser.Input.Gamepad.Gamepad, btn: Phaser.Input.Gamepad.Button) => {
+  const pad=(_pad: Phaser.Input.Gamepad.Gamepad, btn: Phaser.Input.Gamepad.Button)=>{
     if (btn.index === 12) focus(i - 1);
     else if (btn.index === 13) focus(i + 1);
     else if (btn.index === 0) buttons[i].press();
-  });
+  };
+  scene.input.gamepad?.on('down',pad);
+  scene.events.once('shutdown',()=>scene.input.gamepad?.off('down',pad));
   return { focus };
 }

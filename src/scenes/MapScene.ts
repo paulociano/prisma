@@ -108,11 +108,14 @@ export class MapScene extends Phaser.Scene {
     kb.on('keydown-D', () => step(1));
     for (const k of ['ENTER', 'SPACE', 'Z', 'X', 'J']) kb.on(`keydown-${k}`, () => this.play());
     kb.on('keydown-ESC', () => {if(!this.leaving)this.scene.start('Title',{chapters:true});});
-    this.input.gamepad?.on('down', (_p: Phaser.Input.Gamepad.Gamepad, b: Phaser.Input.Gamepad.Button) => {
+    const pad=(_p: Phaser.Input.Gamepad.Gamepad,b:Phaser.Input.Gamepad.Button)=>{
       if (b.index === 14) step(-1);
       else if (b.index === 15) step(1);
       else if (b.index === 0) this.play();
-    });
+      else if(b.index===1&&!this.leaving)this.scene.start('Title',{chapters:true});
+    };
+    this.input.gamepad?.on('down',pad);
+    this.events.once('shutdown',()=>this.input.gamepad?.off('down',pad));
 
     this.select(this.cursor, true);
     this.cameras.main.fadeIn(400);

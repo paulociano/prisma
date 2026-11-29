@@ -45,9 +45,9 @@ export class TitleScene extends Phaser.Scene {
       const choices=[button(this,x,420,430,'PRISMA I · Mundos 1–7',()=>this.go(false,true))];
       if(unlocked)choices.push(button(this,x,500,430,'PRISMA II · Mundos 8–14',()=>enterPart2(this)));
       else this.add.text(x,500,'PRISMA II · Conclua a Parte I',textStyle(22,'#ddd1ef')).setOrigin(.5);
-      choices.push(button(this,x,580,360,'Voltar',()=>this.scene.restart()));
+      choices.push(button(this,x,580,360,'Voltar',()=>this.scene.restart({chapters:false})));
       menuNav(this,choices);
-      this.input.keyboard!.once('keydown-ESC',()=>this.scene.restart());
+      this.input.keyboard!.once('keydown-ESC',()=>this.scene.restart({chapters:false}));
       this.cameras.main.fadeIn(300);playMusic(this,'title');return;
     }
     const buttons = [button(this, x, 420, 360, saved ? 'Continuar jogo' : 'Começar', () => this.go(!saved))];

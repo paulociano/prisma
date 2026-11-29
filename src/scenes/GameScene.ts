@@ -366,7 +366,7 @@ export class GameScene extends Phaser.Scene implements EnemyHost {
     this.data.set('closeCameraZoom',this.closeFraming?zoom:null);
     cam.fadeIn(400);
 
-    if (!this.scene.isActive('Hud')) this.scene.launch('Hud');
+    if (!this.scene.isActive('Hud')) this.scene.launch('Hud',{part2:false});
     // espera o HUD terminar de montar antes de mandar o estado
     this.time.delayedCall(30, () => {
       this.pushHud();
@@ -2621,7 +2621,7 @@ export class GameScene extends Phaser.Scene implements EnemyHost {
     if (this.controls.restartPressed) this.restartLevel();
     if (this.controls.mutePressed) toggleMute(this);
     if (this.controls.pausePressed && !this.finished && !this.scene.isActive('Dialogue')) {
-      this.scene.launch('Pause');
+      this.scene.launch('Pause',{part2:false});
       this.scene.pause();
       return;
     }
