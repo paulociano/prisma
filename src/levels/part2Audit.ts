@@ -1,4 +1,5 @@
-import {OPAL_STAGES} from './opal';
+import {OPAL_STAGES,cavePortalDestination} from './opal';
+import {galleryLinks,galleryLinkDestination} from './opalSwitchback';
 import {AMBER_STAGES} from './amber';
 import {GROVE_STAGES} from './grove';
 import {JADE_STAGES} from './jade';
@@ -17,6 +18,16 @@ export function auditPart2(){
   }
   const relays='relays' in stage?stage.relays??[]:[];
   for(const r of relays)if(slabs.some(b=>overlaps(b,{x:r.x-12,y:r.y-12,w:24,h:24})))issues.push('relay intersects terrain '+r.id);
+  if('switchback' in stage&&stage.switchback){
+   for(const link of galleryLinks(stage.switchback)){
+    for(const end of [link.a,link.b])if(!hasFooting(slabs,{...end,halfWidth:24,height:96}))issues.push('gallery portal lacks support '+end.x+','+end.y);
+    if(galleryLinkDestination(link,link.a.x,link.a.y,false)!==undefined||galleryLinkDestination(link,link.a.x,link.a.y,true)?.x!==link.b.x||galleryLinkDestination(link,link.b.x,link.b.y,true)?.x!==link.a.x)issues.push('gallery link is not gated/reversible '+link.row);
+   }
+   for(const c of stage.caves??[]){
+    for(const end of [{x:c.surface,y:640},{x:c.returnX,y:1320},{x:c.checkpointX,y:1320}])if(!hasFooting(slabs,{...end,halfWidth:24,height:96}))issues.push('cave anchor lacks support '+end.x+','+end.y);
+    if(!cavePortalDestination(c,c.returnX,1320,[]))issues.push('cave emergency exit missing '+c.id);
+   }
+  }
   for(const s of slabs)if(s.x<0||s.x+s.w>stage.width||s.w<=0||s.h<=0)issues.push('invalid terrain dimensions '+s.x+','+s.y);
   return {world:w+8,stage:stage.id,slabs:slabs.length,foes:stage.foes.length,issues};
  }));

@@ -23,3 +23,5 @@ Auditoria de alfa ampliada para todos os mundos 8–14, com faltas explícitas s
 
 ## Segunda rodada
 Publicação b7b5249b e Quality aprovados: 20 fases, zero alertas estáticos. Auditoria alfa: w8_props 6/9, w11_boss_end 2/4; 30 assets não processados/ausentes de 13–14. Smoke 141487540195 navegou título, mapa e 8-1, movimentou e saltou; falhou na aterrissagem do fixture de plataforma. Revisado fixture para nascer no piso real, manter salto até ápice e isolar combate; adicionados atalhos bidirecionais opcionais entre galerias somente após abertura do portão correspondente, sem substituir objetivos, e teste de ida/volta. Reinicialização de estado de pulo/mergulho no respawn. Ainda não homologado em navegador.
+
+A auditoria geométrica também verifica apoio e folga de cada entrada/saída dos atalhos, âncoras das cavernas e reversibilidade após abertura do portão. Os testes de navegador permanecem separados.
