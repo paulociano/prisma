@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OPAL_JOURNEY_STAGES,nextAct,activateJourney,journeyComplete,opalRestoredBridges,restoredSector} from '../.debug/opalJourney.mjs';
+import {OPAL_JOURNEY_STAGES,nextAct,activateJourney,journeyComplete,opalRestoredBridges,opalShardAnchors,restoredSector} from '../.debug/opalJourney.mjs';
 import {OPAL_STAGES} from '../.debug/opal.mjs';
 test('active Opala routes have three sequential discoveries and no old gallery grind',()=>{
  assert.deepEqual(OPAL_STAGES.map(s=>s.id),[1,2,3,4]);
@@ -36,4 +36,21 @@ test('restoration changes physical bridges and environmental hazards in their ow
    assert.ok(s.slabs.some(f=>f.x===b.x+b.w&&Math.abs(f.y-b.y)<=140));
   }
  }
+});
+
+test('each Opala act has one unique optional crystal on a permanent shelf with clear space',()=>{
+ const ids=new Set();
+ for(const s of OPAL_JOURNEY_STAGES){
+  const anchors=opalShardAnchors(s.id);
+  assert.equal(anchors.length,3);
+  for(const [i,a] of anchors.entries()){
+   assert.ok(!ids.has(a.id));ids.add(a.id);
+   const act=s.journey[i];
+   assert.ok(a.x>act.start+85&&a.x<act.end-85);
+   assert.ok(s.slabs.some(q=>!q.breakable&&q.h===24&&a.x>q.x+20&&a.x<q.x+q.w-20&&q.y-a.y===58));
+   assert.ok(!s.slabs.some(q=>a.x>q.x-18&&a.x<q.x+q.w+18&&a.y>q.y-24&&a.y<q.y+q.h+24));
+   assert.ok(Math.hypot(a.x-act.relay.x,a.y-act.relay.y)>100);
+  }
+ }
+ assert.equal(ids.size,9);
 });
