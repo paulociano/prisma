@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OPAL_STAGES,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,opalCheckpoint,crownPattern,crownTargets,crownDangerAt,caveSlabs,caveRelays,caveAt,cavePortalDestination,relayAvailable} from '../.debug/opal.mjs';
+import {OPAL_STAGES,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,opalCheckpoint,crownPattern,crownTargets,crownDangerAt,caveSlabs,caveRelays,caveAt,caveHatch,cavePortalDestination,relayAvailable} from '../.debug/opal.mjs';
 test('four authored previews with safe checkpoints and exits',()=>{
  assert.deepEqual(OPAL_STAGES.map(s=>s.id),[1,2,3,4]);
  for(const s of OPAL_STAGES){
@@ -54,7 +54,10 @@ test('mandatory underground loops have real surface openings and ordered crystal
    assert.equal(relayAvailable(lower,[c.entryRelay]),true);
    assert.equal(relayAvailable(upper,[c.entryRelay]),false);
    assert.equal(relayAvailable(upper,[c.lowerRelay]),true);
-   assert.equal(cavePortalDestination(c,c.returnX,1320,[]),undefined);
+   assert.deepEqual(cavePortalDestination(c,c.returnX,1320,[]),{x:c.surface,y:594});
+   assert.equal(cavePortalDestination(c,c.returnX,1320,[c.entryRelay]),undefined);
+   assert.equal(cavePortalDestination(c,c.surface,640,[]),undefined);
+   const hatch=caveHatch(c,s.slabs);assert.ok(hatch.x<c.shaft&&hatch.x+hatch.w>c.shaft&&hatch.w>=100&&hatch.w<=300);
    assert.deepEqual(cavePortalDestination(c,c.returnX,1320,[c.upperRelay]),{x:c.surface,y:594});
    assert.deepEqual(cavePortalDestination(c,c.surface,640,[c.upperRelay]),{x:c.returnX,y:1274});
    assert.ok(caveSlabs(c).every(b=>b.x>=c.left&&b.x+b.w<=c.right));

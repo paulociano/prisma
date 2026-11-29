@@ -57,10 +57,17 @@ export function caveSlabs(c:OpalCave):Slab[]{
  return [
   {x:l,y:OPAL_CAVE_FLOOR,w:r-l,h:80,ice:true},
   {x:l,y:720,w:48,h:600},{x:r-48,y:720,w:48,h:600},
-  ledge(s-55,865,110),ledge(s-205,1020,145,true),
+  ledge(s-55,865,110),ledge(s-205,1080,145,true),
   ledge(l+135,1155,175,true),ledge(l+345,1010,165),ledge(l+565,915,150,true),
-  ledge(r-460,1140,170,true,true),ledge(r-240,1000,150),ledge(r-430,875,155,true)
+  ledge(r-460,1140,170,true,true),ledge(r-240,1000,150),ledge(r-430,810,155,true)
  ];
+}
+/** The frozen hatch closes the actual surface gap until its entry relay is restored. */
+export function caveHatch(c:OpalCave,slabs:readonly Slab[]):Slab{
+ const floors=slabs.filter(b=>b.y===640&&b.h===80);
+ const left=Math.max(...floors.filter(b=>b.x+b.w<c.shaft).map(b=>b.x+b.w));
+ const right=Math.min(...floors.filter(b=>b.x>c.shaft).map(b=>b.x));
+ return {x:left,y:640,w:right-left,h:24,ice:true};
 }
 export function caveRelays(c:OpalCave):OpalRelay[]{
  return [{id:c.lowerRelay,x:c.left+135,y:1258,requires:c.entryRelay},
@@ -75,8 +82,10 @@ export function caveAt(caves:readonly OpalCave[],x:number,y:number):OpalCave|und
  return y>745?caves.find(c=>x>c.left&&x<c.right):undefined;
 }
 export function cavePortalDestination(c:OpalCave,x:number,feet:number,lit:readonly string[]):{x:number;y:number}|undefined{
- if(!lit.includes(c.upperRelay))return undefined;
- if(Math.abs(x-c.returnX)<48&&Math.abs(feet-1320)<32)return {x:c.surface,y:594};
+ const completed=lit.includes(c.upperRelay);
+ // Emergency one-way exit if a player enters a locked cave through another gap.
+ if(Math.abs(x-c.returnX)<48&&Math.abs(feet-1320)<32&&(completed||!lit.includes(c.entryRelay)))return {x:c.surface,y:594};
+ if(!completed)return undefined;
  if(Math.abs(x-c.surface)<48&&Math.abs(feet-640)<32)return {x:c.returnX,y:1274};
  return undefined;
 }

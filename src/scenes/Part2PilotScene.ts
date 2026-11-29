@@ -23,7 +23,7 @@ import {enemyProfile,enemyCycle,canRestoreEnemy,inRange,type EnemyPhase,type Att
 import {explorationBranch,type ExplorationBranch} from '../levels/part2Exploration';
 import {routeBalance,canWarn,checkpointHealth,nearestObjective,objectiveDirection,exposedCore,type Objective} from '../levels/part2Balance';
 import type {Line} from './DialogueScene';
-import {opalStage,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,opalCheckpoint,crownPattern,crownTargets,crownDangerAt,caveAt,cavePortalDestination,relayAvailable,type OpalCave,type OpalRelay,type OpalStage,type CrownState,type OpalHazard,type OpalPortal} from '../levels/opal';
+import {opalStage,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,opalCheckpoint,crownPattern,crownTargets,crownDangerAt,caveAt,caveHatch,cavePortalDestination,relayAvailable,type OpalCave,type OpalStage,type CrownState,type OpalHazard,type OpalPortal} from '../levels/opal';
 
 const REQUIRED:Record<string,number>={idle:4,run:6,jump:6,attack:6,hurt_win:6,doublejump:6,dash:6,glide:6,wall:6,swim:6,shoot:6,pound_air:4,pound_land:2};
 const validFrames=(scene:Phaser.Scene,key:string,count:number)=>has(scene,key)&&Array.from({length:count},(_,i)=>String(i)).every(f=>scene.textures.get(key).has(f));
@@ -58,7 +58,7 @@ export class Part2PilotScene extends Phaser.Scene{
  private caveVisited=new Set<string>();
  private caveCheckpoints=new Set<string>();
  private caveReturns:{spec:OpalCave;lower:Phaser.GameObjects.Image;upper:Phaser.GameObjects.Image;mark:Phaser.GameObjects.Text}[]=[];
- private caveBackdrop:Phaser.GameObjects.Rectangle[]=[];
+ private caveHatches:{spec:OpalCave;body:Phaser.Physics.Arcade.Sprite;art:Phaser.GameObjects.Image;label:Phaser.GameObjects.Text;opened:boolean}[]=[];
  private checkpointArts:{x:number;view:Phaser.GameObjects.Image;mark:Phaser.GameObjects.Text}[]=[];
  private routePortals:{spec:OpalPortal;a:Phaser.GameObjects.Image;b:Phaser.GameObjects.Image}[]=[];
  private exitPortal?:Phaser.GameObjects.Image;
@@ -125,7 +125,7 @@ export class Part2PilotScene extends Phaser.Scene{
   this.coreMarker=undefined;this.trailClock=0;this.fragment=undefined;this.fragmentFound=false;this.fragmentPreviouslyFound=!!this.branch&&loadPart2().explorationFragments.includes(this.branch.id);
   this.stage=stage;
   ensureBlockTextures(this);
-  this.respawnX=150;this.respawnY=594;this.caveVisited.clear();this.caveCheckpoints.clear();this.caveReturns=[];this.caveBackdrop=[];this.checkpointArts=[];this.routePortals=[];this.exitPortal=undefined;this.iceHazards=[];this.portalCooldown=0;this.sectorsSeen.clear();
+  this.respawnX=150;this.respawnY=594;this.caveVisited.clear();this.caveCheckpoints.clear();this.caveReturns=[];this.caveHatches=[];this.checkpointArts=[];this.routePortals=[];this.exitPortal=undefined;this.iceHazards=[];this.portalCooldown=0;this.sectorsSeen.clear();
   applyColorblind(this);this.foes=[];this.shots=[];this.enemyShots=[];this.slabs=[];this.complete=false;this.checkpoint=false;this.saved=true;this.t=0;this.wasGliding=false;this.crown=undefined;this.crownView=undefined;this.crownDanger=undefined;this.crownDanger2=undefined;this.crownHit=false;this.mid=undefined;this.near=undefined;this.crownArt=undefined;this.crownEffect=undefined;this.talking=false;this.finishing=false;this.earned=false;
   this.sovereign=undefined;this.mirrorPlatforms=[];this.motionHistory=[];this.furnace=undefined;this.vents=[];this.shuttles=[];this.bloom=undefined;this.leviathan=undefined;this.waterZones=[];this.exitLabel=undefined;this.exitGate=undefined;this.checkpointMark=undefined;this.lightPlatforms=[];this.relays=[];this.lit=[];
   this.physics.world.resume();
@@ -140,8 +140,7 @@ export class Part2PilotScene extends Phaser.Scene{
   if(!stage.boss&&has(this,this.tex('bg_mid')))this.mid=this.add.tileSprite(GAME_W/2,GAME_H/2,GAME_W,GAME_H,this.tex('bg_mid')).setDepth(-4).setScrollFactor(0);
   if(!stage.boss&&has(this,this.tex('bg_near')))this.near=this.add.tileSprite(GAME_W/2,GAME_H/2+160,GAME_W,GAME_H,this.tex('bg_near')).setDepth(-3).setScrollFactor(0);
   for(const c of stage.caves??[]){
-   const panel=this.add.rectangle((c.left+c.right)/2,1030,c.right-c.left,620,0x202743,.88).setDepth(-2);
-   this.caveBackdrop.push(panel);
+   this.add.rectangle((c.left+c.right)/2,1030,c.right-c.left,620,0x202743,.88).setDepth(-2);
    if(has(this,this.tex('bg_mid')))this.add.tileSprite((c.left+c.right)/2,1030,c.right-c.left,610,this.tex('bg_mid')).setTint(0x7686ba).setAlpha(.65).setDepth(-1);
    if(has(this,this.tex('props'))){
     const frames=this.textures.get(this.tex('props')).getFrameNames().filter(f=>/^\d+$/.test(f));
@@ -150,7 +149,7 @@ export class Part2PilotScene extends Phaser.Scene{
      art.setScale(Math.min(155/art.height,145/art.width));
     }
    }
-   this.add.text(c.shaft,610,'↓ Gruta',textStyle(17,'#d1edff')).setOrigin(.5).setDepth(6);
+
    this.add.text(c.left+140,1245,'Cristal profundo',textStyle(16,'#c4d4fa')).setOrigin(.5).setDepth(6);
    const lower=this.add.image(c.returnX,1320,'blk_portal').setOrigin(.5,1).setDisplaySize(80,128).setAlpha(.35).setDepth(3);
    const upper=this.add.image(c.surface,640,'blk_portal').setOrigin(.5,1).setDisplaySize(80,128).setAlpha(.35).setDepth(3);
@@ -158,6 +157,14 @@ export class Part2PilotScene extends Phaser.Scene{
    this.caveReturns.push({spec:c,lower,upper,mark});
   }
   this.terrain=this.physics.add.staticGroup();
+  for(const c of stage.caves??[]){
+   const h=caveHatch(c,stage.slabs),x=h.x+h.w/2;
+   const body=this.terrain.create(x,h.y+12,'pixel') as Phaser.Physics.Arcade.Sprite;body.setDisplaySize(h.w,24).setVisible(false).refreshBody();
+   const key=validFrames(this,this.tex('tiles'),12)?this.tex('tiles'):'pixel';
+   const art=this.add.image(x,h.y,key,key==='pixel'?undefined:'10').setOrigin(.5,0).setDisplaySize(h.w,24).setDepth(3);
+   const label=this.add.text(x,595,'Gruta selada',textStyle(16,'#d1edff')).setOrigin(.5).setDepth(6);
+   this.caveHatches.push({spec:c,body,art,label,opened:false});
+  }
   for(const slab of [...stage.slabs,...(this.branch?.slabs??[])]){
    const {x,y,w,h}=slab;
    const painted=validFrames(this,this.tex('tiles'),12);
@@ -402,7 +409,7 @@ export class Part2PilotScene extends Phaser.Scene{
    if(Math.hypot(r.spec.x-x,r.spec.y-y)>radius)continue;
    const before=this.bloom?.lit??this.lit;
    if(before.includes(r.spec.id))continue;
-   if(this.worldId===8&&!relayAvailable(r.spec,before)){this.events.emit('toast','Cristal adormecido · restaure o cristal anterior');continue;}
+   if(this.worldId===8&&!relayAvailable(r.spec,before)){playSfx(this,'staff_shield',0);continue;}
    if(this.bloom)this.bloom=lightBloom(this.bloom,r.spec.id);else this.lit=activateRelay(specs,this.lit,r.spec.id);
    if((this.bloom?.lit??this.lit).includes(r.spec.id))playSfx(this,'staff_hit',0);
   }
@@ -535,13 +542,14 @@ export class Part2PilotScene extends Phaser.Scene{
   this.updateCrown(dt);
   if(this.worldId===8&&!this.stage.boss){
    this.portalCooldown=Math.max(0,this.portalCooldown-dt);
+   for(const hatch of this.caveHatches){if(hatch.opened||!this.lit.includes(hatch.spec.entryRelay))continue;hatch.opened=true;hatch.body.destroy();hatch.art.destroy();hatch.label.setText('↓ Entrada da gruta');this.prismPulse(hatch.spec.shaft,640,18,95,true);playSfx(this,'break_block',0);}
    const cave=caveAt(this.stage.caves??[],p.hit.x,p.hit.y);
    if(cave&&!this.caveVisited.has(cave.id)){this.caveVisited.add(cave.id);this.events.emit('toast',cave.name+'\nDesça, explore os dois níveis e restaure os cristais.');}
    const caveFrame='blk_portal'+Math.floor(this.t*8)%PORTAL_FRAMES;
    for(const r of this.caveReturns){
     const on=this.lit.includes(r.spec.upperRelay);
-    for(const img of [r.lower,r.upper]){img.setAlpha(on?1:.32);if(on&&has(this,caveFrame))img.setTexture(caveFrame).setDisplaySize(80,128);}
-    if(cave?.id===r.spec.id&&p.onGround&&Math.abs(p.hit.x-r.spec.checkpointX)<65&&Math.abs(p.body.bottom-1320)<20&&!this.caveCheckpoints.has(cave.id)){
+    for(const img of [r.lower,r.upper]){const usable=on||(img===r.lower&&!this.lit.includes(r.spec.entryRelay));img.setAlpha(usable?1:.32);if(usable&&has(this,caveFrame))img.setTexture(caveFrame).setDisplaySize(80,128);}
+    if(cave?.id===r.spec.id&&this.lit.includes(r.spec.entryRelay)&&p.onGround&&Math.abs(p.hit.x-r.spec.checkpointX)<65&&Math.abs(p.body.bottom-1320)<20&&!this.caveCheckpoints.has(cave.id)){
      this.caveCheckpoints.add(cave.id);this.respawnX=r.spec.checkpointX;this.respawnY=1274;this.checkpoint=true;r.mark.setColor('#90f4b7');p.hp=checkpointHealth(p.hp,p.maxHp,routeBalance(this.stage.id));playSfx(this,'checkpoint',0);
     }
     if(this.portalCooldown<=0&&p.onGround&&c.downPressed){const dest=cavePortalDestination(r.spec,p.hit.x,p.body.bottom,this.lit);if(dest){this.portalCooldown=1.2;p.respawn(dest.x,dest.y);this.prismPulse(dest.x,dest.y,24,120);playSfx(this,'part2_portal',0);}}
@@ -637,7 +645,7 @@ export class Part2PilotScene extends Phaser.Scene{
     return this.lit.includes(cave.upperRelay)?objectiveDirection(p.hit.x,cave.returnX)+' Portal inferior de retorno':'↑ Volte à superfície e restaure o cristal anterior.';
    }
    const pending=this.stage.caves.find(c=>!this.lit.includes(c.upperRelay)||this.foes.some(f=>!f.restored&&f.y>745&&f.x>c.left&&f.x<c.right));
-   if(pending&&this.lit.includes(pending.entryRelay))return objectiveDirection(p.hit.x,pending.shaft)+' Entrada: '+pending.name;
+   if(pending&&this.lit.includes(pending.entryRelay)){if(this.lit.includes(pending.upperRelay)&&Math.abs(p.hit.x-pending.surface)<65)return '↓ Portal para revisitar '+pending.name;return (Math.abs(p.hit.x-pending.shaft)<65?'↓':objectiveDirection(p.hit.x,pending.shaft))+' Entrada: '+pending.name;}
   }
   const objectives:Objective[]=[...this.foes.filter(f=>!f.restored&&!f.restoring&&(this.worldId!==8||f.y<745)).map(f=>({x:f.view.x,kind:'creature' as const})),...this.relays.filter(r=>!this.lit.includes(r.spec.id)&&(this.worldId!==8||(r.spec.y<745&&relayAvailable(r.spec,this.lit)))).map(r=>({x:r.spec.x,kind:'crystal' as const}))];
   const target=nearestObjective(p.hit.x,objectives)??{x:this.stage.exit,kind:'exit'};
