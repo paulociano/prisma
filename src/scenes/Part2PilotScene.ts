@@ -759,7 +759,8 @@ export class Part2PilotScene extends Phaser.Scene{
   // Save a safe arrival point in the next region; only once actually entered.
   const act=acts.find(a=>p.hit.x>=a.start&&p.hit.x<a.end);
   if(act&&p.onGround&&!this.journeyReached.has(act.relay.id)&&(!act.relay.requires||this.lit.includes(act.relay.requires))){
-   this.journeyReached.add(act.relay.id);this.respawnX=act.checkpoint.x;this.respawnY=act.checkpoint.y-46;this.checkpoint=true;
+   for(const reached of acts){if(reached.start<=act.start)this.journeyReached.add(reached.relay.id);}
+   this.respawnX=act.checkpoint.x;this.respawnY=act.checkpoint.y-46;this.checkpoint=true;
    p.hp=checkpointHealth(p.hp,p.maxHp,routeBalance(this.stage.id));playSfx(this,'checkpoint',0);
    this.events.emit('toast',act.name+'\n'+act.hint);
   }
