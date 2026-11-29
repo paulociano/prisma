@@ -95,3 +95,23 @@ jobs:
           name: prisma-vale-play-smoke
           path: .debug/vale-play
           if-no-files-found: warn
+
+  opal-play-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run assets
+      - run: npm run build
+      - run: npm run test:opal-play
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prisma-opal-play-smoke
+          path: .debug/opal-play
+          if-no-files-found: warn
