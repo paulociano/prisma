@@ -4,7 +4,7 @@ import { GAME_H, GAME_W } from '../config';
 import { has } from '../gfx/art';
 import { playSfx } from '../systems/Audio';
 
-export type Speaker = 'iris' | 'spark' | 'ruby' | 'judge' | 'sol' | 'luna' | 'serpent' | 'aurora' | 'branch' | 'spotlight' | 'thornweed' | 'marina' | 'bix' | 'kraken' | 'eclipse' | 'ace' | 'mono' | 'niva' | 'iris2' | 'auri' | 'lumen';
+export type Speaker = 'iris' | 'spark' | 'ruby' | 'judge' | 'sol' | 'luna' | 'serpent' | 'aurora' | 'branch' | 'spotlight' | 'thornweed' | 'marina' | 'bix' | 'kraken' | 'eclipse' | 'ace' | 'mono' | 'niva' | 'iris2' | 'auri' | 'lumen' | 'nacre';
 
 export interface Line {
   who: Speaker;
@@ -87,6 +87,7 @@ const PORTRAITS: Record<Speaker, { name: string; color: string; moods: Record<st
     scale: 0.6,
   },
   iris2: { name: 'Íris', color: '#c79bff', moods: { happy: ['part2_iris_portraits', 0], determined: ['part2_iris_portraits', 1], surprised: ['part2_iris_portraits', 2], sad: ['part2_iris_portraits', 3] }, scale: 0.5 },
+  nacre: { name: 'Nácar', color: '#9fe5cf', moods: { happy: ['w11_guardian', 3], proud: ['w11_guardian', 4], worried: ['w11_guardian', 5], grateful: ['w11_guardian', 6] }, scale: 0.6 },
   lumen: { name: 'Lúmen', color: '#d7b8fa', moods: { happy: ['w10_guardian', 3], proud: ['w10_guardian', 4], worried: ['w10_guardian', 5], grateful: ['w10_guardian', 6] }, scale: 0.6 },
   auri: { name: 'Auri', color: '#f3c47d', moods: { happy: ['w9_guardian', 3], proud: ['w9_guardian', 4], worried: ['w9_guardian', 5], grateful: ['w9_guardian', 6] }, scale: 0.6 },
   niva: { name: 'Niva', color: '#c4eaf7', moods: { happy: ['w8_guardian', 3], proud: ['w8_guardian', 4], worried: ['w8_guardian', 5], grateful: ['w8_guardian', 6] }, scale: 0.6 },
