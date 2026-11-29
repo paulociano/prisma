@@ -182,6 +182,7 @@ export class Player {
 
     // debaixo d'água: nado livre (cada pulo é uma braçada), gravidade e velocidade reduzidas
     if (this.inWater) {
+      if(this.outfitPrefix==='part2_')b.setAllowGravity(true);
       this.pounding = false;
       const dir = (c.right ? 1 : 0) - (c.left ? 1 : 0);
       if (this.hurtTimer <= 0) {
