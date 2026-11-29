@@ -9,7 +9,7 @@ export const REGIONS=[
  {id:13,name:'Deserto de Obsidiana',insignia:'Coragem',color:0x9f8ab8,theme:'Enfrentar o desconhecido'},
  {id:14,name:'Nexus Prismático',insignia:'Harmonia',color:0xe0b7f4,theme:'Coexistência sem uniformidade'},
 ] as const;
-export interface Part2Progress { pilotCleared:boolean; completedWorlds:number[]; opalPreviewCleared:number[]; amberPreviewCleared:number[] }
+export interface Part2Progress { pilotCleared:boolean; completedWorlds:number[]; opalPreviewCleared:number[]; amberPreviewCleared:number[]; grovePreviewCleared:number[] }
 export function normalizePart2(raw:unknown):Part2Progress {
  const value=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw as Record<string,unknown>:{};
  const ids=Array.isArray(value.completedWorlds)?value.completedWorlds:[];
@@ -22,7 +22,10 @@ export function normalizePart2(raw:unknown):Part2Progress {
  const amber=Array.isArray(value.amberPreviewCleared)?value.amberPreviewCleared:[];
  const amberPreviewCleared:number[]=[];
  if(completedWorlds.includes(8))for(let n=1;n<=4;n++){if(!amber.includes(n))break;amberPreviewCleared.push(n);}
- return {pilotCleared:value.pilotCleared===true,completedWorlds,opalPreviewCleared,amberPreviewCleared};
+ const grove=Array.isArray(value.grovePreviewCleared)?value.grovePreviewCleared:[];
+ const grovePreviewCleared:number[]=[];
+ if(completedWorlds.includes(9))for(let n=1;n<=4;n++){if(!grove.includes(n))break;grovePreviewCleared.push(n);}
+ return {pilotCleared:value.pilotCleared===true,completedWorlds,opalPreviewCleared,amberPreviewCleared,grovePreviewCleared};
 }
 export function part2Unlocked(save:{finished:boolean}):boolean{return save.finished===true;}
 export function loadPart2():Part2Progress{
@@ -76,4 +79,20 @@ export function finishAmberWorld(p:Part2Progress,restored:boolean,finaleReady:bo
  const next=normalizePart2(p);
  if(!restored||!finaleReady||!next.completedWorlds.includes(8)||![1,2,3].every(n=>next.amberPreviewCleared.includes(n)))return next;
  return grantWorldInsignia(finishAmberPreview(next,4),9);
+}
+
+/** Ametista follows restoration of Amber; preview completion never grants a collectible. */
+export function grovePreviewUnlocked(p:Part2Progress,stage:number):boolean{
+ const next=normalizePart2(p);
+ return next.completedWorlds.includes(9)&&Number.isInteger(stage)&&stage>=1&&stage<=4&&(stage===1||next.grovePreviewCleared.includes(stage-1));
+}
+export function finishGrovePreview(p:Part2Progress,stage:number):Part2Progress{
+ const next=normalizePart2(p);
+ if(grovePreviewUnlocked(next,stage)&&!next.grovePreviewCleared.includes(stage))next.grovePreviewCleared.push(stage);
+ return next;
+}
+export function finishGroveWorld(p:Part2Progress,restored:boolean,finaleReady:boolean):Part2Progress{
+ const next=normalizePart2(p);
+ if(!restored||!finaleReady||!next.completedWorlds.includes(9)||![1,2,3].every(n=>next.grovePreviewCleared.includes(n)))return next;
+ return grantWorldInsignia(finishGrovePreview(next,4),10);
 }

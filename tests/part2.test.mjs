@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizePart2,finishPilot,grantWorldInsignia,hasInsignia,part2Unlocked,REGIONS,loadPart2,writePart2,PART2_KEY,opalPreviewUnlocked,finishOpalPreview,finishOpalWorld,amberPreviewUnlocked,finishAmberPreview,finishAmberWorld} from '../.debug/part2.mjs';
+import {normalizePart2,finishPilot,grantWorldInsignia,hasInsignia,part2Unlocked,REGIONS,loadPart2,writePart2,PART2_KEY,opalPreviewUnlocked,finishOpalPreview,finishOpalWorld,amberPreviewUnlocked,finishAmberPreview,finishAmberWorld,grovePreviewUnlocked,finishGrovePreview,finishGroveWorld} from '../.debug/part2.mjs';
 test('Chapter II requires the original ending and retains all seven world identities',()=>{
  assert.equal(part2Unlocked({finished:false}),false);assert.equal(part2Unlocked({finished:true}),true);
  assert.deepEqual(REGIONS.map(r=>r.id),[8,9,10,11,12,13,14]);
@@ -55,4 +55,23 @@ test('Amber unlocks only after Opala, and earns an independent collectible after
  assert.deepEqual(p.completedWorlds,[8,9]);assert.deepEqual(p.amberPreviewCleared,[1,2,3,4]);
  assert.deepEqual(p.opalPreviewCleared,[1,2,3,4]);
  assert.deepEqual(finishAmberWorld(p,true,true),p);
+});
+
+test('Grove requires Amber restoration and grants its memory only after the authored finale',()=>{
+ const locked=normalizePart2({completedWorlds:[8],grovePreviewCleared:[1,2,3]});
+ assert.deepEqual(locked.grovePreviewCleared,[]);
+ assert.equal(grovePreviewUnlocked(locked,1),false);
+ let p=normalizePart2({completedWorlds:[8,9],opalPreviewCleared:[1,2,3,4],amberPreviewCleared:[1,2,3,4]});
+ assert.equal(grovePreviewUnlocked(p,1),true);
+ assert.deepEqual(finishGrovePreview(p,2),p);
+ for(let i=1;i<=3;i++)p=finishGrovePreview(p,i);
+ assert.deepEqual(finishGroveWorld(p,false,true),p);
+ assert.deepEqual(finishGroveWorld(p,true,false),p);
+ assert.equal(hasInsignia(finishGrovePreview(p,4),10),false);
+ p=finishGroveWorld(p,true,true);
+ assert.deepEqual(p.completedWorlds,[8,9,10]);
+ assert.deepEqual(p.grovePreviewCleared,[1,2,3,4]);
+ assert.deepEqual(p.amberPreviewCleared,[1,2,3,4]);
+ assert.deepEqual(p.opalPreviewCleared,[1,2,3,4]);
+ assert.deepEqual(finishGroveWorld(p,true,true),p);
 });
