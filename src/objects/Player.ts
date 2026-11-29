@@ -426,7 +426,8 @@ export class Player {
       this.playOnce('iris-shoot');
       return;
     }
-    if (this.inWater && !this.onGround && has(this.scene, 'iris_swim')) return this.play('iris-swim');
+    if (this.outfitPrefix==='part2_' && this.inWater && this.attackTime>0) return this.playOnce('iris-attack');
+    if (this.inWater && (this.outfitPrefix==='part2_' || !this.onGround) && has(this.scene, 'iris_swim')) return this.play('iris-swim');
     if (this.dashTime > 0) {
       if (!has(this.scene, 'iris_dash')) return this.still('iris_run', 0); // pose de passada longa
       this.playOnce('iris-dash');
