@@ -55,7 +55,8 @@ test('mandatory underground loops have real surface openings and ordered crystal
    assert.equal(relayAvailable(upper,[c.entryRelay]),false);
    assert.equal(relayAvailable(upper,[c.lowerRelay]),true);
    assert.deepEqual(cavePortalDestination(c,c.returnX,1320,[]),{x:c.surface,y:594});
-   assert.equal(cavePortalDestination(c,c.returnX,1320,[c.entryRelay]),undefined);
+   assert.deepEqual(cavePortalDestination(c,c.returnX,1320,[c.entryRelay]),{x:c.surface,y:594});
+   assert.deepEqual(cavePortalDestination(c,c.surface,640,[c.entryRelay]),{x:c.returnX,y:1274});
    assert.equal(cavePortalDestination(c,c.surface,640,[]),undefined);
    const hatch=caveHatch(c,s.slabs);assert.ok(hatch.x<c.shaft&&hatch.x+hatch.w>c.shaft&&hatch.w>=100&&hatch.w<=300);
    assert.deepEqual(cavePortalDestination(c,c.returnX,1320,[c.upperRelay]),{x:c.surface,y:594});

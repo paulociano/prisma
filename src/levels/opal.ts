@@ -84,9 +84,9 @@ export function caveAt(caves:readonly OpalCave[],x:number,y:number):OpalCave|und
  return y>745?caves.find(c=>x>c.left&&x<c.right):undefined;
 }
 export function cavePortalDestination(c:OpalCave,x:number,feet:number,lit:readonly string[]):{x:number;y:number}|undefined{
- const completed=lit.includes(c.upperRelay);
+ const completed=lit.includes(c.entryRelay)||lit.includes(c.upperRelay);
  // Emergency one-way exit if a player enters a locked cave through another gap.
- if(Math.abs(x-c.returnX)<48&&Math.abs(feet-1320)<32&&(completed||!lit.includes(c.entryRelay)))return {x:c.surface,y:594};
+ if(Math.abs(x-c.returnX)<48&&Math.abs(feet-1320)<32)return {x:c.surface,y:594};
  if(!completed)return undefined;
  if(Math.abs(x-c.surface)<48&&Math.abs(feet-640)<32)return {x:c.returnX,y:1274};
  return undefined;

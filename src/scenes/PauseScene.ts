@@ -23,7 +23,7 @@ export class PauseScene extends Phaser.Scene {
     const cx = GAME_W / 2;
     const buttons = [
       button(this, cx, GAME_H / 2 - 90, 340, 'Continuar', () => this.resume()),
-      button(this, cx, GAME_H / 2 - 10, 340, 'Reiniciar fase', () => this.leave(() => {if(this.part2)(this.scene.get('Part2Pilot') as Part2PilotScene).restartRoute();else this.scene.get('Game').scene.restart();})),
+      button(this, cx, GAME_H / 2 - 10, 340, this.part2?'Voltar ao checkpoint':'Reiniciar fase', () => this.leave(() => {if(this.part2){const g=this.scene.get('Part2Pilot') as Part2PilotScene;g.recoverCheckpoint();this.scene.resume('Part2Pilot');}else this.scene.get('Game').scene.restart();})),
       button(this, cx, GAME_H / 2 + 70, 340, 'Opções', () => {
         this.scene.sleep();
         this.scene.launch('Options', { from: 'Pause' });

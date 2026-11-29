@@ -1,0 +1,17 @@
+# Auditoria de jogabilidade — PRISMA II
+
+Escopo: 20 fases integradas (mundos 8–12). Mundos 13–14 ainda não integrados. Preservar Parte I e saves. Prioridade: concluir sem aprisionar o jogador; qualidade acima de quantidade.
+
+## Achados da revisão de código
+- P0: plataformas finas e móveis colidiam em quatro direções, inclusive teto/laterais; não integravam o comando de descida da Parte I. Aplicada colisão unidirecional compartilhada, com baixo+pulo.
+- P0: retorno de caverna condicionado ao cristal superior após entrada; risco de softlock. Retorno inferior sempre disponível; reentrada após ativação de entrada. Cristais continuam obrigatórios.
+- P0: R reiniciava fase inteira. Agora recupera checkpoint nas fases regulares; preserva objetivos e itens obtidos na sessão. Pausa também permite retorno. Chefes reiniciam.
+- P1: arte dos tiles ignorava pivô de superfície calculado pelo pipeline; preencher apenas interior e posicionar arte pela linha de apoio. Paredes altas não recebem faixa de piso esticada. Decoração exige apoio de toda largura e espaço livre; evita objetivos e usa menor densidade. Sem arte duplicada na caverna.
+- P1: Opala exigia restaurar toda criatura mesmo em rotas longas. Reduzida exigência para 60% (arredondada para cima) por galeria e fase; todos os cristais mantidos. HUD indica mínimo. Inimigos adicionais opcionais. Outros mundos mantêm metas anteriores.
+- P1: disparos e ataques atravessavam paredes nos outros mundos; agora bloqueados em sólidos ativos, não plataformas de mão única. Inimigos distantes não atualizam IA/disparam; aviso antigo removido. Correção de estado da queda no respawn.
+- P2: auditoria geométrica de 20 fases registra âncoras, patrulhas, inimigos aéreos, cristais e dimensões; testes de apoio, pivô, plataformas, portais. Warnings são diagnóstico e não prova de acessibilidade.
+
+## Ainda exigem validação
+- Jogar cada fase ponta a ponta, nos dois sentidos, incluindo queda e retorno, todos os cristais e portais. Verificar telas reais, não somente alfa e geometria. Corrigir posicionamento de cada atlas com base nas capturas.
+- Medir tempo de fase, taxa de morte e FPS em dispositivos reais. Sem métricas inventadas.
+- Jade: confirmar 4 frames finais; props de Opala: 6/9. Verificar mapas de outros mundos e atlas de todos os assets. Não liberar novos mundos antes de validar os atuais.

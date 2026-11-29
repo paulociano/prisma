@@ -1,6 +1,7 @@
 // Physically connected switchback galleries. All coordinates are actual gameplay coordinates.
 import type {Slab,OpalFoe,OpalRelay,OpalHazard,Wind} from './opal';
 import type {Shuttle} from './amber';
+import {restorationQuota} from './part2Geometry';
 export const OPAL_SURFACE_OFFSETS=[0,3264,3456,3648] as const;
 export const opalSurfaceOffset=(stage:number)=>OPAL_SURFACE_OFFSETS[stage]??0;
 export type GalleryGate={id:string;relay:string;x:number;y:number;w:number;h:number;row:number};
@@ -77,8 +78,8 @@ export function buildSwitchback(stage:number):Switchback{
  checkpoints.push({id:'opal-'+stage+'-surface-return',x:offset+150,y:640,row:levels});
  return {offset,right,depth:bottom+320,rows,slabs,relays,foes,hazards,winds,shuttles,checkpoints,ascent};
 }
-export function galleryGateOpen(row:GalleryRow,lit:readonly string[],restored:number):boolean{return row.relayIds.every(id=>lit.includes(id))&&restored>=row.foes.length;}
+export function galleryGateOpen(row:GalleryRow,lit:readonly string[],restored:number):boolean{return row.relayIds.every(id=>lit.includes(id))&&restored>=restorationQuota(row.foes.length);}
 export function galleryAt(route:Switchback,x:number,y:number):GalleryRow|undefined{
  if(x<0||x>=route.right)return undefined;
- return route.rows.find(r=>y>=r.floor-390&&y<r.floor+140);
+ return route.rows.filter(r=>y>=r.floor-390&&y<r.floor+140).sort((a,b)=>Math.abs(a.floor-46-y)-Math.abs(b.floor-46-y))[0];
 }
