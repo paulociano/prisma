@@ -1,27 +1,41 @@
-// Opala vertical slice. Coordinates are pixels, surfaces are physical rectangles.
-// The first three routes introduce one mechanic at a time; the fourth is a boss prototype.
+// Authored Opala expedition: multi-sector routes, interactive relays and paired portals.
+import type {Shuttle} from './amber';
 export type OpalStageId=1|2|3|4;
 export type Slab={x:number;y:number;w:number;h:number;ice?:boolean;breakable?:boolean};
 export type OpalFoe={x:number;y:number;air:boolean;range:number};
 export type Wind={from:number;to:number;force:number};
+export type OpalRelay={id:string;x:number;y:number};
+export type OpalPortal={a:number;b:number;relay:string};
+export type OpalSector={x:number;name:string;hint:string};
+export type OpalHazard={x:number;width:number;period:number;offset:number};
 export interface OpalStage {
  id:OpalStageId;name:string;brief:string;width:number;slabs:Slab[];
  foes:OpalFoe[];winds:Wind[];checkpoint:number;exit:number;boss?:boolean;
+ checkpoints?:number[];relays?:OpalRelay[];portals?:OpalPortal[];sectors?:OpalSector[];shuttles?:Shuttle[];hazards?:OpalHazard[];
 }
 const floor=(x:number,w:number,ice=true):Slab=>({x,y:640,w,h:80,ice});
 const ledge=(x:number,y:number,w:number,ice=false,breakable=false):Slab=>({x,y,w,h:24,ice,breakable});
 const ground=(x:number,range=60):OpalFoe=>({x,y:640,air:false,range});
 const air=(x:number,y:number,range=45):OpalFoe=>({x,y,air:true,range});
 export const OPAL_STAGES:OpalStage[]=[
- {id:1,name:'Trilhas da Geada',brief:'Domine a inércia do gelo. Mergulhe sobre a carapaça para romper a defesa.',width:3456,
-  slabs:[floor(0,780,false),floor(910,870),floor(1920,1536),ledge(520,492,180,true),ledge(1120,495,190),ledge(1460,407,180),ledge(2260,480,180,true)],
-  foes:[ground(620),air(1250,470),ground(2450),air(2830,475)],winds:[],checkpoint:1670,exit:3260},
- {id:2,name:'Grutas de Opala',brief:'Suba pelas paredes e rompa o gelo frágil com o mergulho estelar.',width:3712,
-  slabs:[floor(0,970),floor(1110,1060,false),floor(2330,1382),ledge(430,480,180),ledge(710,335,140),{x:1540,y:370,w:64,h:270,ice:false},{x:1800,y:325,w:64,h:315,ice:false},ledge(1604,470,196,true,true),ledge(2050,500,170),ledge(2480,455,180,true,true),ledge(2780,415,170)],
-  foes:[air(735,290),ground(1270),air(1710,400,50),ground(2550),air(3010,460)],winds:[],checkpoint:2070,exit:3510},
- {id:3,name:'Ponte das Rajadas',brief:'Observe o vento, combine o dash com o planar e procure pontos de apoio.',width:4096,
-  slabs:[floor(0,650),floor(820,560),floor(1540,610,false),floor(2330,700),floor(3210,886,false),ledge(670,470,130),ledge(1410,410,110),ledge(2175,465,130,true),ledge(3060,420,120,true)],
-  foes:[ground(520),air(1030,410),ground(1840),air(2490,400),ground(2840),air(3550,455)],winds:[{from:650,to:1380,force:-145},{from:1550,to:2330,force:120},{from:2400,to:3210,force:-165}],checkpoint:2000,exit:3890},
+ {id:1,name:'Trilhas da Geada',brief:'Domine a inércia do gelo. Mergulhe sobre a carapaça para romper a defesa.',width:6528,
+  slabs:[floor(0,780,false),floor(910,870),floor(1920,1536),ledge(520,492,180,true),ledge(1120,495,190),ledge(1460,407,180),ledge(2260,480,180,true),ledge(3030,460,190),floor(3650,850),floor(4720,850,false),floor(5790,738),ledge(3460,510,130),ledge(4010,455,185,true),ledge(4520,475,140),ledge(4960,470,190,true),ledge(5340,355,150),ledge(5590,480,165),ledge(6010,470,190)],
+  foes:[ground(620),air(1250,470),ground(2450),air(2830,475),ground(4020),air(4320,410),ground(5100),air(5410,310),ground(6080)],winds:[],checkpoint:1670,checkpoints:[1670,4200,6000],exit:6320,
+  relays:[{id:'opal-1-a',x:1550,y:345},{id:'opal-1-b',x:5430,y:293}],portals:[{a:300,b:5870,relay:'opal-1-b'}],
+  sectors:[{x:250,name:'Trilha da alvorada',hint:'Use o mergulho estelar contra as carapaças.'},{x:2450,name:'Terraços de opala',hint:'Ative cristais com o bastão ou com disparos.'},{x:4750,name:'Vale da transformação',hint:'Restaure as criaturas e abra o portal final.'}],
+  shuttles:[{fromX:4490,toX:4720,y:505,width:128,period:5.8}],hazards:[{x:3910,width:85,period:5,offset:0},{x:5160,width:90,period:5.6,offset:2}]},
+ {id:2,name:'Grutas de Opala',brief:'Suba pelas paredes e rompa o gelo frágil com o mergulho estelar.',width:7104,
+  slabs:[floor(0,970),floor(1110,1060,false),floor(2330,1382),ledge(430,480,180),ledge(710,335,140),{x:1540,y:370,w:64,h:270,ice:false},{x:1800,y:325,w:64,h:315,ice:false},ledge(1604,470,196,true,true),ledge(2050,500,170),ledge(2480,455,180,true,true),ledge(2780,415,170),ledge(3290,455,180),floor(3930,850,false),floor(4980,860),floor(6060,1044,false),ledge(3740,485,150,true,true),ledge(4140,460,160,true),ledge(4430,335,170),{x:4680,y:420,w:64,h:220},ledge(4810,460,150,true,true),ledge(5230,490,180),ledge(5550,365,175,true,true),ledge(5855,455,160),ledge(6370,455,180),ledge(6690,330,150)],
+  foes:[air(735,290),ground(1270),air(1710,400,50),ground(2550),air(3010,460),ground(4260),air(4500,280),ground(5350),air(5630,315),ground(6550),air(6740,280)],winds:[],checkpoint:2070,checkpoints:[2070,4350,6450],exit:6900,
+  relays:[{id:'opal-2-a',x:795,y:273},{id:'opal-2-b',x:4510,y:273},{id:'opal-2-c',x:6770,y:268}],portals:[{a:350,b:6190,relay:'opal-2-c'}],
+  sectors:[{x:250,name:'Entrada das grutas',hint:'Explore as saliências e o salto de parede.'},{x:2490,name:'Galerias de cristal',hint:'O mergulho quebra plataformas rachadas.'},{x:5000,name:'Catedral subterrânea',hint:'Acenda os cristais nas rotas elevadas.'}],
+  shuttles:[{fromX:5820,toX:6100,y:520,width:140,period:5.4}],hazards:[{x:4050,width:80,period:4.8,offset:1},{x:5450,width:90,period:5.4,offset:2},{x:6500,width:80,period:5,offset:3}]},
+ {id:3,name:'Ponte das Rajadas',brief:'Observe o vento, combine o dash com o planar e procure pontos de apoio.',width:7680,
+  slabs:[floor(0,650),floor(820,560),floor(1540,610,false),floor(2330,700),floor(3210,886,false),ledge(670,470,130),ledge(1410,410,110),ledge(2175,465,130,true),ledge(3060,420,120,true),ledge(3740,460,160),floor(4370,720),floor(5370,780,false),floor(6450,1230),ledge(4130,485,140),ledge(4650,430,170,true),ledge(5120,480,140),ledge(5580,450,180),ledge(5890,320,150,true),ledge(6190,470,140),ledge(6760,435,180),ledge(7160,360,155)],
+  foes:[ground(520),air(1030,410),ground(1840),air(2490,400),ground(2840),air(3550,455),ground(4700),air(4920,400),ground(5650),air(5960,270),ground(6790),air(7230,310)],winds:[{from:650,to:1380,force:-145},{from:1550,to:2330,force:120},{from:2400,to:3210,force:-165},{from:4100,to:5100,force:135},{from:5100,to:6450,force:-140}],checkpoint:2000,checkpoints:[2000,4800,6800],exit:7480,
+  relays:[{id:'opal-3-a',x:1470,y:348},{id:'opal-3-b',x:5970,y:258},{id:'opal-3-c',x:7240,y:298}],portals:[{a:300,b:6570,relay:'opal-3-c'}],
+  sectors:[{x:250,name:'Ponte da aurora',hint:'Use o dash e plane contra o vento.'},{x:2350,name:'Desfiladeiro das rajadas',hint:'Aproveite os apoios antes de atravessar.'},{x:5400,name:'Caminho do santuário',hint:'Observe o vento e acenda os últimos cristais.'}],
+  shuttles:[{fromX:5070,toX:5380,y:520,width:145,period:5.8},{fromX:6130,toX:6480,y:520,width:145,period:6.2}],hazards:[{x:4600,width:90,period:5,offset:0},{x:5740,width:95,period:4.7,offset:1},{x:7000,width:100,period:5.2,offset:2}]},
  {id:4,name:'Santuário Congelado',brief:'A Coroa da Geada protege seu núcleo. Esquive dos avisos e ataque apenas quando a luz se abrir.',width:1280,
   slabs:[floor(0,1280),ledge(250,465,155),ledge(525,400,150),ledge(860,465,155)],foes:[],winds:[],checkpoint:150,exit:1180,boss:true}
 ];
@@ -40,4 +54,19 @@ export function advanceCrown(s:CrownState,dt:number):CrownState{
 export function hitCrown(s:CrownState):CrownState{
  if(s.phase!=='exposed')return s;
  return s.hp<=1?{...s,hp:0,phase:'restored',remaining:0}:{...s,hp:s.hp-1,phase:'warning',remaining:.9,cycle:s.cycle+1};
+}
+
+export function opalHazardPhase(h:OpalHazard,time:number):'quiet'|'warning'|'active'{
+ const t=((time+h.offset)%h.period+h.period)%h.period/h.period;
+ return t<.60?'quiet':t<.82?'warning':'active';
+}
+export function opalPortalDestination(portal:OpalPortal,x:number,lit:readonly string[],radius=35):number|undefined{
+ if(!lit.includes(portal.relay))return undefined;
+ if(Math.abs(x-portal.a)<radius)return portal.b;
+ if(Math.abs(x-portal.b)<radius)return portal.a;
+ return undefined;
+}
+export function opalCheckpoint(checkpoints:readonly number[],x:number,previous:number,grounded:boolean):number{
+ if(!grounded)return previous;
+ return Math.max(previous,...checkpoints.filter(c=>Math.abs(x-c)<55));
 }

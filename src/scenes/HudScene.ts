@@ -77,6 +77,7 @@ export class HudScene extends Phaser.Scene {
       const s=(this.scene.get('Part2Pilot') as Part2PilotScene).status;
       this.coinText=this.add.text(hx,88,'',this.style(22)).setOrigin(0,.5);
       this.showTitle({id:s.world+'-'+s.stage,name:s.name});
+      const pilot=this.scene.get('Part2Pilot');pilot.events.on('toast',this.toast,this);this.events.once('shutdown',()=>pilot.events.off('toast',this.toast,this));
       return;
     }
     const coin = this.icon(hx, 88, F.hud.coin, 'coin');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OPAL_STAGES,newCrown,advanceCrown,hitCrown} from '../.debug/opal.mjs';
+import {OPAL_STAGES,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,opalCheckpoint} from '../.debug/opal.mjs';
 test('four authored previews with safe checkpoints and exits',()=>{
  assert.deepEqual(OPAL_STAGES.map(s=>s.id),[1,2,3,4]);
  for(const s of OPAL_STAGES){
@@ -20,4 +20,16 @@ test('Crown takes damage only in exposed windows and restores on sixth hit',()=>
   s=hitCrown(s);assert.equal(s.hp,5-i);
  }
  assert.equal(s.phase,'restored');assert.equal(advanceCrown(s,100),s);
+});
+
+test('expanded Opala sectors have safe anchors, unique crystals, and reversible unlocked portals',()=>{
+ for(const s of OPAL_STAGES.filter(s=>!s.boss)){
+  assert.ok(s.width>=6500);assert.ok(s.foes.length>=9);assert.equal(s.sectors.length,3);assert.equal(s.checkpoints.length,3);
+  const floor=x=>s.slabs.some(b=>b.y===640&&x>=b.x+20&&x<=b.x+b.w-20);
+  assert.ok(s.checkpoints.every(floor));
+  assert.equal(new Set(s.relays.map(r=>r.id)).size,s.relays.length);
+  for(const p of s.portals){assert.ok(floor(p.a)&&floor(p.b));assert.ok(s.relays.some(r=>r.id===p.relay));assert.equal(opalPortalDestination(p,p.a,[]),undefined);assert.equal(opalPortalDestination(p,p.a,[p.relay]),p.b);assert.equal(opalPortalDestination(p,p.b,[p.relay]),p.a);}
+  for(const h of s.hazards){assert.ok(floor(h.x));assert.equal(opalHazardPhase(h,-h.offset),'quiet');assert.equal(opalHazardPhase(h,h.period*.7-h.offset),'warning');assert.equal(opalHazardPhase(h,h.period*.9-h.offset),'active');}
+  assert.equal(opalCheckpoint(s.checkpoints,s.checkpoints[1],150,false),150);assert.equal(opalCheckpoint(s.checkpoints,s.checkpoints[1],150,true),s.checkpoints[1]);assert.equal(opalCheckpoint(s.checkpoints,s.checkpoints[0],s.checkpoints[1],true),s.checkpoints[1]);
+ }
 });
