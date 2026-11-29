@@ -80,5 +80,5 @@ export function buildSwitchback(stage:number):Switchback{
 export function galleryGateOpen(row:GalleryRow,lit:readonly string[],restored:number):boolean{return row.relayIds.every(id=>lit.includes(id))&&restored>=row.foes.length;}
 export function galleryAt(route:Switchback,x:number,y:number):GalleryRow|undefined{
  if(x<0||x>=route.right)return undefined;
- return route.rows.find(r=>y>=r.floor-390&&y<r.floor+40);
+ return route.rows.find(r=>y>=r.floor-390&&y<r.floor+140);
 }

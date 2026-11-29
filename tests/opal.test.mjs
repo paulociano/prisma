@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OPAL_STAGES,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,opalCheckpoint,crownPattern,crownTargets,crownDangerAt,caveSlabs,caveRelays,caveAt,caveHatch,cavePortalDestination,relayAvailable} from '../.debug/opal.mjs';
+import {OPAL_STAGES,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,opalCheckpoint,crownPattern,crownTargets,crownDangerAt,caveSlabs,caveRelays,caveAt,caveHatch,cavePortalDestination,relayAvailable,opalSegmentBlocked,surfaceCheckpointAt} from '../.debug/opal.mjs';
 test('four authored previews with safe checkpoints and exits',()=>{
  assert.deepEqual(OPAL_STAGES.map(s=>s.id),[1,2,3,4]);
  for(const s of OPAL_STAGES){
@@ -91,3 +91,20 @@ test('main route switchbacks alternate direction with physically supported enemi
 });
 
 test('the sanctuary uses two ordered seals on supported platforms',()=>{const boss=OPAL_STAGES[3];assert.equal(boss.relays.length,2);assert.equal(boss.relays[1].requires,boss.relays[0].id);for(const r of boss.relays)assert.ok(boss.slabs.some(s=>r.x>s.x+20&&r.x<s.x+s.w-20&&s.y-r.y===62));});
+
+test('projectiles and attacks cannot cross solid cavern walls or floors',()=>{
+ const wall={x:100,y:100,w:64,h:220};
+ assert.equal(opalSegmentBlocked(50,170,200,170,wall),true);
+ assert.equal(opalSegmentBlocked(200,170,50,170,wall),true);
+ assert.equal(opalSegmentBlocked(50,99,200,99,wall),false);
+ assert.equal(opalSegmentBlocked(50,100,200,100,wall),false);
+ assert.equal(opalSegmentBlocked(120,50,120,350,wall),true);
+ assert.equal(opalSegmentBlocked(120,50,120,90,wall),false);
+ assert.equal(opalSegmentBlocked(120,150,130,160,wall),true);
+});
+test('surface checkpoints only activate at the surface, not vertically aligned caves',()=>{
+ assert.equal(surfaceCheckpointAt([200,400],400,640,true),400);
+ assert.equal(surfaceCheckpointAt([200,400],400,1320,true),undefined);
+ assert.equal(surfaceCheckpointAt([200,400],400,640,false),undefined);
+ assert.equal(surfaceCheckpointAt([200,400],310,640,true),undefined);
+});

@@ -24,7 +24,7 @@ import {explorationBranch,type ExplorationBranch} from '../levels/part2Explorati
 import {routeBalance,canWarn,checkpointHealth,nearestObjective,objectiveDirection,exposedCore,type Objective} from '../levels/part2Balance';
 import type {Line} from './DialogueScene';
 import {galleryAt,galleryGateOpen,type GalleryRow,type GalleryCheckpoint} from '../levels/opalSwitchback';
-import {opalStage,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,opalCheckpoint,crownPattern,crownTargets,crownDangerAt,caveAt,caveHatch,cavePortalDestination,relayAvailable,type OpalCave,type OpalStage,type CrownState,type OpalHazard,type OpalPortal} from '../levels/opal';
+import {opalStage,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,surfaceCheckpointAt,opalSegmentBlocked,crownPattern,crownTargets,crownDangerAt,caveAt,caveHatch,cavePortalDestination,relayAvailable,type OpalCave,type OpalStage,type CrownState,type OpalHazard,type OpalPortal} from '../levels/opal';
 
 const REQUIRED:Record<string,number>={idle:4,run:6,jump:6,attack:6,hurt_win:6,doublejump:6,dash:6,glide:6,wall:6,swim:6,shoot:6,pound_air:4,pound_land:2};
 const validFrames=(scene:Phaser.Scene,key:string,count:number)=>has(scene,key)&&Array.from({length:count},(_,i)=>String(i)).every(f=>scene.textures.get(key).has(f));
@@ -63,7 +63,7 @@ export class Part2PilotScene extends Phaser.Scene{
  private caveCheckpoints=new Set<string>();
  private caveReturns:{spec:OpalCave;lower:Phaser.GameObjects.Image;upper:Phaser.GameObjects.Image;mark:Phaser.GameObjects.Text}[]=[];
  private caveHatches:{spec:OpalCave;body:Phaser.Physics.Arcade.Sprite;art:Phaser.GameObjects.Image;label:Phaser.GameObjects.Text;opened:boolean}[]=[];
- private checkpointArts:{x:number;view:Phaser.GameObjects.Image;mark:Phaser.GameObjects.Text}[]=[];
+ private checkpointArts:{x:number;view:Phaser.GameObjects.Image;mark:Phaser.GameObjects.Text;active:boolean}[]=[];
  private routePortals:{spec:OpalPortal;a:Phaser.GameObjects.Image;b:Phaser.GameObjects.Image}[]=[];
  private exitPortal?:Phaser.GameObjects.Image;
  private iceHazards:{spec:OpalHazard;view:Phaser.GameObjects.Image;warning:Phaser.GameObjects.Rectangle}[]=[];
@@ -225,7 +225,7 @@ export class Part2PilotScene extends Phaser.Scene{
      const key=validFrames(this,'level_objects',2)?'level_objects':'blk_portal';
      const view=this.add.image(x,640,key,key==='level_objects'?String(F.objects.checkpointOff):undefined).setOrigin(.5,1).setDisplaySize(68,118).setDepth(3);
      const mark=this.add.text(x,500,'✦',textStyle(22,'#c6f4ff')).setOrigin(.5).setDepth(6);
-     this.checkpointArts.push({x,view,mark});
+     this.checkpointArts.push({x,view,mark,active:false});
     }
     this.exitPortal=this.add.image(stage.exit,640,'blk_portal').setOrigin(.5,1).setDisplaySize(96,145).setDepth(3).setTint(0x8591ae).setAlpha(.55);
     for(const spec of stage.portals??[]){
@@ -323,9 +323,9 @@ export class Part2PilotScene extends Phaser.Scene{
   on('player-land',()=>playSfx(this,'land'));
   on('player-swim',()=>{if(this.worldId===11)this.waterRipple(p.hit.x,p.hit.y);});on('player-dash',()=>{playSfx(this,'staff_dash');this.prismPulse(p.hit.x,p.hit.y,23,95);});
   on('player-hurt',()=>playSfx(this,'hurt',0));
-  on('player-attack',()=>{this.staffSweep(p.hit.x,p.hit.y,p.facing);this.activateNearby(p.hit.x+50*p.facing,p.hit.y,100);playSfx(this,'staff_extend',0);playSfx(this,'staff_attack',0);for(const f of this.foes)if((f.view.x-p.hit.x)*p.facing>-25&&Math.abs(f.view.x-p.hit.x)<145&&Math.abs(this.foeY(f)-p.hit.y)<90)this.restore(f,'staff');if(this.bossState&&Math.abs(p.hit.x-925)<155&&Math.abs(p.hit.y-510)<125)this.hitBoss();this.time.delayedCall(260,()=>playSfx(this,'staff_retract',0));});
+  on('player-attack',()=>{this.staffSweep(p.hit.x,p.hit.y,p.facing);this.activateNearby(p.hit.x,p.hit.y,145);playSfx(this,'staff_extend',0);playSfx(this,'staff_attack',0);for(const f of this.foes)if((f.view.x-p.hit.x)*p.facing>-25&&Math.abs(f.view.x-p.hit.x)<145&&Math.abs(this.foeY(f)-p.hit.y)<90&&!this.opalBlocked(p.hit.x,p.hit.y,f.view.x,this.foeY(f)))this.restore(f,'staff');if(this.bossState&&Math.abs(p.hit.x-925)<155&&Math.abs(p.hit.y-510)<125)this.hitBoss();this.time.delayedCall(260,()=>playSfx(this,'staff_retract',0));});
   on('player-shoot',()=>{playSfx(this,'staff_shoot',0);this.prismPulse(p.hit.x+45*p.facing,p.hit.y,12,50);this.shots.push({view:this.add.circle(p.hit.x+45*p.facing,p.hit.y,12,0xc7f4ff).setStrokeStyle(3,0xd0a4fc).setDepth(8),dir:p.facing,life:1.2});});
-  on('player-pound',()=>{playSfx(this,'staff_pound',0);this.prismPulse(p.hit.x,p.body.bottom-4,25,155,true);for(const f of this.foes)if(Math.abs(f.view.x-p.hit.x)<125&&Math.abs(this.foeY(f)-p.hit.y)<120)this.restore(f,'pound');
+  on('player-pound',()=>{playSfx(this,'staff_pound',0);this.prismPulse(p.hit.x,p.body.bottom-4,25,155,true);for(const f of this.foes)if(Math.abs(f.view.x-p.hit.x)<125&&Math.abs(this.foeY(f)-p.hit.y)<120&&!this.opalBlocked(p.hit.x,p.hit.y,f.view.x,this.foeY(f)))this.restore(f,'pound');
    for(const s of this.slabs){if(!s.breakable||!s.body.active)continue;const b=s.body.getBounds();if(p.hit.x>=b.left-24&&p.hit.x<=b.right+24&&Math.abs(p.body.bottom-b.top)<22){s.body.destroy();s.top.destroy();playSfx(this,'break_block',0);}}
    if(this.bossState&&Math.abs(p.hit.x-925)<150&&Math.abs(p.hit.y-510)<165)this.hitBoss('pound');
   });
@@ -374,7 +374,7 @@ export class Part2PilotScene extends Phaser.Scene{
   const p=this.player,profile=enemyProfile(this.worldId,f.air),balance=routeBalance(this.stage.id);
   const prev=f.phase,step=enemyCycle(profile,this.t,(f.x%700)*.003);
   f.phase=step.phase;
-  const near=inRange(f.view.x,this.foeY(f),p.hit.x,p.hit.y,profile.reach);
+  const near=inRange(f.view.x,this.foeY(f),p.hit.x,p.hit.y,profile.reach)&&!this.opalBlocked(f.view.x,this.foeY(f),p.hit.x,p.hit.y);
   const local=(this.t+(f.x%700)*.003)%profile.period;
   const remaining=profile.period-profile.active-profile.recovery-local;
   const threats=this.enemyShots.length+this.foes.filter(other=>other!==f&&!!other.warning).length;
@@ -402,7 +402,9 @@ export class Part2PilotScene extends Phaser.Scene{
   this.enemyShots=this.enemyShots.filter(s=>{
    s.life-=dt;s.age+=dt;
    if(s.owner.restoring||s.owner.restored||s.life<=0){s.view.destroy();return false;}
+   const oldX=s.view.x,oldY=s.view.y;
    s.view.x+=s.vx*dt;s.view.y+=s.vy*dt+(s.kind==='current'?Math.cos(s.age*5)*85*dt:0);
+   if(this.opalBlocked(oldX,oldY,s.view.x,s.view.y)){s.view.destroy();return false;}
    const root=s.kind==='root',hit=Math.abs(p.hit.x-s.view.x)<(root?65:34)&&Math.abs(p.hit.y-s.view.y)<(root?65:50);
    if(hit){if(s.kind==='gust'){if(p.hurt(s.view.x,false))p.body.setVelocityX(Math.sign(s.vx||1)*400);}else p.hurt(s.view.x);s.view.destroy();return false;}
    return true;
@@ -426,10 +428,19 @@ export class Part2PilotScene extends Phaser.Scene{
   }
   if(validFrames(this,this.tex('boss_projectiles'),6))this.crownEffect=this.add.image(280,640,this.tex('boss_projectiles'),'0').setOrigin(.5,1).setDepth(4);
  }
+ private opalBlocked(ax:number,ay:number,bx:number,by:number):boolean{
+  if(this.worldId!==8)return false;
+  for(const child of this.terrain.getChildren()){
+   const body=(child as Phaser.Physics.Arcade.Sprite).body;
+   if(!child.active||!body||!body.enable)continue;
+   if(opalSegmentBlocked(ax,ay,bx,by,{x:body.x,y:body.y,w:body.width,h:body.height}))return true;
+  }
+  return false;
+ }
  private activateNearby(x:number,y:number,radius:number){
   const specs=this.relays.map(r=>r.spec);
   for(const r of this.relays){
-   if(Math.hypot(r.spec.x-x,r.spec.y-y)>radius)continue;
+   if(Math.hypot(r.spec.x-x,r.spec.y-y)>radius||this.opalBlocked(x,y,r.spec.x,r.spec.y))continue;
    const before=this.bloom?.lit??this.lit;
    if(before.includes(r.spec.id))continue;
    if(this.worldId===8&&!relayAvailable(r.spec,before)){playSfx(this,'staff_shield',0);continue;}
@@ -607,9 +618,11 @@ export class Part2PilotScene extends Phaser.Scene{
      if(dest!==undefined){this.portalCooldown=1.2;p.respawn(dest,594);playSfx(this,'part2_portal',0);this.prismPulse(dest,580,24,120);}
     }
    }
-   const cp=opalCheckpoint(this.stage.checkpoints??[this.stage.checkpoint],p.hit.x,this.respawnY===594?this.respawnX:150,p.onGround&&Math.abs(p.body.bottom-640)<20);
-   if(cp!==150&&(cp!==this.respawnX||this.respawnY!==594)){this.respawnX=cp;this.respawnY=594;this.checkpoint=true;p.hp=checkpointHealth(p.hp,p.maxHp,routeBalance(this.stage.id));playSfx(this,'checkpoint',0);}
-   for(const a of this.checkpointArts)if(this.respawnY===594&&a.x<=this.respawnX){a.mark.setColor('#90f4b7');if(a.view.texture.key==='level_objects')a.view.setFrame(String(F.objects.checkpointOn));}
+   const cp=surfaceCheckpointAt(this.stage.checkpoints??[this.stage.checkpoint],p.hit.x,p.body.bottom,p.onGround);
+   if(cp!==undefined){
+    const a=this.checkpointArts.find(a=>a.x===cp);
+    if(a&&!a.active){a.active=true;this.respawnX=cp;this.respawnY=594;this.checkpoint=true;p.hp=checkpointHealth(p.hp,p.maxHp,routeBalance(this.stage.id));a.mark.setColor('#90f4b7');if(a.view.texture.key==='level_objects')a.view.setFrame(String(F.objects.checkpointOn));playSfx(this,'checkpoint',0);}
+   }
   }
   for(const f of this.foes){
    if(f.restored||f.restoring)continue;
@@ -625,14 +638,15 @@ export class Part2PilotScene extends Phaser.Scene{
    if(this.worldId===9&&!f.air){const cooling=((this.t+f.x*.001)%4)/4>=.68;f.view.setTint(cooling?0xffefd2:0xf4ae69);}
    this.updateEnemy(f,dt);
    const dx=Math.abs(f.view.x-p.hit.x),dy=Math.abs(this.foeY(f)-p.hit.y);
-   if(dx<49&&dy<55){
+   if(dx<49&&dy<55&&!this.opalBlocked(p.hit.x,p.hit.y,f.view.x,this.foeY(f))){
     if(p.pounding||(p.body.velocity.y>180&&p.hit.y<this.foeY(f)-10)){this.restore(f,p.pounding?'pound':'stomp');p.body.setVelocityY(-PHYS.stompBounce);}
     else p.hurt(f.view.x);
    }
   }
   this.updateEnemyShots(dt);
   this.shots=this.shots.filter(s=>{
-   s.life-=dt;s.view.x+=PHYS.shotSpeed*s.dir*dt;
+   s.life-=dt;const oldX=s.view.x;s.view.x+=PHYS.shotSpeed*s.dir*dt;
+   if(this.opalBlocked(oldX,s.view.y,s.view.x,s.view.y)){s.view.destroy();return false;}
    if(s.reflected){
     if(Math.abs(p.hit.x-s.view.x)<34&&Math.abs(p.hit.y-s.view.y)<50){p.hurt(s.view.x);s.view.destroy();return false;}
     if(s.life<=0){s.view.destroy();return false;}return true;
@@ -648,9 +662,10 @@ export class Part2PilotScene extends Phaser.Scene{
    if(f||bossHit||s.life<=0){s.view.destroy();return false;}return true;
   });
   if(this.worldId!==8&&!this.stage.boss&&!this.checkpoint&&p.hit.x>=this.stage.checkpoint-40&&p.onGround){this.checkpoint=true;p.hp=checkpointHealth(p.hp,p.maxHp,routeBalance(this.stage.id));this.checkpointMark?.setColor('#90f4b7');playSfx(this,'checkpoint',0);}
-  if(p.hp<=0||p.hit.y>(this.stage.depth??920)){
+  const fallLimit=this.stage.switchback&&p.hit.x>=this.stage.switchback.offset?1640:(this.stage.depth??920);
+  if(p.hp<=0||p.hit.y>fallLimit){
    for(const s of [...this.enemyShots,...this.shots])s.view.destroy();this.enemyShots=[];this.shots=[];
-   if(this.stage.boss){this.scene.restart({stage:this.stage.id,world:this.worldId});return;}
+   if(this.stage.boss){this.restartRoute();return;}
    p.respawn(this.worldId===8?this.respawnX:this.checkpoint?this.stage.checkpoint:150,this.worldId===8?this.respawnY:594);p.hp=p.maxHp;
   }
   const left=this.foes.filter(f=>!f.restored).length,unlit=this.relays.filter(r=>!this.lit.includes(r.spec.id)).length;

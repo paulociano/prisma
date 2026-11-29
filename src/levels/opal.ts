@@ -160,3 +160,23 @@ export function crownDangerAt(cycle:number,target:number,px:number,feet:number,c
  if(crownPattern(cycle)==='groundWave')return feet>570&&centerY<650;
  return centerY>310&&crownTargets(cycle,target).some(x=>Math.abs(x-px)<94);
 }
+
+// Segment against the interior of a solid collider. Touching the surface is allowed.
+// Use a small inset so attacks skimming a ledge are not falsely blocked.
+export type OpalRect={x:number;y:number;w:number;h:number};
+export function opalSegmentBlocked(ax:number,ay:number,bx:number,by:number,rect:OpalRect):boolean{
+ const minX=rect.x+1,maxX=rect.x+rect.w-1,minY=rect.y+1,maxY=rect.y+rect.h-1;
+ if(maxX<=minX||maxY<=minY)return false;
+ let lo=0,hi=1;
+ for(const [a,d,min,max] of [[ax,bx-ax,minX,maxX],[ay,by-ay,minY,maxY]]){
+  if(Math.abs(d)<1e-9){if(a<=min||a>=max)return false;continue;}
+  const t1=(min-a)/d,t2=(max-a)/d;
+  lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));
+  if(lo>hi)return false;
+ }
+ return hi>0&&lo<1&&hi>=lo;
+}
+export function surfaceCheckpointAt(checkpoints:readonly number[],x:number,feet:number,grounded:boolean):number|undefined{
+ if(!grounded||Math.abs(feet-640)>20)return undefined;
+ return checkpoints.find(c=>Math.abs(x-c)<55);
+}

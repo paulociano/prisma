@@ -40,8 +40,8 @@ export const ART_NODES: Record<number, [number, number][]> = {
   5: [[230, 610], [566, 452], [930, 570], [1312, 410]],
   6: [[214, 617], [566, 435], [930, 592], [1306, 383]],
   7: [[212, 642], [562, 446], [944, 566], [1314, 395]],
-  // Initial Opala calibration from the approved four-clearing layout; verify with preview.
-  8: [[220, 620], [570, 450], [940, 580], [1315, 410]],
+  // Centers measured on the actual 1536x1024 Opala illustration (preview 512x341).
+  8: [[258, 705], [561, 417], [867, 633], [1275, 363]],
 };
 
 /** A ilustração ocupa a largura da tela (1280x853) centralizada na vertical. */
@@ -133,7 +133,7 @@ export class WorldMapScene extends Phaser.Scene {
 
       const got=this.chapter===2?Number(this.progress.explorationFragments.includes(l.id)):(this.save.shards[l.id]??[]).filter(Boolean).length;
       const label = l.boss ? `${l.id}  ♛` : `${l.id}  ◆ ${got}/${this.chapter===2?1:3}${this.chapter===1&&this.save.secrets[l.id] ? ' ✦' : ''}`;
-      this.markerLabels.push(this.add.text(p.x, p.y + 44, label, textStyle(20, open ? '#ffffff' : '#9a93a8')).setOrigin(0.5, 0));
+      this.markerLabels.push(this.add.text(p.x, p.y + (this.world===8?36:44), label, textStyle(20, open ? '#ffffff' : '#9a93a8')).setOrigin(0.5, 0));
     });
 
     const p0 = pts[this.cursor];
