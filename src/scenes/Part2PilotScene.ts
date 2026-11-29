@@ -9,7 +9,7 @@ import {playMusic,playSfx,isMuted,toggleMute} from '../systems/Audio';
 import {applyColorblind,getSettings} from '../systems/Settings';
 import {closeCameraZoom} from '../world/CloseCamera';
 import {loadSave} from '../systems/Save';
-import {loadPart2,writePart2,finishOpalPreview,finishOpalWorld,finishAmberPreview,finishAmberWorld,finishGrovePreview,finishGroveWorld,grovePreviewUnlocked,finishJadePreview,finishJadeWorld,jadePreviewUnlocked,mercuryPreviewUnlocked,finishMercuryPreview,finishMercuryWorld,recordExplorationFragment,hasInsignia,opalPreviewUnlocked,amberPreviewUnlocked,part2Unlocked} from '../world/Part2';
+import {loadPart2,writePart2,finishOpalPreview,finishOpalWorld,finishAmberPreview,finishAmberWorld,finishGrovePreview,finishGroveWorld,grovePreviewUnlocked,finishJadePreview,finishJadeWorld,jadePreviewUnlocked,mercuryPreviewUnlocked,finishMercuryPreview,finishMercuryWorld,recordExplorationFragment,recordOpalShard,hasInsignia,opalPreviewUnlocked,amberPreviewUnlocked,part2Unlocked} from '../world/Part2';
 import {OPAL_BEFORE,OPAL_AFTER,OPAL_FINALE} from '../story/opalStory';
 import {AMBER_BEFORE,AMBER_AFTER,AMBER_FINALE} from '../story/amberStory';
 import {amberStage,newFurnace,advanceFurnace,hitFurnace,ventPhase,shuttleX,type FurnaceState,type ThermalVent,type Shuttle} from '../levels/amber';
@@ -25,7 +25,7 @@ import {routeBalance,canWarn,checkpointHealth,nearestObjective,objectiveDirectio
 import type {Line} from './DialogueScene';
 import {decorFits,surfaceArtHeight,oneWayLanding,restorationQuota,safeAnchor} from '../levels/part2Geometry';
 import {paintPart2Land} from '../gfx/Part2Land';
-import {nextAct,activateJourney,journeyComplete,opalRestoredBridges,restoredSector,type RestoredBridge,type OpalAct} from '../levels/opalJourney';
+import {nextAct,activateJourney,journeyComplete,opalRestoredBridges,opalShardAnchors,restoredSector,type RestoredBridge,type OpalAct} from '../levels/opalJourney';
 import {galleryAt,galleryGateOpen,galleryLinks,galleryLinkDestination,type GalleryLink,type GalleryRow,type GalleryCheckpoint} from '../levels/opalSwitchback';
 import {opalStage,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,surfaceCheckpointAt,opalSegmentBlocked,crownPattern,crownTargets,crownDangerAt,caveAt,caveHatch,cavePortalDestination,relayAvailable,type OpalCave,type OpalStage,type CrownState,type OpalHazard,type OpalPortal} from '../levels/opal';
 
@@ -104,7 +104,7 @@ export class Part2PilotScene extends Phaser.Scene{
  private lightPlatforms:{spec:LightPlatform;body:Phaser.Physics.Arcade.Sprite;art:Phaser.GameObjects.Image}[]=[];
  private relays:{spec:LightRelay & {requires?:string};view:Phaser.GameObjects.Rectangle}[]=[];
  private lit:string[]=[];
- private opalPickups:{x:number;y:number;kind:'coin'|'shard';view:Phaser.GameObjects.Sprite;collected:boolean}[]=[];
+ private opalPickups:{x:number;y:number;kind:'coin'|'shard';id?:string;view:Phaser.GameObjects.Sprite;collected:boolean}[]=[];
  private coins=0;
  private shards=0;
  private furnace?:FurnaceState;
@@ -338,13 +338,17 @@ export class Part2PilotScene extends Phaser.Scene{
   }
   for(const spec of this.worldId===8?(stage.relays??[]):[]){const view=this.add.rectangle(spec.x,spec.y,26,40,0x514072).setAngle(45).setStrokeStyle(3,0xd5c4ff).setDepth(6);this.relays.push({spec,view});}
   if(stage.journey&&this.worldId===8){
-   const addPickup=(x:number,y:number,kind:'coin'|'shard')=>{
+   const previousShards=new Set(loadPart2().opalShards??[]);
+   const anchors=opalShardAnchors(stage.id);
+   const addPickup=(x:number,y:number,kind:'coin'|'shard',id?:string)=>{
     const frame=kind==='coin'?F.collectibles.coin[0]:F.collectibles.shard;
     const art=has(this,'collectibles')&&this.textures.get('collectibles').has(String(frame));
     const view=this.add.sprite(x,y,art?'collectibles':kind,art?String(frame):undefined).setDepth(7);
     view.setDisplaySize(kind==='coin'?28:38,kind==='coin'?28:48);
     if(kind==='coin'&&art&&this.anims.exists('coin-spin'))view.play('coin-spin');
-    this.opalPickups.push({x,y,kind,view,collected:false});
+    const collected=!!id&&previousShards.has(id);
+    if(collected){view.setVisible(false);this.shards++;}
+    this.opalPickups.push({x,y,kind,id,view,collected});
    };
    const blocked=(x:number,y:number)=>stage.slabs.some(s=>x>s.x-18&&x<s.x+s.w+18&&y>s.y-18&&y<s.y+s.h+18);
    for(const slab of stage.slabs){
@@ -352,16 +356,11 @@ export class Part2PilotScene extends Phaser.Scene{
     const count=Math.min(5,Math.max(1,Math.floor(slab.w/90)));
     for(let i=0;i<count;i++){
      const x=slab.x+slab.w*(i+1)/(count+1),y=slab.y-48;
-     if(x<250||Math.abs(x-stage.exit)<110||blocked(x,y)||stage.journey.some(a=>Math.abs(x-a.end)<85||Math.hypot(x-a.relay.x,y-a.relay.y)<90)||stage.hazards?.some(h=>Math.abs(x-h.x)<h.width/2+35&&Math.abs(y-(h.y??640))<100))continue;
+     if(x<250||anchors.some(a=>Math.hypot(x-a.x,y-a.y)<42)||Math.abs(x-stage.exit)<110||blocked(x,y)||stage.journey.some(a=>Math.abs(x-a.end)<85||Math.hypot(x-a.relay.x,y-a.relay.y)<90)||stage.hazards?.some(h=>Math.abs(x-h.x)<h.width/2+35&&Math.abs(y-(h.y??640))<100))continue;
      addPickup(x,y,'coin');
     }
    }
-   // One optional collectible crystal per act, on a permanent ledge away from the mandatory relay.
-   for(const a of stage.journey){
-    const ledges=stage.slabs.filter(s=>!s.breakable&&s.h===24&&s.x+s.w/2>a.start+100&&s.x+s.w/2<a.end-100).sort((u,v)=>Math.abs(v.x+v.w/2-a.relay.x)-Math.abs(u.x+u.w/2-a.relay.x));
-    const s=ledges.find(s=>!blocked(s.x+s.w/2,s.y-58)&&Math.hypot(s.x+s.w/2-a.relay.x,s.y-58-a.relay.y)>100);
-    if(s)addPickup(s.x+s.w/2,s.y-58,'shard');
-   }
+   for(const a of anchors)addPickup(a.x,a.y,'shard',a.id);
   }
   if(this.branch){
    const b=this.branch;
@@ -657,7 +656,7 @@ export class Part2PilotScene extends Phaser.Scene{
    if(Math.hypot(p.hit.x-item.x,p.hit.y-item.view.y)>40)continue;
    item.collected=true;item.view.destroy();
    if(item.kind==='coin'){this.coins++;playSfx(this,'coin',0);if(this.coins%50===0){p.hp=Math.min(p.maxHp,p.hp+1);playSfx(this,'heart',0);this.events.emit('toast','50 faíscas: +1 coração');}}
-   else{this.shards++;playSfx(this,'shard',0);this.events.emit('toast','Cristal de luz '+this.shards+'/'+this.opalPickups.filter(q=>q.kind==='shard').length);}
+   else{this.shards++;if(item.id)writePart2(recordOpalShard(loadPart2(),item.id));playSfx(this,'shard',0);this.events.emit('toast','Cristal de luz '+this.shards+'/'+this.opalPickups.filter(q=>q.kind==='shard').length);}
    this.prismPulse(item.x,item.y,8,item.kind==='coin'?28:65);
   }
   if(this.worldId===12){this.motionHistory.push({t:this.t,vx:p.body.velocity.x});while(this.motionHistory.length>1&&this.motionHistory[1].t<this.t-.65)this.motionHistory.shift();}
