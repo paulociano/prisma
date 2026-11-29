@@ -1,3 +1,4 @@
+import {EXPLORATION_BRANCHES} from '../levels/part2Exploration';
 // Chapter II progress is separate from the original 28-stage save.
 export const PART2_KEY='prisma-part2-v1';
 export const REGIONS=[
@@ -9,7 +10,7 @@ export const REGIONS=[
  {id:13,name:'Deserto de Obsidiana',insignia:'Coragem',color:0x9f8ab8,theme:'Enfrentar o desconhecido'},
  {id:14,name:'Nexus Prismático',insignia:'Harmonia',color:0xe0b7f4,theme:'Coexistência sem uniformidade'},
 ] as const;
-export interface Part2Progress { pilotCleared:boolean; completedWorlds:number[]; opalPreviewCleared:number[]; amberPreviewCleared:number[]; grovePreviewCleared:number[]; jadePreviewCleared:number[] }
+export interface Part2Progress { pilotCleared:boolean; completedWorlds:number[]; opalPreviewCleared:number[]; amberPreviewCleared:number[]; grovePreviewCleared:number[]; jadePreviewCleared:number[]; explorationFragments:string[] }
 export function normalizePart2(raw:unknown):Part2Progress {
  const value=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw as Record<string,unknown>:{};
  const ids=Array.isArray(value.completedWorlds)?value.completedWorlds:[];
@@ -28,7 +29,10 @@ export function normalizePart2(raw:unknown):Part2Progress {
  const jade=Array.isArray(value.jadePreviewCleared)?value.jadePreviewCleared:[];
  const jadePreviewCleared:number[]=[];
  if(completedWorlds.includes(10))for(let n=1;n<=4;n++){if(!jade.includes(n))break;jadePreviewCleared.push(n);}
- return {pilotCleared:value.pilotCleared===true,completedWorlds,opalPreviewCleared,amberPreviewCleared,grovePreviewCleared,jadePreviewCleared};
+ const rawFragments=Array.isArray(value.explorationFragments)?value.explorationFragments:[];
+ const cleared=[opalPreviewCleared,amberPreviewCleared,grovePreviewCleared,jadePreviewCleared];
+ const explorationFragments=EXPLORATION_BRANCHES.filter(b=>rawFragments.includes(b.id)&&cleared[b.world-8].includes(b.stage)).map(b=>b.id);
+ return {pilotCleared:value.pilotCleared===true,completedWorlds,opalPreviewCleared,amberPreviewCleared,grovePreviewCleared,jadePreviewCleared,explorationFragments};
 }
 export function part2Unlocked(save:{finished:boolean}):boolean{return save.finished===true;}
 export function loadPart2():Part2Progress{
@@ -114,4 +118,10 @@ export function finishJadeWorld(p:Part2Progress,restored:boolean,finaleReady:boo
  const next=normalizePart2(p);
  if(!restored||!finaleReady||!next.completedWorlds.includes(10)||![1,2,3].every(n=>next.jadePreviewCleared.includes(n)))return next;
  return grantWorldInsignia(finishJadePreview(next,4),11);
+}
+
+/** Optional fragments count only when their route has been completed. */
+export function recordExplorationFragment(progress:Part2Progress,id:string):Part2Progress{
+ const p=normalizePart2(progress);
+ return normalizePart2({...p,explorationFragments:[...p.explorationFragments,id]});
 }

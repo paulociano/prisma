@@ -12,6 +12,7 @@ import {OPAL_STAGES} from '../levels/opal';
 import {AMBER_STAGES} from '../levels/amber';
 import {GROVE_STAGES} from '../levels/grove';
 import {JADE_STAGES} from '../levels/jade';
+import {explorationBranch,EXPLORATION_BRANCHES} from '../levels/part2Exploration';
 
 export class Part2MapScene extends Phaser.Scene{
  constructor(){super('Part2Map');}
@@ -29,7 +30,7 @@ export class Part2MapScene extends Phaser.Scene{
   this.add.rectangle(0,0,GAME_W,76,0x17132c,.92).setOrigin(0);
   this.add.text(28,17,'PRISMA II · Além do Espectro',textStyle(30));
   const status=this.add.text(GAME_W-25,20,'',textStyle(22)).setOrigin(1,0);
-  status.setText('Memórias '+progress.completedWorlds.length+'/7');
+  status.setText('Memórias '+progress.completedWorlds.length+'/7'+' · Fragmentos '+progress.explorationFragments.length+'/'+EXPLORATION_BRANCHES.length);
   const detail=this.add.rectangle(0,493,GAME_W,227,0x17132c,.96).setOrigin(0);
   const title=this.add.text(GAME_W/2,518,'',textStyle(27)).setOrigin(.5);
   const desc=this.add.text(GAME_W/2,551,'',textStyle(19,'#ddd1f2')).setOrigin(.5);
@@ -79,7 +80,7 @@ export class Part2MapScene extends Phaser.Scene{
     collectionObjects.push(this.add.text(x,365,r.insignia,textStyle(19)).setOrigin(.5));
     collectionObjects.push(this.add.text(x,398,earned?'Conquistada':'Bloqueada',textStyle(16)).setOrigin(.5));
    }
-   collectionObjects.push(this.add.text(GAME_W/2,486,'Insígnias são troféus da restauração de cada mundo. Não modificam o uniforme.',textStyle(20)).setOrigin(.5));
+   collectionObjects.push(this.add.text(GAME_W/2,486,'Memórias não modificam o uniforme. Fragmentos opcionais: '+progress.explorationFragments.length+'/'+EXPLORATION_BRANCHES.length,textStyle(20)).setOrigin(.5));
   };
   const exit=(target:string)=>{if(leaving||loading)return;leaving=true;this.scene.start(target);};
   const showOpal=()=>{
@@ -96,7 +97,9 @@ export class Part2MapScene extends Phaser.Scene{
     const name=this.add.text(x,262,w+'-'+s.id+' · '+s.name,{...textStyle(22),wordWrap:{width:250},align:'center'}).setOrigin(.5);
     const st=this.add.text(x,352,done?'Concluída':available?'Disponível':'Bloqueada',textStyle(18)).setOrigin(.5);
     if(available)bg.setInteractive({useHandCursor:true}).on('pointerdown',()=>{stageCursor=i;open();});
-    collectionObjects.push(bg,name,st);
+    const branch=explorationBranch(w,s.id);
+    const extra=branch?this.add.text(x,390,'Fragmento '+Number(progress.explorationFragments.includes(branch.id))+'/1',textStyle(15,'#dfcffa')).setOrigin(.5):undefined;
+    collectionObjects.push(bg,name,st,...(extra?[extra]:[]));
    }
    collectionObjects.push(this.add.text(GAME_W/2,488,'← → selecionar · ENTER jogar · ESC voltar',textStyle(20)).setOrigin(.5));
    (collect.root.list[1] as Phaser.GameObjects.Text).setText('Voltar ao mapa II');
