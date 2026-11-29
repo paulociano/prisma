@@ -25,9 +25,11 @@ try{
  const active=id=>wait(id=>{const g=window.game,s=g.scene.getScene('Part2Pilot');return g.scene.isActive('Part2Pilot')&&g.scene.isActive('Hud')&&s.stage?.id===id&&!!s.player?.body;},id);
  await page.goto('http://localhost:5203/?debug');
  await wait(()=>window.game?.scene.isActive('Title'));
- await page.mouse.click(490,420);
- await wait(()=>window.game.scene.getScene('Title').children.list.some(o=>o.text?.includes('PRISMA II')));
- await page.mouse.click(490,500);
+ await page.waitForTimeout(600);
+ await page.keyboard.press('Enter');
+ await wait(()=>{const hasText=o=>o.text?.includes('PRISMA II')||o.list?.some(hasText);return window.game.scene.getScene('Title').children.list.some(hasText);});
+ mark('chapter selector displayed');
+ await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
  await wait(()=>window.game.scene.isActive('Map')&&window.game.scene.getScene('Map').chapter===2);
  await page.keyboard.press('Enter');
  await wait(()=>window.game.scene.isActive('WorldMap')&&window.game.scene.getScene('WorldMap').world===8);
@@ -41,7 +43,10 @@ try{
  try{await wait(x=>window.game.scene.getScene('Part2Pilot').player.hit.x>=x,initial.x+90);}finally{await page.keyboard.up('ArrowRight');}
  await ground();const walked=await state();assert.ok(walked.x>initial.x+80);
  await page.keyboard.down('Space');try{await wait(y=>window.game.scene.getScene('Part2Pilot').player.hit.y<y,walked.y-90);}finally{await page.keyboard.up('Space');}
- await ground();mark('real walk and jump',await state());await page.screenshot({path:out+'/8-1-start.png'});
+ await ground();mark('real walk and jump',await state());
+ // Explicit fixture: jump up through a thin ledge, land, then drop through it using the real controls.
+ const ledge=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot'),b=s.stage.slabs.find(q=>q.h===24&&q.y===575&&q.x>700&&q.x<900);if(!b)return null;const x=b.x+b.w/2;s.player.respawn(x,b.y+116);return {x,y:b.y};});
+ if(ledge){await ground();await page.keyboard.down('Space');try{await wait(y=>window.game.scene.getScene('Part2Pilot').player.body.bottom<y-8,ledge.y);}finally{await page.keyboard.up('Space');}await ground();assert.ok(Math.abs((await state()).feet-ledge.y)<12);await page.keyboard.down('ArrowDown');try{await page.keyboard.press('Space',{delay:120});await wait(y=>window.game.scene.getScene('Part2Pilot').player.body.bottom>y+35,ledge.y);}finally{await page.keyboard.up('ArrowDown');}mark('one-way fixture: jump and drop-through',await state());}await page.screenshot({path:out+'/8-1-start.png'});
  // Verify real scene gate update with synthetic prerequisite states, not fake player kills.
  const gate=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot'),g=s.galleryGates[0];s.lit=[...g.row.relayIds];return {open:g.open,relayIds:g.row.relayIds};});
  assert.equal(gate.open,false);await page.waitForTimeout(150);
@@ -69,5 +74,5 @@ try{
   await page.screenshot({path:out+'/8-'+id+'.png'});
  }
  assert.deepEqual(report.errors,[]);report.passed=true;save();
-}catch(e){report.passed=false;report.failure=String(e);save();throw e;}
+}catch(e){report.passed=false;report.failure=String(e);console.error(JSON.stringify(report,null,2));save();throw e;}
 finally{await browser?.close();await new Promise(resolve=>server.httpServer.close(resolve));}
