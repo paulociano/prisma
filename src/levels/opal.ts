@@ -1,6 +1,7 @@
 // Authored Opala expedition: multi-sector routes, interactive relays and paired portals.
 import type {Shuttle} from './amber';
 import {buildSwitchback,type Switchback} from './opalSwitchback';
+import {OPAL_JOURNEY_STAGES,type OpalAct} from './opalJourney';
 export type OpalStageId=1|2|3|4;
 export type Slab={x:number;y:number;w:number;h:number;ice?:boolean;breakable?:boolean};
 export type OpalFoe={x:number;y:number;air:boolean;range:number};
@@ -13,13 +14,13 @@ export type OpalHazard={x:number;y?:number;width:number;period:number;offset:num
 export interface OpalStage {
  id:OpalStageId;name:string;brief:string;width:number;slabs:Slab[];
  foes:OpalFoe[];winds:Wind[];checkpoint:number;exit:number;boss?:boolean;
- depth?:number;switchback?:Switchback;caves?:OpalCave[];checkpoints?:number[];relays?:OpalRelay[];portals?:OpalPortal[];sectors?:OpalSector[];shuttles?:Shuttle[];hazards?:OpalHazard[];
+ depth?:number;journey?:OpalAct[];switchback?:Switchback;caves?:OpalCave[];checkpoints?:number[];relays?:OpalRelay[];portals?:OpalPortal[];sectors?:OpalSector[];shuttles?:Shuttle[];hazards?:OpalHazard[];
 }
 const floor=(x:number,w:number,ice=true):Slab=>({x,y:640,w,h:80,ice});
 const ledge=(x:number,y:number,w:number,ice=false,breakable=false):Slab=>({x,y,w,h:24,ice,breakable});
 const ground=(x:number,range=60):OpalFoe=>({x,y:640,air:false,range});
 const air=(x:number,y:number,range=45):OpalFoe=>({x,y,air:true,range});
-export const OPAL_STAGES:OpalStage[]=[
+export const OPAL_LEGACY_STAGES:OpalStage[]=[
  {id:1,name:'Trilhas da Geada',brief:'Domine a inércia do gelo. Mergulhe sobre a carapaça para romper a defesa.',width:6528,
   slabs:[floor(0,780,false),floor(910,870),floor(1920,1536),ledge(520,492,180,true),ledge(1120,495,190),ledge(1460,407,180),ledge(2260,480,180,true),ledge(3030,460,190),floor(3650,850),floor(4720,850,false),floor(5790,738),ledge(3460,510,130),ledge(4010,455,185,true),ledge(4520,475,140),ledge(4960,470,190,true),ledge(5340,355,150),ledge(5590,480,165),ledge(6010,470,190)],
   foes:[ground(620),air(1250,470),ground(2450),air(2830,475),ground(4020),air(4320,410),ground(5100),air(5410,310),ground(6080)],winds:[],checkpoint:1670,checkpoints:[1670,4200,6000],exit:6320,
@@ -91,7 +92,7 @@ export function cavePortalDestination(c:OpalCave,x:number,feet:number,lit:readon
  if(Math.abs(x-c.surface)<48&&Math.abs(feet-640)<32)return {x:c.returnX,y:1274};
  return undefined;
 }
-for(const stage of OPAL_STAGES){
+for(const stage of OPAL_LEGACY_STAGES){
  const caves=cavePlan[stage.id];if(!caves)continue;
  stage.depth=1640;stage.caves=caves;
  for(const c of caves){stage.slabs.push(...caveSlabs(c));stage.foes.push(...caveFoes(c));stage.relays!.push(...caveRelays(c));}
@@ -111,6 +112,7 @@ for(const stage of OPAL_STAGES){
  stage.winds=[...route.winds,...stage.winds.map(w=>({...w,from:w.from+dx,to:w.to+dx,maxY:720}))];
  stage.brief='Atravesse as galerias em zigue-zague, restaure as criaturas e encontre a passagem para a superfície.';
 }
+export const OPAL_STAGES:OpalStage[]=[...OPAL_JOURNEY_STAGES,OPAL_LEGACY_STAGES[3]];
 export const opalStage=(id:number)=>OPAL_STAGES.find(s=>s.id===id);
 export type CrownPhase='warning'|'strike'|'exposed'|'restored';
 export type CrownState={hp:number;phase:CrownPhase;remaining:number;cycle:number};

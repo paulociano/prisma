@@ -18,6 +18,7 @@ export function auditPart2(){
   }
   const relays='relays' in stage?stage.relays??[]:[];
   for(const r of relays)if(slabs.some(b=>overlaps(b,{x:r.x-12,y:r.y-12,w:24,h:24})))issues.push('relay intersects terrain '+r.id);
+  if('journey' in stage&&stage.journey){for(const act of stage.journey){if(!hasFooting(slabs,{...act.checkpoint,halfWidth:24,height:96}))issues.push('journey checkpoint lacks support '+act.name);if(!hasFooting(slabs,{x:act.relay.x,y:act.relay.y+62,halfWidth:24,height:60}))issues.push('journey crystal lacks support '+act.name);}}
   if('switchback' in stage&&stage.switchback){
    for(const link of galleryLinks(stage.switchback)){
     for(const end of [link.a,link.b])if(!hasFooting(slabs,{...end,halfWidth:24,height:96}))issues.push('gallery portal lacks support '+end.x+','+end.y);

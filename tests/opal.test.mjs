@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OPAL_STAGES,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,opalCheckpoint,crownPattern,crownTargets,crownDangerAt,caveSlabs,caveRelays,caveAt,caveHatch,cavePortalDestination,relayAvailable,opalSegmentBlocked,surfaceCheckpointAt} from '../.debug/opal.mjs';
+import {OPAL_LEGACY_STAGES as OPAL_STAGES,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,opalCheckpoint,crownPattern,crownTargets,crownDangerAt,caveSlabs,caveRelays,caveAt,caveHatch,cavePortalDestination,relayAvailable,opalSegmentBlocked,surfaceCheckpointAt} from '../.debug/opal.mjs';
 test('four authored previews with safe checkpoints and exits',()=>{
  assert.deepEqual(OPAL_STAGES.map(s=>s.id),[1,2,3,4]);
  for(const s of OPAL_STAGES){

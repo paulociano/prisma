@@ -172,7 +172,7 @@ export class HudScene extends Phaser.Scene {
     const pilot=this.scene.get('Part2Pilot') as Part2PilotScene,s=pilot.status,hx=this.art?96:40;
     while(this.hearts.length<s.maxHp)this.hearts.push(this.icon(hx+this.hearts.length*46,40,F.hud.heart,'heart'));
     this.hearts.forEach((h,i)=>this.setIcon(h,i<s.hp?F.hud.heart:F.hud.heartEmpty,i<s.hp?'heart':'heart_empty'));
-    this.coinText.setText(s.crown?'':('Restaurados: '+s.restored+'/'+s.requiredRestored+(s.requiredRestored<s.total?' (mín.)':'')));
+    this.coinText.setText(s.crown?'':(s.requiredRestored===0?'Restaurados: '+s.restored+'/'+s.total+' (opcional)':'Restaurados: '+s.restored+'/'+s.requiredRestored+(s.requiredRestored<s.total?' (mín.)':'')));
     const visible=s.fragment!==undefined;
     this.shardLabel.setVisible(visible).setText('Fragmento: '+(s.fragment??0)+'/1');
     for(const icon of this.shardIcons){icon.setVisible(visible);this.setIcon(icon,s.fragment?F.hud.shard:F.hud.shardEmpty,'shard');if(!this.art)icon.setAlpha(s.fragment?1:.35);}
