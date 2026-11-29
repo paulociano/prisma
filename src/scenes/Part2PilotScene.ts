@@ -602,7 +602,7 @@ export class Part2PilotScene extends Phaser.Scene{
     if(row&&!this.gallerySeen.has(row.id)){this.gallerySeen.add(row.id);this.events.emit('toast',row.name+'\nRestaure parte das criaturas e os dois cristais da galeria.');}
     for(const gate of this.galleryGates){if(gate.open)continue;
      const restored=this.foes.filter(f=>f.restored&&gate.row.foes.some(q=>q.x===f.x&&q.y===f.y)).length;
-     gate.label.setText('Criaturas '+restored+'/'+restorationQuota(gate.row.foes.length)+' · Cristais '+gate.row.relayIds.filter(id=>this.lit.includes(id)).length+'/2');
+     gate.label.setText('Criaturas '+Math.min(restored,restorationQuota(gate.row.foes.length))+'/'+restorationQuota(gate.row.foes.length)+' · Cristais '+gate.row.relayIds.filter(id=>this.lit.includes(id)).length+'/2');
      if(galleryGateOpen(gate.row,this.lit,restored)){gate.open=true;gate.body.destroy();gate.art.destroy();gate.label.setText('Passagem aberta');this.prismPulse(gate.row.gate.x+gate.row.gate.w/2,gate.row.gate.y,20,105);playSfx(this,'part2_portal',0);}
     }
     for(const cp of this.galleryCheckpoints){if(cp.active||!p.onGround||Math.abs(p.hit.x-cp.spec.x)>65||Math.abs(p.body.bottom-cp.spec.y)>22)continue;cp.active=true;this.respawnX=cp.spec.x;this.respawnY=cp.spec.y-46;this.checkpoint=true;if(cp.view.texture.key==='level_objects')cp.view.setFrame(String(F.objects.checkpointOn));p.hp=checkpointHealth(p.hp,p.maxHp,routeBalance(this.stage.id));playSfx(this,'checkpoint',0);}
@@ -645,7 +645,8 @@ export class Part2PilotScene extends Phaser.Scene{
   for(const f of this.foes){
    if(f.restored||f.restoring)continue;
    const nearby=Math.abs(f.x-p.hit.x)<950&&Math.abs(f.y-p.hit.y)<650;
-   if(!nearby){f.warning?.destroy();f.warning=undefined;f.aim=undefined;continue;}
+   if(!nearby){f.warning?.destroy();f.warning=undefined;f.aim=undefined;f.view.anims.pause();continue;}
+   if(f.view.anims.isPaused)f.view.anims.resume();
    f.view.x=f.x+Math.sin(this.t*(f.air?1.5:1.1)+f.x)* f.range;
    f.view.y=f.y+(f.air?Math.sin(this.t*2+f.x)*(this.worldId===11?55:25):0);
    f.view.setFlipX(Math.cos(this.t*(f.air?1.5:1.1)+f.x)<0);
@@ -723,19 +724,21 @@ export class Part2PilotScene extends Phaser.Scene{
    if(cave){
     const rel=this.relays.find(r=>[cave.lowerRelay,cave.upperRelay].includes(r.spec.id)&&!this.lit.includes(r.spec.id)&&relayAvailable(r.spec,this.lit));
     const foes=this.foes.filter(f=>!f.restored&&!f.restoring&&f.y>745&&f.x>cave.left&&f.x<cave.right);
-    const goals=[...(rel?[{x:rel.spec.x,y:rel.spec.y,name:'Cristal'}]:[]),...foes.filter(()=>this.foes.filter(f=>f.restored).length<this.requiredRestored).map(f=>({x:f.view.x,y:this.foeY(f),name:'Criatura'}))];
+    const needCreatures=this.foes.filter(f=>f.restored).length<this.requiredRestored;
+    const goals=[...(rel?[{x:rel.spec.x,y:rel.spec.y,name:'Cristal'}]:[]),...foes.filter(()=>needCreatures).map(f=>({x:f.view.x,y:this.foeY(f),name:'Criatura'}))];
     if(goals.length){goals.sort((a,b)=>Math.hypot(a.x-p.hit.x,a.y-p.hit.y)-Math.hypot(b.x-p.hit.x,b.y-p.hit.y));const g=goals[0];return (Math.abs(g.y-p.hit.y)>140?(g.y>p.hit.y?'↓':'↑'):objectiveDirection(p.hit.x,g.x))+' '+g.name+' · '+cave.name;}
     return objectiveDirection(p.hit.x,cave.returnX)+' Portal inferior de retorno';
    }
    const pending=this.stage.caves.find(c=>!this.lit.includes(c.upperRelay));
    if(pending&&this.lit.includes(pending.entryRelay)){if(Math.abs(p.hit.x-pending.surface)<65)return '↓ Portal para revisitar '+pending.name;return (Math.abs(p.hit.x-pending.shaft)<65?'↓':objectiveDirection(p.hit.x,pending.shaft))+' Entrada: '+pending.name;}
   }
-  const objectives:Objective[]=[...this.foes.filter(f=>!f.restored&&!f.restoring&&this.foes.filter(q=>q.restored).length<this.requiredRestored&&(this.worldId!==8||f.y<745)).map(f=>({x:f.view.x,kind:'creature' as const})),...this.relays.filter(r=>!this.lit.includes(r.spec.id)&&(this.worldId!==8||(r.spec.y<745&&relayAvailable(r.spec,this.lit)))).map(r=>({x:r.spec.x,kind:'crystal' as const}))];
+  const needCreatures=this.foes.filter(f=>f.restored).length<this.requiredRestored;
+  const objectives:Objective[]=[...this.foes.filter(f=>!f.restored&&!f.restoring&&needCreatures&&(this.worldId!==8||f.y<745)).map(f=>({x:f.view.x,kind:'creature' as const})),...this.relays.filter(r=>!this.lit.includes(r.spec.id)&&(this.worldId!==8||(r.spec.y<745&&relayAvailable(r.spec,this.lit)))).map(r=>({x:r.spec.x,kind:'crystal' as const}))];
   const target=nearestObjective(p.hit.x,objectives)??{x:this.stage.exit,kind:'exit'};
   const kind=target.kind==='creature'?'Criatura':target.kind==='crystal'?'Cristal':'Saída';
   return objectiveDirection(p.hit.x,target.x)+' '+kind+' · '+Math.round(Math.abs(target.x-p.hit.x)/64)+' blocos';
  }
- private get requiredRestored(){return this.worldId===8?restorationQuota(this.foes.length):this.foes.length;}
+ private get requiredRestored(){return this.worldId===8&&this.stage?.switchback?this.stage.switchback.rows.reduce((n,r)=>n+restorationQuota(r.foes.length),0)+4:this.foes.length;}
  get status(){return {world:this.worldId,stage:this.stage?.id??1,name:this.stage?.name??'Opala',brief:this.stage?.brief??'',guidance:this.guidance,crown:this.bossState,heat:this.furnace?.heat,fragment:this.branch?Number(this.fragmentFound||this.fragmentPreviouslyFound):undefined,fragmentNew:this.fragmentFound,lit:(this.bloom?.lit??this.lit).length,relays:this.relays.length,hp:this.player?.hp??4,maxHp:this.player?.maxHp??4,restored:this.foes.filter(f=>f.restored).length,total:this.foes.length,requiredRestored:this.requiredRestored,complete:this.complete,saved:this.saved,earned:this.earned,finaleReady:this.finaleReady,busy:this.talking||this.finishing,checkpoint:this.checkpoint};}
  recoverCheckpoint(){
   if(this.stage.boss){this.restartRoute();return;}

@@ -15,3 +15,6 @@ Escopo: 20 fases integradas (mundos 8–12). Mundos 13–14 ainda não integrado
 - Jogar cada fase ponta a ponta, nos dois sentidos, incluindo queda e retorno, todos os cristais e portais. Verificar telas reais, não somente alfa e geometria. Corrigir posicionamento de cada atlas com base nas capturas.
 - Medir tempo de fase, taxa de morte e FPS em dispositivos reais. Sem métricas inventadas.
 - Jade: confirmar 4 frames finais; props de Opala: 6/9. Verificar mapas de outros mundos e atlas de todos os assets. Não liberar novos mundos antes de validar os atuais.
+
+## Auditoria geométrica executada
+Reconstituídos os 20 layouts a partir dos módulos da main a6eff55d e executadas as verificações de apoio, interseção e âncoras. Sete alertas: duas criaturas aéreas da fase 8-2 sobrepostas a terreno (x2246, y870/1710), cinco patrulhas da 8-3 com apoio ou folga insuficiente (x1500 em cada andar). Os outros 17 layouts regulares/chefes e 8-1/8-4 não apresentaram os alertas verificáveis por esse teste. Ajustadas posições/ranges e teste passa a exigir zero alertas. Limite final de restaurações de Opala é soma das cotas de cada galeria + quatro encontros livres na superfície/cavernas; não obriga a revisitar galerias já concluídas. Pausa de animações distantes. A checagem estática não comprova percurso completo nem desempenho real.

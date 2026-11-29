@@ -50,10 +50,10 @@ export function buildSwitchback(stage:number):Switchback{
   previous=ids[1];
   const rowFoes:OpalFoe[]=[
    {x:360,y,air:false,range:48},{x:970,y,air:false,range:45},
-   {x:1500,y,air:false,range:45},{x:right-325,y,air:false,range:45},
+   {x:stage===3?1520:1500,y,air:false,range:stage===3?22:45},{x:right-325,y,air:false,range:45},
    {x:800,y:y-95,air:true,range:42},{x:1700,y:y-150,air:true,range:45}
   ];
-  if(stage>=2)rowFoes.push({x:right-570,y:y-190,air:true,range:42});
+  if(stage>=2)rowFoes.push({x:right-440,y:y-245,air:true,range:35});
   foes.push(...rowFoes);
   const gate:GalleryGate=last?{id:prefix,relay:ids[1],x:right,y:y-220,w:wall,h:220,row:i}:{id:prefix,relay:ids[1],x:dir===1?right-drop:0,y,w:drop,h:24,row:i};
   const cp={id:prefix,x:dir===1?150:right-130,y,row:i};
