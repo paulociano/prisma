@@ -58,3 +58,11 @@ export function opalRestoredBridges(stage:number):RestoredBridge[]{
 export function restoredSector(acts:readonly OpalAct[],lit:readonly string[],x:number):boolean{
  const a=acts.find(a=>x>=a.start&&x<a.end);return !!a&&lit.includes(a.relay.id);
 }
+
+/** Authored optional crystal anchors: one permanent shelf per act. */
+export function opalShardAnchors(stage:number):{id:string;x:number;y:number}[]{
+ const points=stage===1?[[1030,392],[2550,567],[4210,417]]:
+ stage===2?[[900,557],[2470,807],[4075,727]]:
+ stage===3?[[970,352],[2515,422],[5025,257]]:[];
+ return points.map(([x,y],i)=>({id:'opal-'+stage+'-shard-'+(i+1),x,y}));
+}
