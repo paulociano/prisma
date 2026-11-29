@@ -49,7 +49,7 @@ export class Part2PilotScene extends Phaser.Scene{
  private stage!:OpalStage;
  private worldId:8|9|10=8;
  private bloom?:BloomState;
- private lights:{spec:LightPlatform;body:Phaser.Physics.Arcade.Sprite;art:Phaser.GameObjects.Image}[]=[];
+ private lightPlatforms:{spec:LightPlatform;body:Phaser.Physics.Arcade.Sprite;art:Phaser.GameObjects.Image}[]=[];
  private relays:{spec:LightRelay;view:Phaser.GameObjects.Rectangle}[]=[];
  private lit:string[]=[];
  private furnace?:FurnaceState;
@@ -81,7 +81,7 @@ export class Part2PilotScene extends Phaser.Scene{
   if(!part2Unlocked(loadSave())||!pilotArtReady(this,this.worldId)||!stage||!unlocked(loadPart2(),stage.id)){this.scene.start('Part2Map');return;}
   this.stage=stage;
   applyColorblind(this);this.foes=[];this.shots=[];this.slabs=[];this.complete=false;this.checkpoint=false;this.saved=true;this.t=0;this.wasGliding=false;this.crown=undefined;this.crownView=undefined;this.crownDanger=undefined;this.crownHit=false;this.mid=undefined;this.near=undefined;this.crownArt=undefined;this.crownEffect=undefined;this.talking=false;this.finishing=false;this.earned=false;
-  this.furnace=undefined;this.vents=[];this.shuttles=[];this.bloom=undefined;this.lights=[];this.relays=[];this.lit=[];
+  this.furnace=undefined;this.vents=[];this.shuttles=[];this.bloom=undefined;this.lightPlatforms=[];this.relays=[];this.lit=[];
   this.physics.world.resume();
   const width=stage.width;
   this.physics.world.setBounds(0,0,width,1300);
@@ -147,7 +147,7 @@ export class Part2PilotScene extends Phaser.Scene{
     const body=this.terrain.create(spec.x+spec.width/2,spec.y+12,'pixel') as Phaser.Physics.Arcade.Sprite;
     body.setDisplaySize(spec.width,24).setVisible(false).refreshBody();
     const art=this.add.image(spec.x+spec.width/2,spec.y,key,key==='pixel'?undefined:'6').setOrigin(.5,0).setDisplaySize(spec.width,24).setDepth(2);
-    this.lights.push({spec,body,art});
+    this.lightPlatforms.push({spec,body,art});
    }
    for(const spec of grove.relays){
     const view=this.add.rectangle(spec.x,spec.y,26,40,0x514072).setAngle(45).setStrokeStyle(3,0xd5c4ff).setDepth(6);
@@ -299,7 +299,7 @@ export class Part2PilotScene extends Phaser.Scene{
   for(const v of this.vents){const phase=ventPhase(v.spec,this.t);v.view.setFillStyle(phase==='eruption'?0xffa04b:0xffd375,phase==='cool'?0:phase==='warning'?.22:.68);
    if(phase==='eruption'&&Math.abs(p.hit.x-v.spec.x)<v.spec.width/2+20&&p.hit.y>440)p.hurt(v.spec.x);
   }
-  for(const l of this.lights){
+  for(const l of this.lightPlatforms){
    const phase=lightPhase(l.spec,this.t),standing=Math.abs(p.body.bottom-l.spec.y)<8&&Math.abs(p.hit.x-l.body.x)<l.spec.width/2+10&&p.body.velocity.y>=0;
    // A dim platform will not accept a new landing, but never drops an already standing player without warning.
    if(l.body.body)l.body.body.enable=phase!=='dim'||standing;
