@@ -172,7 +172,7 @@ export class HudScene extends Phaser.Scene {
     const pilot=this.scene.get('Part2Pilot') as Part2PilotScene,s=pilot.status,hx=this.art?96:40;
     while(this.hearts.length<s.maxHp)this.hearts.push(this.icon(hx+this.hearts.length*46,40,F.hud.heart,'heart'));
     this.hearts.forEach((h,i)=>this.setIcon(h,i<s.hp?F.hud.heart:F.hud.heartEmpty,i<s.hp?'heart':'heart_empty'));
-    this.coinText.setText(s.crown?'':(s.requiredRestored===0?'Restaurados: '+s.restored+'/'+s.total+' (opcional)':'Restaurados: '+s.restored+'/'+s.requiredRestored+(s.requiredRestored<s.total?' (mín.)':'')));
+    this.coinText.setText(s.coinTotal?'Faíscas: '+s.coins+'/'+s.coinTotal+' · Cristais: '+s.shards+'/'+s.shardTotal:s.crown?'':(s.requiredRestored===0?'Restaurados: '+s.restored+'/'+s.total+' (opcional)':'Restaurados: '+s.restored+'/'+s.requiredRestored+(s.requiredRestored<s.total?' (mín.)':'')));
     const visible=s.fragment!==undefined;
     this.shardLabel.setVisible(visible).setText('Fragmento: '+(s.fragment??0)+'/1');
     for(const icon of this.shardIcons){icon.setVisible(visible);this.setIcon(icon,s.fragment?F.hud.shard:F.hud.shardEmpty,'shard');if(!this.art)icon.setAlpha(s.fragment?1:.35);}
@@ -185,7 +185,7 @@ export class HudScene extends Phaser.Scene {
       const bg=this.add.rectangle(GAME_W/2,GAME_H/2,600,300,0x2a1840,.85).setStrokeStyle(4,0xffffff,.8);
       const title=this.add.text(GAME_W/2,GAME_H/2-90,s.stage===4?(s.earned?'Mundo '+s.world+' restaurado!':'Criatura restaurada!'):'A cor voltou!',this.style(40)).setOrigin(.5);
       const memory=['Transformação','Equilíbrio','Autenticidade','Liberdade','Singularidade'][s.world-8];
-      const lines=s.stage===4?[s.earned?'Memória conquistada: '+memory:s.finaleReady?'Consulte as Memórias do Espectro.':'Encerramento definitivo pendente.',s.saved?'Progresso salvo.':'Não foi possível salvar.']:[`Fragmentos: ${s.fragment??0} / 1`,`Desbotados restaurados: ${s.restored} / ${s.total}`,s.saved?'Progresso salvo.':'Não foi possível salvar.'];
+      const lines=s.stage===4?[s.earned?'Memória conquistada: '+memory:s.finaleReady?'Consulte as Memórias do Espectro.':'Encerramento definitivo pendente.',s.saved?'Progresso salvo.':'Não foi possível salvar.']:[...(s.coinTotal?[`Faíscas: ${s.coins} / ${s.coinTotal} · Cristais de luz: ${s.shards} / ${s.shardTotal}`]:[`Fragmentos: ${s.fragment??0} / 1`]),`Desbotados restaurados: ${s.restored} / ${s.total}`,s.saved?'Progresso salvo.':'Não foi possível salvar.'];
       const body=this.add.text(GAME_W/2,GAME_H/2+5,lines.join('\n'),{...this.style(24),align:'center',lineSpacing:8}).setOrigin(.5);
       const hint=this.add.text(GAME_W/2,GAME_H/2+110,'Pressione uma tecla para voltar ao mapa',this.style(22)).setOrigin(.5);
       this.overlay=this.add.container(0,0,[bg,title,body,hint]).setAlpha(0).setDepth(1000);
