@@ -3,7 +3,7 @@ import type {Slide} from '../scenes/CutsceneScene';
 export const OPAL_BEFORE:Line[]=[
  {who:'niva',mood:'worried',text:'Eu quis proteger tudo que amo. Mas, quando o medo tomou conta, até os caminhos deixaram de mudar.'},
  {who:'iris2',mood:'determined',text:'Cuidar também é deixar que a vida encontre novos caminhos.'},
- {who:'spark',mood:'talking',text:'Espere a rajada passar! Quando o núcleo se abrir, a luz do bastão poderá alcançá-lo.'}
+ {who:'spark',mood:'talking',text:'Acenda os cristais do santuário em ordem. Depois, espere a rajada passar e alcance o núcleo quando ele se abrir!'}
 ];
 export const OPAL_AFTER:Line[]=[
  {who:'niva',mood:'grateful',text:'Aprendi que mudar não significa perder quem somos.'},

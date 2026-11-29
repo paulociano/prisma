@@ -74,6 +74,9 @@ test('main route switchbacks alternate direction with physically supported enemi
   assert.equal(r.ascent.at(-1).y,640);
   assert.ok(!r.slabs.some(s=>s.y===640&&s.x<=r.right+64&&s.x+s.w>=r.offset-64),'no full-width ceiling over ascent');
   for(let i=1;i<r.ascent.length;i++){assert.ok(Math.abs(r.ascent[i].y-r.ascent[i-1].y)<=160);assert.ok(Math.abs(r.ascent[i].x-r.ascent[i-1].x)<=200);}
+  assert.ok(r.rows.every(row=>r.slabs.filter(s=>s.y===row.floor&&s.h===80&&s.x<r.right).length>=3));
+  assert.ok(r.rows.every(row=>r.slabs.filter(s=>s.y===row.floor+116&&s.h===32).length===2));
+  if(stage.id>1)assert.ok(r.shuttles.length>=r.rows.length);
   for(let i=0;i<r.rows.length;i++){
    const row=r.rows[i];assert.equal(row.direction,i%2===0?1:-1);
    const a=r.relays.find(s=>s.id===row.relayIds[0]),b=r.relays.find(s=>s.id===row.relayIds[1]);
@@ -86,3 +89,5 @@ test('main route switchbacks alternate direction with physically supported enemi
   }
  }
 });
+
+test('the sanctuary uses two ordered seals on supported platforms',()=>{const boss=OPAL_STAGES[3];assert.equal(boss.relays.length,2);assert.equal(boss.relays[1].requires,boss.relays[0].id);for(const r of boss.relays)assert.ok(boss.slabs.some(s=>r.x>s.x+20&&r.x<s.x+s.w-20&&s.y-r.y===62));});

@@ -39,7 +39,8 @@ export const OPAL_STAGES:OpalStage[]=[
   sectors:[{x:250,name:'Ponte da aurora',hint:'Use o dash e plane contra o vento.'},{x:2350,name:'Desfiladeiro das rajadas',hint:'Aproveite os apoios antes de atravessar.'},{x:5400,name:'Caminho do santuário',hint:'Observe o vento e acenda os últimos cristais.'}],
   shuttles:[{fromX:5070,toX:5380,y:520,width:145,period:5.8},{fromX:6130,toX:6480,y:520,width:145,period:6.2}],hazards:[{x:4600,width:90,period:5,offset:0},{x:5740,width:95,period:4.7,offset:1},{x:7000,width:100,period:5.2,offset:2}]},
  {id:4,name:'Santuário Congelado',brief:'A Coroa da Geada protege seu núcleo. Esquive dos avisos e ataque apenas quando a luz se abrir.',width:1280,
-  slabs:[floor(0,1280),ledge(250,465,155),ledge(525,400,150),ledge(860,465,155)],foes:[],winds:[],checkpoint:150,exit:1180,boss:true}
+  slabs:[floor(0,1280),ledge(250,465,155),ledge(525,400,150),ledge(860,465,155)],foes:[],winds:[],checkpoint:150,exit:1180,boss:true,
+  relays:[{id:'opal-sanctuary-west',x:325,y:403},{id:'opal-sanctuary-east',x:935,y:403,requires:'opal-sanctuary-west'}]}
 ];
 // Every cavern connects a real opening in the surface to a lower gallery and
 // an upper return gallery. The exit crystal requires the lower crystal.
@@ -105,7 +106,7 @@ for(const stage of OPAL_STAGES){
  stage.caves=caves.map(c=>({...c,left:c.left+dx,right:c.right+dx,shaft:c.shaft+dx,surface:c.surface+dx,returnX:c.returnX+dx,checkpointX:c.checkpointX+dx}));
  stage.checkpoint+=dx;stage.exit+=dx;stage.checkpoints=stage.checkpoints!.map(x=>x+dx);
  stage.portals=stage.portals!.map(p=>({...p,a:p.a+dx,b:p.b+dx}));stage.sectors=stage.sectors!.map(s=>({...s,x:s.x+dx}));
- stage.shuttles=stage.shuttles!.map(s=>({...s,fromX:s.fromX+dx,toX:s.toX+dx}));
+ stage.shuttles=[...route.shuttles,...stage.shuttles!.map(s=>({...s,fromX:s.fromX+dx,toX:s.toX+dx}))];
  stage.hazards=[...route.hazards,...stage.hazards!.map(h=>({...h,x:h.x+dx}))];
  stage.winds=[...route.winds,...stage.winds.map(w=>({...w,from:w.from+dx,to:w.to+dx,maxY:720}))];
  stage.brief='Atravesse as galerias em zigue-zague, restaure as criaturas e encontre a passagem para a superfície.';

@@ -113,6 +113,7 @@ export class Part2PilotScene extends Phaser.Scene{
  private earned=false;
  private crownTarget=0;
  private crownHit=false;
+ private crownRitualRound=0;
  private mid?:Phaser.GameObjects.TileSprite;
  private near?:Phaser.GameObjects.TileSprite;
  constructor(){super('Part2Pilot');}
@@ -130,7 +131,7 @@ export class Part2PilotScene extends Phaser.Scene{
   this.stage=stage;
   ensureBlockTextures(this);
   this.respawnX=150;this.respawnY=594;this.galleryGates=[];this.galleryCheckpoints=[];this.gallerySeen.clear();this.caveVisited.clear();this.caveCheckpoints.clear();this.caveReturns=[];this.caveHatches=[];this.checkpointArts=[];this.routePortals=[];this.exitPortal=undefined;this.iceHazards=[];this.portalCooldown=0;this.sectorsSeen.clear();
-  applyColorblind(this);this.foes=[];this.shots=[];this.enemyShots=[];this.slabs=[];this.complete=false;this.checkpoint=false;this.saved=true;this.t=0;this.wasGliding=false;this.crown=undefined;this.crownView=undefined;this.crownDanger=undefined;this.crownDanger2=undefined;this.crownHit=false;this.mid=undefined;this.near=undefined;this.crownArt=undefined;this.crownEffect=undefined;this.talking=false;this.finishing=false;this.earned=false;
+  applyColorblind(this);this.foes=[];this.shots=[];this.enemyShots=[];this.slabs=[];this.complete=false;this.checkpoint=false;this.saved=true;this.t=0;this.wasGliding=false;this.crown=undefined;this.crownView=undefined;this.crownDanger=undefined;this.crownDanger2=undefined;this.crownHit=false;this.crownRitualRound=0;this.mid=undefined;this.near=undefined;this.crownArt=undefined;this.crownEffect=undefined;this.talking=false;this.finishing=false;this.earned=false;
   this.sovereign=undefined;this.mirrorPlatforms=[];this.motionHistory=[];this.furnace=undefined;this.vents=[];this.shuttles=[];this.bloom=undefined;this.leviathan=undefined;this.waterZones=[];this.exitLabel=undefined;this.exitGate=undefined;this.checkpointMark=undefined;this.lightPlatforms=[];this.relays=[];this.lit=[];
   this.physics.world.resume();
   const width=stage.width;
@@ -438,13 +439,16 @@ export class Part2PilotScene extends Phaser.Scene{
  }
  private hitBoss(kind:'staff'|'shot'|'pound'='staff'){
   const old=this.bossState;if(!old)return;
+  if(this.crown&&!relaysReady(this.relays.map(r=>r.spec),this.lit)){playSfx(this,'staff_shield',0);return;}
   if(this.sovereign)this.sovereign=hitSovereign(this.sovereign,kind);else if(this.leviathan)this.leviathan=hitLeviathan(this.leviathan);else if(this.bloom)this.bloom=hitBloom(this.bloom);else if(this.furnace)this.furnace=hitFurnace(this.furnace);else if(this.crown)this.crown=hitCrown(this.crown);
   if(this.bossState===old){playSfx(this,'staff_shield',0);this.prismPulse(925,510,20,55);return;}
+  if(this.crown&&this.crown.hp===3&&this.crownRitualRound===0){this.crownRitualRound=1;this.lit=[];this.events.emit('toast','O gelo voltou a fechar o núcleo.\nReative os dois cristais do santuário.');}
   playSfx(this,'boss_hit',0);this.prismPulse(925,510,22,105);this.crownTarget=this.player.hit.x;this.crownHit=false;
   if(this.bossState?.phase==='restored'){playSfx(this,'part2_boss_restored',0);this.crownDanger?.setVisible(false);}
  }
  private updateCrown(dt:number){
   const old=this.bossState;if(!old||!this.crownView||!this.crownDanger)return;
+  if(this.crown&&!relaysReady(this.relays.map(r=>r.spec),this.lit)){this.crownDanger.setVisible(false);this.crownDanger2?.setVisible(false);this.crownEffect?.setVisible(false);this.coreMarker?.setVisible(false);if(this.crownArt)this.crownArt.setTexture(this.tex('boss_idle'),String(Math.floor(this.t*4)%4)).setOrigin(.5,1);this.crownTarget=this.player.hit.x;return;}
   if(this.sovereign)this.sovereign=advanceSovereign(this.sovereign,dt);else if(this.leviathan)this.leviathan=advanceLeviathan(this.leviathan,dt);else if(this.bloom)this.bloom=advanceBloom(this.bloom,dt);else if(this.furnace)this.furnace=advanceFurnace(this.furnace,dt);else if(this.crown)this.crown=advanceCrown(this.crown,dt);
   const s=this.bossState!;this.coreMarker?.setVisible(exposedCore(s.phase)).setAlpha(.65+.25*Math.sin(this.t*9));const strike=s.phase==='strike'||s.phase==='venting'||s.phase==='pulse'||s.phase==='wave';
   if(s.phase==='warning'&&old.phase!=='warning'){this.crownTarget=this.player.hit.x;this.crownHit=false;}
@@ -473,7 +477,7 @@ export class Part2PilotScene extends Phaser.Scene{
   if(this.crownArt){
    const idle=s.phase==='guard'||s.phase==='bound'||s.phase==='sealed'||s.phase==='charging'||(this.worldId===8&&s.phase==='warning');
    const n=idle?Math.floor(this.t*4)%4:s.phase==='warning'?1:(strike||s.phase==='reflect')?2:s.phase==='recovery'?3:4+Math.floor(this.t*3)%2;
-   if(s.phase!=='restored')this.crownArt.setTexture(idle?this.tex('boss_idle'):this.tex('boss_attack'),String(n)).setOrigin(.5,1);
+   if(s.phase!=='restored'){this.crownArt.setTexture(idle?this.tex('boss_idle'):this.tex('boss_attack'),String(n)).setOrigin(.5,1);this.crownArt.setScale(260/this.crownArt.frame.realHeight);}
   }
   if(this.crownEffect&&!this.leviathan&&!this.sovereign&&!this.crown){this.crownEffect.setVisible(s.phase==='warning'||strike).setPosition(this.crownTarget,640);if(s.phase==='warning'||strike)this.crownEffect.setFrame(s.phase==='warning'?'0':'1').setDisplaySize(146,s.phase==='warning'?36:320);}
   const core=this.crownView.list[1] as Phaser.GameObjects.Arc;
@@ -494,7 +498,7 @@ export class Part2PilotScene extends Phaser.Scene{
   this.crownEffect?.setVisible(false);this.crownDanger?.setVisible(false);this.crownDanger2?.setVisible(false);this.coreMarker?.setVisible(false);
   const after=()=>validFrames(this,this.tex('guardian'),8)?this.talk(this.worldId===12?MERCURY_AFTER:this.worldId===11?JADE_AFTER:this.worldId===10?GROVE_AFTER:this.worldId===9?AMBER_AFTER:OPAL_AFTER,finish):finish();
   if(this.crownArt&&validFrames(this,this.tex('boss_end'),4)){
-   for(let i=0;i<4;i++)this.time.delayedCall(i*320,()=>this.crownArt?.setTexture(this.tex('boss_end'),String(i)).setOrigin(.5,1));
+   for(let i=0;i<4;i++)this.time.delayedCall(i*320,()=>{if(this.crownArt){this.crownArt.setTexture(this.tex('boss_end'),String(i)).setOrigin(.5,1);this.crownArt.setScale(260/this.crownArt.frame.realHeight);}});
    this.time.delayedCall(1450,after);
   }else {if(this.crownArt)this.crownArt.setTint(0xb9f0d6);after();}
  }
@@ -658,6 +662,7 @@ export class Part2PilotScene extends Phaser.Scene{
  private get guidance(){
   const p=this.player;if(!p||!this.stage||this.complete)return '';
   if(this.stage.boss){
+   if(this.crown&&!relaysReady(this.relays.map(r=>r.spec),this.lit)){const r=this.relays.find(r=>!this.lit.includes(r.spec.id)&&relayAvailable(r.spec,this.lit));return r?objectiveDirection(p.hit.x,r.spec.x)+' Ative o cristal do santuário':'Ative os dois cristais do santuário.';}
    if(exposedCore(this.bossState?.phase??''))return 'Núcleo aberto: use o bastão!';
    if(this.sovereign)return this.sovereign.phase==='reflect'?'Escudo ativo: não dispare!':'Aguarde a abertura do núcleo.';
    if(this.bloom)return 'Acenda os dois cristais com ataque ou disparo.';

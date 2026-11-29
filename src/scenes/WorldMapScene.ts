@@ -40,6 +40,8 @@ export const ART_NODES: Record<number, [number, number][]> = {
   5: [[230, 610], [566, 452], [930, 570], [1312, 410]],
   6: [[214, 617], [566, 435], [930, 592], [1306, 383]],
   7: [[212, 642], [562, 446], [944, 566], [1314, 395]],
+  // Initial Opala calibration from the approved four-clearing layout; verify with preview.
+  8: [[220, 620], [570, 450], [940, 580], [1315, 410]],
 };
 
 /** A ilustração ocupa a largura da tela (1280x853) centralizada na vertical. */
