@@ -174,6 +174,8 @@ export class Part2PilotScene extends Phaser.Scene{
     this.galleryGates.push({row,body,art,label,open:false});
     this.add.text(row.entryX,row.floor-155,row.name+' · '+(row.direction===1?'→':'←'),textStyle(19,'#d8e6ff')).setOrigin(.5).setDepth(6);
    }
+   const shaftCenter=(route.right+64+route.offset-64)/2;
+   this.add.text(shaftCenter,route.rows[route.rows.length-1].floor-125,'↑ Escadaria de retorno',textStyle(18,'#d8e6ff')).setOrigin(.5).setDepth(6);
    for(const spec of route.checkpoints){const key=validFrames(this,'level_objects',2)?'level_objects':'blk_portal';const view=this.add.image(spec.x,spec.y,key,key==='level_objects'?String(F.objects.checkpointOff):undefined).setOrigin(.5,1).setDisplaySize(65,112).setDepth(3);this.galleryCheckpoints.push({spec,view,active:false});}
   }
   for(const c of stage.caves??[]){
@@ -671,7 +673,7 @@ export class Part2PilotScene extends Phaser.Scene{
    if(relay)return objectiveDirection(p.hit.x,relay.spec.x)+' Cristal · '+row.name;
    const targets=this.foes.filter(f=>!f.restored&&!f.restoring&&row.foes.some(q=>q.x===f.x&&q.y===f.y));
    if(targets.length){targets.sort((a,b)=>Math.abs(a.view.x-p.hit.x)-Math.abs(b.view.x-p.hit.x));return objectiveDirection(p.hit.x,targets[0].view.x)+' Criatura · '+row.name;}
-   if(gate?.open)return (Math.abs(p.hit.x-row.endX)<85?'↓':objectiveDirection(p.hit.x,row.endX))+' Passagem da galeria';
+   if(gate?.open)return (Math.abs(p.hit.x-row.endX)<85?(row.id===this.stage.switchback.rows.length-1?'→':'↓'):objectiveDirection(p.hit.x,row.endX))+' Passagem da galeria';
    return 'Restaure os cristais e criaturas desta galeria.';
   }
   if(this.worldId===8&&this.caveReturns.some(r=>!!cavePortalDestination(r.spec,p.hit.x,p.body.bottom,this.lit)))return '↓ Portal de retorno da gruta';

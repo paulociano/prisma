@@ -32,9 +32,9 @@ export function buildSwitchback(stage:number):Switchback{
   const prefix='opal-'+stage+'-switch-'+i;
   const ids=[prefix+'-key',prefix+'-seal'];
   // First key is beyond halfway, second is behind it: actual compulsory backtracking.
-  const keyX=dir===1?Math.round(right*.68):Math.round(right*.32);
-  const sealX=dir===1?Math.round(right*.24):Math.round(right*.76);
-  relays.push({id:ids[0],x:keyX,y:y-62,requires:previous},{id:ids[1],x:sealX,y:y-62,requires:ids[0]});
+  const crystal=(k:number)=>({x:positions[k]+77,y:y-(80+((k+i+stage)%3)*28)-62});
+  const key=crystal(dir===1?2:0),seal=crystal(dir===1?0:2);
+  relays.push({id:ids[0],...key,requires:previous},{id:ids[1],...seal,requires:ids[0]});
   previous=ids[1];
   const rowFoes:OpalFoe[]=[
    {x:360,y,air:false,range:48},{x:970,y,air:false,range:45},
@@ -47,7 +47,7 @@ export function buildSwitchback(stage:number):Switchback{
   const cp={id:prefix,x:dir===1?150:right-130,y,row:i};
   checkpoints.push(cp);
   rows.push({id:i,name:names[stage-1][i],floor:y,direction:dir,entryX:cp.x,endX:last?right+100:dir===1?right-100:100,relayIds:ids,foes:rowFoes,gate,checkpoint:cp});
-  hazards.push({x:1380,y,width:72,period:5.4-i*.1,offset:i*.9});
+  hazards.push({x:1040,y,width:72,period:5.4-i*.1,offset:i*.9});
   if(stage>=2)hazards.push({x:right-430,y,width:74,period:4.9,offset:1+i});
   if(stage===3)winds.push({from:920,to:right-220,force:dir===1?-110:110,minY:y-300,maxY:y});
  }
@@ -61,9 +61,8 @@ export function buildSwitchback(stage:number):Switchback{
   slabs.push(slab(x,y,210,24,i%3===0));
   ascent.push({x:x+105,y});
  }
- // Exit landing is contiguous with the original first surface block.
- slabs.push(slab(shaftLeft,640,offset-shaftLeft,24));
- // The shaft's upper landing is reachable via the final step below it.
+ // The final narrow step is flush with the original surface. Leave its left
+ // side clear: a full-width ceiling here would prevent the ascent.
  checkpoints.push({id:'opal-'+stage+'-surface-return',x:offset+150,y:640,row:levels});
  return {offset,right,depth:bottom+320,rows,slabs,relays,foes,hazards,winds,checkpoints,ascent};
 }

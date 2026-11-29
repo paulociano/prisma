@@ -71,10 +71,14 @@ test('main route switchbacks alternate direction with physically supported enemi
   const r=stage.switchback;assert.ok(r.rows.length>=3);assert.ok(r.depth>1500);
   assert.ok(r.rows.reduce((sum,row)=>sum+Math.abs(row.endX-row.entryX),0)>=r.offset*1.75);
   assert.ok(r.ascent.length>=5);
+  assert.equal(r.ascent.at(-1).y,640);
+  assert.ok(!r.slabs.some(s=>s.y===640&&s.x<=r.right+64&&s.x+s.w>=r.offset-64),'no full-width ceiling over ascent');
+  for(let i=1;i<r.ascent.length;i++){assert.ok(Math.abs(r.ascent[i].y-r.ascent[i-1].y)<=160);assert.ok(Math.abs(r.ascent[i].x-r.ascent[i-1].x)<=200);}
   for(let i=0;i<r.rows.length;i++){
    const row=r.rows[i];assert.equal(row.direction,i%2===0?1:-1);
    const a=r.relays.find(s=>s.id===row.relayIds[0]),b=r.relays.find(s=>s.id===row.relayIds[1]);
    assert.equal(b.requires,a.id);assert.ok((a.x-b.x)*row.direction>500);
+   for(const crystal of [a,b])assert.ok(!r.slabs.some(s=>crystal.x>=s.x&&crystal.x<=s.x+s.w&&crystal.y>=s.y&&crystal.y<=s.y+s.h),'crystal outside collision');
    if(i)assert.equal(a.requires,r.rows[i-1].relayIds[1]);
    assert.ok(stage.slabs.some(s=>s.y===row.floor&&row.checkpoint.x>s.x+20&&row.checkpoint.x<s.x+s.w-20));
    assert.ok(row.foes.every(f=>stage.foes.includes(f)));
