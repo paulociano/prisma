@@ -279,7 +279,7 @@ export class Part2PilotScene extends Phaser.Scene{
     this.checkpointMark=this.add.text(stage.checkpoint,485,'✦',textStyle(30,'#c6f4ff')).setOrigin(.5);
     this.exitGate=this.add.rectangle(stage.exit,565,76,150,0x817491,.55).setStrokeStyle(4,0xffffff);
    }
-   this.exitLabel=this.add.text(stage.exit,468,'PORTAL FECHADO',textStyle(16)).setOrigin(.5).setDepth(6);
+   this.exitLabel=this.add.text(stage.exit,stage.journey?420:468,'PORTAL FECHADO',textStyle(16)).setOrigin(.5).setDepth(6);
    for(const wind of stage.winds){
     const bottom=wind.maxY??640,top=wind.minY??50;
     if(!stage.journey)this.add.rectangle((wind.from+wind.to)/2,(top+bottom)/2,wind.to-wind.from,bottom-top,0xb5dffa,.075);
@@ -501,7 +501,7 @@ export class Part2PilotScene extends Phaser.Scene{
    if(this.stage.journey&&nextAct(this.stage.journey,before)?.relay.id!==r.spec.id)continue;
    if(this.worldId===8&&!relayAvailable(r.spec,before)){playSfx(this,'staff_shield',0);continue;}
    if(this.bloom)this.bloom=lightBloom(this.bloom,r.spec.id);else if(this.stage.journey)this.lit=activateJourney(this.stage.journey,this.lit,r.spec.id);else this.lit=activateRelay(specs,this.lit,r.spec.id);
-   if((this.bloom?.lit??this.lit).includes(r.spec.id)){playSfx(this,'staff_hit',0);this.prismPulse(r.spec.x,r.spec.y,18,100);if(this.stage.journey)this.events.emit('toast','Cristal restaurado · caminho liberado');}
+   if((this.bloom?.lit??this.lit).includes(r.spec.id)){playSfx(this,'staff_hit',0);this.prismPulse(r.spec.x,r.spec.y,18,100);if(this.stage.journey)this.events.emit('toast',journeyComplete(this.stage.journey,this.lit)?'3/3 cristais restaurados!\nPortal final aberto: siga à direita até a saída.':'Cristal restaurado · caminho liberado');}
   }
  }
  private hitBoss(kind:'staff'|'shot'|'pound'='staff'){
@@ -740,8 +740,8 @@ export class Part2PilotScene extends Phaser.Scene{
   }
   const left=Math.max(0,this.requiredRestored-this.foes.filter(f=>f.restored).length),unlit=this.relays.filter(r=>!this.lit.includes(r.spec.id)).length;
   const ready=this.stage.journey?journeyComplete(this.stage.journey,this.lit):left===0&&relaysReady(this.relays.map(r=>r.spec),this.lit);
-  if(!this.stage.boss){this.exitGate?.setFillStyle(ready?0x9de7f5:0x817491,.55);this.exitLabel?.setText(ready?'PORTAL ABERTO':(this.stage.journey?'Restaure a luz do percurso':left?'Restaurar: '+left:'Cristais: '+unlit));if(this.exitPortal){const frame='blk_portal'+Math.floor(this.t*8)%PORTAL_FRAMES;if(ready&&has(this,frame))this.exitPortal.setTexture(frame).setDisplaySize(96,145);this.exitPortal.setAlpha(ready?1:.55);if(ready)this.exitPortal.clearTint();}}
-  if(this.bossState?.phase==='restored'||(!this.stage.boss&&Math.abs(p.hit.x-this.stage.exit)<(this.stage.journey?90:60)&&p.onGround&&Math.abs(p.body.bottom-640)<25&&ready)){if(!this.stage.boss)playSfx(this,'part2_portal',0);this.finishRoute();}
+  if(!this.stage.boss){this.exitGate?.setFillStyle(ready?0x9de7f5:0x817491,.55);this.exitLabel?.setText(ready?(this.stage.journey?'SAÍDA DA FASE ↓':'PORTAL ABERTO'):(this.stage.journey?'PORTAL FINAL · '+this.lit.length+'/'+this.stage.journey.length+' cristais':left?'Restaurar: '+left:'Cristais: '+unlit));if(this.exitPortal){const frame='blk_portal'+Math.floor(this.t*8)%PORTAL_FRAMES;if(ready&&has(this,frame))this.exitPortal.setTexture(frame).setDisplaySize(this.stage.journey?144:96,this.stage.journey?192:145);this.exitPortal.setAlpha(ready?1:.55);if(ready)this.exitPortal.clearTint();}}
+  if(this.bossState?.phase==='restored'||(!this.stage.boss&&ready&&(this.stage.journey?(Math.abs(p.hit.x-this.stage.exit)<85&&p.body.bottom>=500&&p.body.bottom<=665):(Math.abs(p.hit.x-this.stage.exit)<60&&p.onGround&&Math.abs(p.body.bottom-640)<25)))){if(!this.stage.boss)playSfx(this,'part2_portal',0);this.finishRoute();}
   else this.syncLoops();
  }
  private updateJourney(){
@@ -750,8 +750,8 @@ export class Part2PilotScene extends Phaser.Scene{
   // Proximity is intentionally reliable: no exact aim or repeated key press required.
   if(next&&Math.hypot(p.hit.x-next.relay.x,p.hit.y-next.relay.y)<=82)this.activateNearby(p.hit.x,p.hit.y,82);
   const target=nextAct(acts,this.lit);
-  this.journeyBeacon?.setVisible(!!target);
-  if(target)this.journeyBeacon?.setPosition(target.relay.x,target.relay.y);
+  this.journeyBeacon?.setVisible(true);
+  this.journeyBeacon?.setPosition(target?target.relay.x:this.stage.exit,target?target.relay.y:555);
   for(const bridge of this.restoredBridges){if(!bridge.open&&this.lit.includes(bridge.spec.requires)){bridge.open=true;if(bridge.body.body)bridge.body.body.enable=true;bridge.art.setVisible(true).setAlpha(.25);this.tweens.add({targets:bridge.art,alpha:1,duration:480});this.prismPulse(bridge.spec.x+bridge.spec.w/2,bridge.spec.y,18,105,true);}}
   for(const gate of this.journeyGates){
    if(!gate.open&&this.lit.includes(gate.act.relay.id)){gate.open=true;gate.body.destroy();this.tweens.add({targets:gate.art,alpha:0,duration:420,onComplete:()=>gate.art.destroy()});playSfx(this,'part2_portal',0);}
@@ -778,7 +778,7 @@ export class Part2PilotScene extends Phaser.Scene{
   }
   if(this.stage.journey){
    const a=nextAct(this.stage.journey,this.lit);
-   if(!a)return objectiveDirection(p.hit.x,this.stage.exit)+' Portal final aberto · siga até a saída';
+   if(!a)return objectiveDirection(p.hit.x,this.stage.exit)+' SAÍDA · 3/3 cristais · '+Math.ceil(Math.abs(p.hit.x-this.stage.exit)/64)+' blocos';
    const n=this.stage.journey.indexOf(a)+1,dx=a.relay.x-p.hit.x,dy=a.relay.y-p.hit.y;
    const dir=Math.abs(dx)<120&&Math.abs(dy)>70?(dy<0?'↑':'↓'):objectiveDirection(p.hit.x,a.relay.x);
    return n+'/'+this.stage.journey.length+' · '+a.name+' · '+dir+' cristal'+(Math.hypot(dx,dy)<120?' · aproxime-se':'');
