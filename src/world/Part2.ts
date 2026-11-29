@@ -10,7 +10,7 @@ export const REGIONS=[
  {id:13,name:'Deserto de Obsidiana',insignia:'Coragem',color:0x9f8ab8,theme:'Enfrentar o desconhecido'},
  {id:14,name:'Nexus Prismático',insignia:'Harmonia',color:0xe0b7f4,theme:'Coexistência sem uniformidade'},
 ] as const;
-export interface Part2Progress { pilotCleared:boolean; completedWorlds:number[]; opalPreviewCleared:number[]; amberPreviewCleared:number[]; grovePreviewCleared:number[]; jadePreviewCleared:number[]; mercuryPreviewCleared:number[]; explorationFragments:string[] }
+export interface Part2Progress { pilotCleared:boolean; completedWorlds:number[]; opalPreviewCleared:number[]; amberPreviewCleared:number[]; grovePreviewCleared:number[]; jadePreviewCleared:number[]; mercuryPreviewCleared:number[]; explorationFragments:string[]; opalShards?:string[] }
 export function normalizePart2(raw:unknown):Part2Progress {
  const value=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw as Record<string,unknown>:{};
  const ids=Array.isArray(value.completedWorlds)?value.completedWorlds:[];
@@ -35,7 +35,7 @@ export function normalizePart2(raw:unknown):Part2Progress {
  const rawFragments=Array.isArray(value.explorationFragments)?value.explorationFragments:[];
  const cleared=[opalPreviewCleared,amberPreviewCleared,grovePreviewCleared,jadePreviewCleared];
  const explorationFragments=EXPLORATION_BRANCHES.filter(b=>rawFragments.includes(b.id)&&cleared[b.world-8].includes(b.stage)).map(b=>b.id);
- return {pilotCleared:value.pilotCleared===true,completedWorlds,opalPreviewCleared,amberPreviewCleared,grovePreviewCleared,jadePreviewCleared,mercuryPreviewCleared,explorationFragments};
+ return {pilotCleared:value.pilotCleared===true,completedWorlds,opalPreviewCleared,amberPreviewCleared,grovePreviewCleared,jadePreviewCleared,mercuryPreviewCleared,explorationFragments,opalShards:[...new Set((Array.isArray(value.opalShards)?value.opalShards:[]).filter((id):id is string=>typeof id==='string'&&/^opal-[1-3]-shard-[1-3]$/.test(id)))]};
 }
 export function part2Unlocked(save:{finished:boolean}):boolean{return save.finished===true;}
 export function loadPart2():Part2Progress{
@@ -142,4 +142,9 @@ export function finishMercuryWorld(p:Part2Progress,restored:boolean,finaleReady:
  const next=normalizePart2(p);
  if(!restored||!finaleReady||!next.completedWorlds.includes(11)||![1,2,3].every(n=>next.mercuryPreviewCleared.includes(n)))return next;
  return grantWorldInsignia(finishMercuryPreview(next,4),12);
+}
+
+/** Optional crystals persist immediately, independent of route completion. */
+export function recordOpalShard(progress:Part2Progress,id:string):Part2Progress{
+ return normalizePart2({...progress,opalShards:[...(progress.opalShards??[]),id]});
 }
