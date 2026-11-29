@@ -15,7 +15,7 @@ function route(id:1|2|3,name:string,width:number,slabs:Slab[],foes:OpalFoe[],see
 export const OPAL_JOURNEY_STAGES:OpalStage[]=[
  route(1,'Trilhas da Geada',5440,[
   land(0,640,650),land(760,590,550,true),land(1310,640,670),shelf(930,450,190,true),shelf(1510,480,210),
-  land(1980,640,340),land(2320,760,350,true),land(2670,880,490,true),land(3160,760,360),shelf(2460,625,185,true),shelf(2850,710,160,true),shelf(3200,595,190),
+  land(1980,640,340),land(2320,760,350,true),land(2670,880,490,true),land(3160,760,360),shelf(2460,625,185,true),shelf(2850,710,160,true),shelf(3030,795,120),shelf(3200,595,190),
   land(3520,760,400),land(3920,640,500,true),land(4560,540,360,true),land(4920,640,520),shelf(4120,475,190),shelf(4660,395,180,true)
  ],[foe(390,640),foe(1090,590),fly(1650,390),foe(2480,760),foe(2920,880),fly(3290,510),foe(3750,760),foe(4310,640),fly(4800,310),foe(5210,640)],[
   {name:'Alvorada',hint:'Siga a trilha e aproxime-se do cristal da primeira passagem.',start:0,end:1980,floor:640,checkpoint:{x:150,y:640},crystal:{x:1615,y:418}},
@@ -24,8 +24,8 @@ export const OPAL_JOURNEY_STAGES:OpalStage[]=[
  ],5100,5290,[],[],[{x:2790,y:880,width:70,period:5.5,offset:1}]),
  route(2,'Grutas de Opala',6040,[
   land(0,640,700),land(700,760,340),land(1040,900,430,true),land(1470,1040,590,true),shelf(825,615,155),shelf(1160,750,170,true),shelf(1680,875,200,true),
-  land(2060,1040,600),land(2660,940,340,true),land(3000,820,350),land(3350,940,420,true),shelf(2380,865,190),shelf(2780,775,150,true,true),shelf(3470,775,180,true),
-  land(3770,940,450),land(4220,800,350,true),land(4570,680,330,true),land(4900,550,470),land(5370,640,670),shelf(3990,785,170),shelf(4630,520,180),shelf(5100,390,190,true)
+  land(2060,1040,600),land(2660,940,340,true),land(3000,820,350),land(3350,940,420,true),shelf(2380,865,190),shelf(2780,775,150,true),shelf(3470,775,180,true),
+  land(3770,940,450),land(4220,800,350,true),land(4570,680,330,true),land(4900,550,470),land(5370,640,670),shelf(3990,785,170),shelf(4340,710,150),shelf(4630,520,180),shelf(5100,390,190,true)
  ],[foe(410,640),foe(865,760),foe(1320,900),fly(1810,800),foe(2300,1040),fly(2880,705),foe(3160,820),foe(3650,940),foe(4090,940),foe(4400,800),fly(4770,455),foe(5620,640)],[
   {name:'Entrada das grutas',hint:'Desça pelos terraços. A luz da galeria está nas profundezas.',start:0,end:2060,floor:1040,checkpoint:{x:150,y:640},crystal:{x:1780,y:813}},
   {name:'Câmara das raízes',hint:'Alterne entre a galeria baixa e os patamares altos; restaure o coração da gruta.',start:2060,end:3770,floor:940,checkpoint:{x:2180,y:1040},crystal:{x:3560,y:713}},
