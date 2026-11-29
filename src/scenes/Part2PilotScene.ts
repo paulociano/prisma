@@ -2,9 +2,8 @@ import Phaser from 'phaser';
 import {GAME_W,GAME_H,PHYS} from '../config';
 import {Player} from '../objects/Player';
 import {Controls} from '../systems/Controls';
-import {TouchControls} from '../systems/Touch';
 import {has} from '../gfx/art';
-import {button,textStyle} from '../gfx/ui';
+import {textStyle} from '../gfx/ui';
 import {playMusic,playSfx,isMuted,toggleMute} from '../systems/Audio';
 import {applyColorblind,getSettings} from '../systems/Settings';
 import {closeCameraZoom} from '../world/CloseCamera';
@@ -99,7 +98,7 @@ export class Part2PilotScene extends Phaser.Scene{
   const amber=this.worldId===9?amberStage(data.stage??1):undefined;
   const stage:OpalStage|undefined=this.worldId===11?(jade?{...jade,winds:[]}:undefined):this.worldId===10?(grove?{...grove,winds:[]}:undefined):this.worldId===9?(amber?{...amber,winds:[]}:undefined):opalStage(data.stage??1);
   const unlocked=this.worldId===11?jadePreviewUnlocked:this.worldId===10?grovePreviewUnlocked:this.worldId===9?amberPreviewUnlocked:opalPreviewUnlocked;
-  if(!part2Unlocked(loadSave())||!pilotArtReady(this,this.worldId)||!stage||!unlocked(loadPart2(),stage.id)){this.scene.start('Part2Map');return;}
+  if(!part2Unlocked(loadSave())||!pilotArtReady(this,this.worldId)||!stage||!unlocked(loadPart2(),stage.id)){this.scene.start('Map',{chapter:2});return;}
   this.branch=explorationBranch(this.worldId,stage.id);
   this.coreMarker=undefined;this.trailClock=0;this.fragment=undefined;this.fragmentFound=false;this.fragmentPreviouslyFound=!!this.branch&&loadPart2().explorationFragments.includes(this.branch.id);
   this.stage=stage;
@@ -222,8 +221,8 @@ export class Part2PilotScene extends Phaser.Scene{
    for(const s of this.slabs){if(!s.breakable||!s.body.active)continue;const b=s.body.getBounds();if(p.hit.x>=b.left-24&&p.hit.x<=b.right+24&&Math.abs(p.body.bottom-b.top)<22){s.body.destroy();s.top.destroy();playSfx(this,'break_block',0);}}
    if(this.bossState&&Math.abs(p.hit.x-925)<150&&Math.abs(p.hit.y-510)<165)this.hitBoss();
   });
-  this.events.once('shutdown',()=>{this.stopLoops();this.scene.stop('Part2Hud');if(this.talking)this.scene.stop('Dialogue');this.physics.world.resume();});
-  this.scene.launch('Part2Hud');
+  this.events.once('shutdown',()=>{this.stopLoops();this.scene.stop('Hud');if(this.talking)this.scene.stop('Dialogue');this.physics.world.resume();});
+  this.scene.launch('Hud',{part2:true});
   playMusic(this,stage.boss?'boss_w'+this.worldId:'w'+this.worldId);
   cam.fadeIn(400);
   if(stage.boss&&validFrames(this,this.tex('guardian'),8))this.talk(this.worldId===11?JADE_BEFORE:this.worldId===10?GROVE_BEFORE:this.worldId===9?AMBER_BEFORE:OPAL_BEFORE,()=>{this.crownTarget=this.player.hit.x;});
@@ -399,7 +398,7 @@ export class Part2PilotScene extends Phaser.Scene{
   if(this.complete||this.finishing){this.player.update(Math.min(delta/1000,.04),this.controls);return;}
   const dt=Math.min(delta/1000,.04),p=this.player;this.t+=dt;
   this.controls.update();const c=this.controls;
-  if(c.pausePressed){this.leave();return;}if(c.restartPressed){this.scene.restart({stage:this.stage.id,world:this.worldId});return;}if(c.mutePressed)toggleMute(this);
+  if(c.pausePressed){this.scene.launch('Pause',{part2:true});this.scene.pause();return;}if(c.restartPressed){this.scene.restart({stage:this.stage.id,world:this.worldId});return;}if(c.mutePressed)toggleMute(this);
   p.wind=this.stage.winds.reduce((v,w)=>v+(p.hit.x>=w.from&&p.hit.x<=w.to?w.force:0),0);
   p.groundGrip=this.slabs.some(s=>s.ice&&s.body.active&&Math.abs(p.body.bottom-s.body.getBounds().top)<9&&p.hit.x>=s.body.getBounds().left&&p.hit.x<=s.body.getBounds().right)?.23:1;
   for(const w of this.waterZones){const y=tideY(w.spec.tide,this.t);w.view.setY(y).setDisplaySize(w.spec.to-w.spec.from,850-y);w.surface.setY(y);}
@@ -485,39 +484,11 @@ export class Part2PilotScene extends Phaser.Scene{
   const kind=target.kind==='creature'?'Criatura':target.kind==='crystal'?'Cristal':'Saída';
   return objectiveDirection(p.hit.x,target.x)+' '+kind+' · '+Math.round(Math.abs(target.x-p.hit.x)/64)+' blocos';
  }
- get status(){return {world:this.worldId,stage:this.stage?.id??1,name:this.stage?.name??'Opala',brief:this.stage?.brief??'',guidance:this.guidance,crown:this.bossState,heat:this.furnace?.heat,fragment:this.branch?Number(this.fragmentFound||this.fragmentPreviouslyFound):undefined,fragmentNew:this.fragmentFound,lit:(this.bloom?.lit??this.lit).length,relays:this.relays.length,hp:this.player?.hp??4,restored:this.foes.filter(f=>f.restored).length,total:this.foes.length,complete:this.complete,saved:this.saved,earned:this.earned,finaleReady:this.finaleReady,busy:this.talking||this.finishing,checkpoint:this.checkpoint};}
+ get status(){return {world:this.worldId,stage:this.stage?.id??1,name:this.stage?.name??'Opala',brief:this.stage?.brief??'',guidance:this.guidance,crown:this.bossState,heat:this.furnace?.heat,fragment:this.branch?Number(this.fragmentFound||this.fragmentPreviouslyFound):undefined,fragmentNew:this.fragmentFound,lit:(this.bloom?.lit??this.lit).length,relays:this.relays.length,hp:this.player?.hp??4,maxHp:this.player?.maxHp??4,restored:this.foes.filter(f=>f.restored).length,total:this.foes.length,complete:this.complete,saved:this.saved,earned:this.earned,finaleReady:this.finaleReady,busy:this.talking||this.finishing,checkpoint:this.checkpoint};}
+ restartRoute(){this.scene.stop('Hud');this.scene.restart({stage:this.stage.id,world:this.worldId});}
  nextStage(){
   if(!this.complete||!this.saved||this.stage.id>=4)return;
-  this.scene.stop('Part2Hud');this.scene.restart({stage:this.stage.id+1,world:this.worldId});
+  this.scene.stop('Hud');this.scene.restart({stage:this.stage.id+1,world:this.worldId});
  }
- leave(){if(this.talking||this.finishing)return;this.scene.stop('Part2Hud');if(this.complete&&this.stage.boss&&this.saved&&this.finaleReady)this.scene.start('Cutscene',{slides:this.worldId===11?JADE_FINALE:this.worldId===10?GROVE_FINALE:this.worldId===9?AMBER_FINALE:OPAL_FINALE,next:'Part2Map',nextData:{world:this.worldId},music:'map_part2'});else this.scene.start('Part2Map',{world:this.worldId});}
-}
-
-export class Part2HudScene extends Phaser.Scene{
- private touch?:TouchControls;
- private label!:Phaser.GameObjects.Text;
- private win?:Phaser.GameObjects.Container;
- constructor(){super('Part2Hud');}
- create(){
-  this.win=undefined;this.add.rectangle(0,0,GAME_W,102,0x17132c,.86).setOrigin(0);
-  this.label=this.add.text(20,8,'',{...textStyle(18),lineSpacing:4,wordWrap:{width:1000}});
-  const pilot=this.scene.get('Part2Pilot') as Part2PilotScene;
-  button(this,GAME_W-125,40,220,'Voltar ao mapa',()=>pilot.leave());
-  this.touch=new TouchControls(this);
- }
- update(){
-  this.touch?.update();const pilot=this.scene.get('Part2Pilot') as Part2PilotScene;
-  const s=pilot.status;
-  this.label.setText(s.world+'-'+s.stage+' · '+s.name+(s.finaleReady?'   ♥ ':' · PRÉVIA   ♥ ')+s.hp+'   '+(s.crown?(s.world===11?'Leviatã ':s.world===10?'Flor ':s.world===9?'Fornalha ':'Coroa ')+s.crown.hp+(s.world===9||s.world===11?'/8':'/6')+' · '+({bound:'Anéis fechados',wave:'Onda',sealed:'Pétalas fechadas',pulse:'Pulso',open:'Núcleo exposto',charging:'Aquecendo',warning:'Aviso',strike:'Rajada',venting:'Descarga',exposed:'Núcleo exposto',restored:'Restaurada'}[s.crown.phase])+(s.heat===undefined?'':' · Calor '+Math.round(s.heat)+'%'):'Restaurados '+s.restored+'/'+s.total)+(s.relays?' · Cristais '+s.lit+'/'+s.relays:'')+(s.fragment===undefined?'':' · Fragmento '+s.fragment+'/1')+(s.checkpoint?'   ✦ Checkpoint':'')+'\n'+s.brief+'\n'+s.guidance);
-  if(s.complete&&!this.win){
-   const bg=this.add.rectangle(GAME_W/2,GAME_H/2,700,210,0x211832,.96).setStrokeStyle(3,0xc6ecf9);
-   const title=this.add.text(GAME_W/2,GAME_H/2-55,s.stage===4?(s.finaleReady?'Criatura restaurada!':'Criatura restaurada na prévia!'):'Fase concluída!',textStyle(32)).setOrigin(.5);
-   const text=this.add.text(GAME_W/2,GAME_H/2-7,(s.saved?'Progresso da rota salvo.':'Não foi possível salvar neste navegador.')+(s.stage===4?(s.earned?'\nMemória '+(s.world===11?'da Liberdade':s.world===10?'da Autenticidade':s.world===9?'do Equilíbrio':'da Transformação')+' conquistada!':s.finaleReady?'\nConsulte a coleção de memórias.':'\nA insígnia aguarda as cutscenes definitivas.'):'\nA próxima fase foi desbloqueada.'+(s.fragmentNew&&s.saved?'\nFragmento de luz guardado!':'')),textStyle(19)).setOrigin(.5);
-   const next=s.stage<4&&s.saved;
-   const b=button(this,GAME_W/2+(next?-170:0),GAME_H/2+66,310,'Retornar ao mapa II',()=>pilot.leave());
-   const n=next?button(this,GAME_W/2+170,GAME_H/2+66,310,'Próxima fase',()=>pilot.nextStage()):undefined;
-   this.win=this.add.container(0,0,[bg,title,text,b.root,...(n?[n.root]:[])]).setDepth(1000);
-   this.input.keyboard!.once('keydown-ENTER',()=>next?pilot.nextStage():pilot.leave());
-  }
- }
+ leave(){if(this.talking||this.finishing)return;this.scene.stop('Hud');const focus=(this.worldId-1)*4+Math.min(3,this.stage.id-1+(this.complete&&this.saved?1:0));const data={chapter:2,world:this.worldId,focus};if(this.complete&&this.stage.boss&&this.saved&&this.finaleReady)this.scene.start('Cutscene',{slides:this.worldId===11?JADE_FINALE:this.worldId===10?GROVE_FINALE:this.worldId===9?AMBER_FINALE:OPAL_FINALE,next:'Map',nextData:{chapter:2,focus:(this.worldId-1)*4+4},music:'map_part2'});else this.scene.start('WorldMap',data);}
 }

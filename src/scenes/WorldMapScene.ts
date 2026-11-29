@@ -4,6 +4,9 @@ import { has } from '../gfx/art';
 import { panel, textStyle } from '../gfx/ui';
 import { LEVEL_META, isUnlocked } from '../levels';
 import { worldInfo } from '../levels/worlds';
+import { PART2_WORLDS,PART2_LEVELS,part2StageOpen,part2StageDone,type ChapterStage,type Chapter } from '../levels/chapterNavigation';
+import {loadPart2,part2Unlocked,type Part2Progress} from '../world/Part2';
+import {pilotArtReady} from './Part2PilotScene';
 import { playMusic, playSfx } from '../systems/Audio';
 import { isTouchDevice } from '../systems/Touch';
 import { ensureWorld } from '../systems/Loader';
@@ -51,7 +54,11 @@ function imageNodes(world: number): [number, number][] | undefined {
 export class WorldMapScene extends Phaser.Scene {
   private save!: SaveData;
   private world = 1;
-  private levels: (typeof LEVEL_META)[number][] = [];
+  private levels:ChapterStage[]=[];
+  private chapter:Chapter=1;
+  private progress!:Part2Progress;
+  private open(l:ChapterStage){return this.chapter===2?part2StageOpen(this.progress,l.world,l.stage):isUnlocked(l.index,this.save.completed);}
+  private done(l:ChapterStage){return this.chapter===2?part2StageDone(this.progress,l.world,l.stage):this.save.completed.includes(l.id);}
   private cursor = 0; // índice dentro do mundo (0..3)
   private token!: Phaser.GameObjects.Image | Phaser.GameObjects.Arc;
   private info!: Phaser.GameObjects.Text;
@@ -65,7 +72,7 @@ export class WorldMapScene extends Phaser.Scene {
     super('WorldMap');
   }
 
-  create(data: { world: number; focus?: number }) {
+  create(data: { world: number; focus?: number; chapter?:Chapter }) {
     applyColorblind(this);
     this.save = loadSave();
     this.leaving = false;
@@ -73,12 +80,14 @@ export class WorldMapScene extends Phaser.Scene {
     this.markers = [];
     this.markerLabels = [];
     this.world = data.world;
-    this.levels = LEVEL_META.filter((l) => l.world === this.world);
+    this.chapter=this.world>=8?2:1;this.progress=loadPart2();
+    if(this.chapter===2&&(!part2Unlocked(this.save)||!part2StageOpen(this.progress,this.world,1))){this.scene.start('Map',{chapter:2});return;}
+    this.levels=this.chapter===2?PART2_LEVELS.filter(l=>l.world===this.world):LEVEL_META.filter(l=>l.world===this.world).map(l=>({...l,stage:l.index%4+1,boss:!!l.boss}));
     const focus = this.levels.findIndex((l) => l.index === data.focus);
-    const lastOpen = Math.max(0, ...this.levels.map((l, i) => (isUnlocked(l.index, this.save.completed) ? i : 0)));
-    this.cursor = focus >= 0 && isUnlocked(this.levels[focus].index, this.save.completed) ? focus : lastOpen;
+    const lastOpen = Math.max(0, ...this.levels.map((l, i) => (this.open(l) ? i : 0)));
+    this.cursor = focus >= 0 && this.open(this.levels[focus]) ? focus : lastOpen;
 
-    const w = worldInfo(this.world);
+    const w=this.chapter===2?PART2_WORLDS.find(w=>w.id===this.world)!:worldInfo(this.world);
     const art = has(this, `w${this.world}_map`);
     const nodes = (art && imageNodes(this.world)) || DEFAULT_NODES;
     const pts = nodes.map(([fx, fy]) => new Phaser.Math.Vector2(fx * GAME_W, fy * GAME_H));
@@ -88,9 +97,9 @@ export class WorldMapScene extends Phaser.Scene {
       this.add.image(GAME_W / 2, GAME_H / 2, `w${this.world}_map`).setDisplaySize(GAME_W, (GAME_W / 1536) * 1024);
       // água, cachoeiras, névoa e fumaça em movimento por cima da ilustração (abaixo das clareiras)
       this.fx = new Ambient(this, 0);
-      mapFx(this.fx, this.world);
+      if(this.chapter===1)mapFx(this.fx,this.world);
       // quanto mais fases concluídas, mais o mundo "respira" (menos névoa, mais vida)
-      const done = this.levels.filter((l) => this.save.completed.includes(l.id)).length;
+      const done = this.levels.filter(l=>this.done(l)).length;
       this.fxColor = 0.5 + 0.5 * (done / Math.max(1, this.levels.length));
     } else {
       const bg = `w${this.world}_bg_far`;
@@ -107,8 +116,8 @@ export class WorldMapScene extends Phaser.Scene {
 
     // clareiras das fases
     this.levels.forEach((l, i) => {
-      const open = isUnlocked(l.index, this.save.completed);
-      const done = this.save.completed.includes(l.id);
+      const open = this.open(l);
+      const done = this.done(l);
       const frame = l.boss ? (done ? ICON.bossDone : open ? ICON.bossLocked : ICON.locked) : done ? ICON.done : open ? ICON.open : ICON.locked;
       const p = pts[i];
       const node = has(this, 'map_icons')
@@ -118,13 +127,13 @@ export class WorldMapScene extends Phaser.Scene {
       if (open && !done) this.tweens.add({ targets: node, scale: node.scale * 1.08, duration: 700, yoyo: true, repeat: -1 });
       if (open) node.setInteractive({ useHandCursor: true }).on('pointerdown', () => (i === this.cursor ? this.play() : this.select(i)));
 
-      const got = (this.save.shards[l.id] ?? []).filter(Boolean).length;
-      const label = l.boss ? `${l.id}  ♛` : `${l.id}  ◆ ${got}/3${this.save.secrets[l.id] ? ' ✦' : ''}`;
+      const got=this.chapter===2?Number(this.progress.explorationFragments.includes(l.id)):(this.save.shards[l.id]??[]).filter(Boolean).length;
+      const label = l.boss ? `${l.id}  ♛` : `${l.id}  ◆ ${got}/${this.chapter===2?1:3}${this.chapter===1&&this.save.secrets[l.id] ? ' ✦' : ''}`;
       this.markerLabels.push(this.add.text(p.x, p.y + 44, label, textStyle(20, open ? '#ffffff' : '#9a93a8')).setOrigin(0.5, 0));
     });
 
     const p0 = pts[this.cursor];
-    this.token = has(this, 'map_icons')
+    this.token = this.chapter===2&&has(this,'part2_iris_idle')?this.add.image(p0.x,p0.y-34,'part2_iris_idle','0').setOrigin(.5,1).setDisplaySize(65*this.textures.getFrame('part2_iris_idle','0').width/this.textures.getFrame('part2_iris_idle','0').height,65).setInteractive({useHandCursor:true}).on('pointerdown',()=>this.play()):has(this, 'map_icons')
       ? this.add.image(p0.x, p0.y - 34, 'map_icons', String(ICON.iris)).setOrigin(0.5, 1).setScale(0.6)
       : this.add.circle(p0.x, p0.y - 34, 16, 0xb06cf0);
     this.bob();
@@ -138,7 +147,7 @@ export class WorldMapScene extends Phaser.Scene {
     const kb = this.input.keyboard!;
     const step = (d: number) => {
       const n = this.cursor + d;
-      if (n >= 0 && n < this.levels.length && isUnlocked(this.levels[n].index, this.save.completed)) this.select(n);
+      if (n >= 0 && n < this.levels.length && this.open(this.levels[n])) this.select(n);
     };
     for (const k of ['LEFT', 'A', 'UP', 'W']) kb.on(`keydown-${k}`, () => step(-1));
     for (const k of ['RIGHT', 'D', 'DOWN', 'S']) kb.on(`keydown-${k}`, () => step(1));
@@ -154,7 +163,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.pts = pts;
     this.select(this.cursor, true);
     this.cameras.main.fadeIn(400);
-    playMusic(this, 'map');
+    playMusic(this,this.chapter===2?'map_part2':'map');
   }
 
   private pts: Phaser.Math.Vector2[] = [];
@@ -184,17 +193,17 @@ export class WorldMapScene extends Phaser.Scene {
 
   private play() {
     const l = this.levels[this.cursor];
-    if (this.leaving || !isUnlocked(l.index, this.save.completed)) return;
+    if (this.leaving || !this.open(l)) return;
     this.leaving = true;
     playSfx(this, 'menu_select', 0);
     this.cameras.main.fadeOut(300);
-    this.time.delayedCall(320, () => ensureWorld(this, l.world, () => this.scene.start('Game', { level: l.index })));
+    this.time.delayedCall(320, () => ensureWorld(this,l.world,()=>{if(this.chapter===2){if(!pilotArtReady(this,l.world)){this.scene.restart({world:l.world,focus:l.index,chapter:2});return;}this.scene.start('Part2Pilot',{world:l.world,stage:l.stage});}else this.scene.start('Game',{level:l.index});}));
   }
 
   private back() {
     if (this.leaving) return;
     this.leaving = true;
     this.cameras.main.fadeOut(250);
-    this.time.delayedCall(270, () => this.scene.start('Map', { focus: this.levels[this.cursor].index }));
+    this.time.delayedCall(270, () => this.scene.start('Map', { focus: this.levels[this.cursor].index,chapter:this.chapter }));
   }
 }

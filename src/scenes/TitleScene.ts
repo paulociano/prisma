@@ -16,7 +16,7 @@ export class TitleScene extends Phaser.Scene {
     super('Title');
   }
 
-  create() {
+  create(data: { chapters?: boolean } = {}) {
     applyColorblind(this);
     if (has(this, 'title_bg')) this.add.image(GAME_W / 2, GAME_H / 2, 'title_bg').setDisplaySize(GAME_W, (GAME_W / 1536) * 1024);
     else this.add.rectangle(0, 0, GAME_W, GAME_H, 0x4b2a7a).setOrigin(0);
@@ -40,7 +40,17 @@ export class TitleScene extends Phaser.Scene {
 
     const saved = hasSave();
     const x = GAME_W / 2 - 150;
-    const buttons = [button(this, x, 420, 360, saved ? 'Continuar' : 'Começar', () => this.go(!saved))];
+    if(data.chapters&&saved){
+      const unlocked=loadSave().finished;
+      const choices=[button(this,x,420,430,'PRISMA I · Mundos 1–7',()=>this.go(false,true))];
+      if(unlocked)choices.push(button(this,x,500,430,'PRISMA II · Mundos 8–14',()=>enterPart2(this)));
+      else this.add.text(x,500,'PRISMA II · Conclua a Parte I',textStyle(22,'#ddd1ef')).setOrigin(.5);
+      choices.push(button(this,x,580,360,'Voltar',()=>this.scene.restart()));
+      menuNav(this,choices);
+      this.input.keyboard!.once('keydown-ESC',()=>this.scene.restart());
+      this.cameras.main.fadeIn(300);playMusic(this,'title');return;
+    }
+    const buttons = [button(this, x, 420, 360, saved ? 'Continuar jogo' : 'Começar', () => this.go(!saved))];
     if (saved) {
       let armed = false;
       const reset = button(this, x, 500, 360, 'Novo jogo', () => {
@@ -56,11 +66,6 @@ export class TitleScene extends Phaser.Scene {
       buttons.push(reset);
     }
     buttons.push(button(this, x, saved ? 580 : 500, 360, 'Opções', () => this.scene.start('Options', { from: 'Title' })));
-    if(saved&&loadSave().finished){
-      const go=()=>enterPart2(this);
-      buttons.push(button(this,GAME_W-245,420,400,'PRISMA II',go));
-      this.add.text(GAME_W-245,477,'Além do Espectro',textStyle(21,'#fff3c4')).setOrigin(.5);
-    }
     menuNav(this, buttons);
 
     if (!isTouchDevice()) this.add.text(16, GAME_H - 38, '↑ ↓ escolher · ENTER confirmar', textStyle(22)).setAlpha(0.85);
@@ -69,10 +74,10 @@ export class TitleScene extends Phaser.Scene {
   }
 
   /** Jogo novo começa pela abertura; continuar vai direto ao mapa. */
-  private go(intro = false) {
+  private go(intro = false, selected=false) {
     this.cameras.main.fadeOut(300);
     this.time.delayedCall(320, () =>
-      intro ? this.scene.start('Cutscene', { slides: INTRO, next: 'Map' }) : this.scene.start('Map'),
+      intro ? this.scene.start('Cutscene', { slides: INTRO, next: 'Map' }) : selected ? this.scene.start('Map',{chapter:1}) : this.scene.restart({chapters:true}),
     );
   }
 }

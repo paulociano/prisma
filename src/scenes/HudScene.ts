@@ -4,6 +4,7 @@ import { TouchControls } from '../systems/Touch';
 import { GAME_W, GAME_H } from '../config';
 import { F, has } from '../gfx/art';
 import type { HudState } from './GameScene';
+import type { Part2PilotScene } from './Part2PilotScene';
 import type { LevelData } from '../levels/LevelBuilder';
 
 const FONT = '"Trebuchet MS", "Segoe UI", sans-serif';
@@ -35,6 +36,10 @@ export class HudScene extends Phaser.Scene {
   }
 
   private art = false;
+  private part2=false;
+  private routeText?:Phaser.GameObjects.Text;
+  private lastBoss='';
+  private resultShown=false;
 
   /** Ícone do atlas "hud" (ou textura provisória). */
   private icon(x: number, y: number, frame: number, placeholder: string) {
@@ -48,9 +53,10 @@ export class HudScene extends Phaser.Scene {
 
   update() {
     this.touch?.update();
+    if(this.part2)this.refreshPart2();
   }
 
-  create() {
+  create(data:{part2?:boolean}={}) {
     applyColorblind(this);
     this.touch = new TouchControls(this);
     // a instância da cena é reaproveitada ao reiniciar: começa as listas do zero
@@ -59,10 +65,20 @@ export class HudScene extends Phaser.Scene {
     this.overlay = undefined;
     this.bossUi = undefined;
     this.art = has(this, 'hud');
+    this.part2=!!data.part2;this.lastBoss='';this.resultShown=false;this.routeText=undefined;
     if (this.art) this.add.image(48, 56, 'hud', String(F.hud.iris)).setScale(0.7);
     const hx = this.art ? 96 : 40;
     for (let i = 0; i < 3; i++) this.hearts.push(this.icon(hx + i * 46, 40, F.hud.heart, 'heart'));
 
+    if(this.part2){
+      this.shardIcons.push(this.icon(GAME_W-84,44,F.hud.shardEmpty,'shard'));
+      this.shardLabel=this.add.text(GAME_W-84,84,'Fragmento: 0/1',this.style(17)).setOrigin(.5);
+      this.routeText=this.add.text(GAME_W/2,105,'', {...this.style(19),align:'center',wordWrap:{width:760}}).setOrigin(.5,0);
+      const s=(this.scene.get('Part2Pilot') as Part2PilotScene).status;
+      this.coinText=this.add.text(hx,88,'',this.style(22)).setOrigin(0,.5);
+      this.showTitle({id:s.world+'-'+s.stage,name:s.name});
+      return;
+    }
     const coin = this.icon(hx, 88, F.hud.coin, 'coin');
     if (!this.art) coin.setTint(0xffd93d);
     this.coinText = this.add.text(hx + 26, 88, '0', this.style(26)).setOrigin(0, 0.5);
@@ -136,7 +152,7 @@ export class HudScene extends Phaser.Scene {
     });
   }
 
-  private showTitle(l: LevelData) {
+  private showTitle(l: Pick<LevelData,'id'|'name'>) {
     this.overlay?.destroy();
     this.overlay = undefined;
     this.bossBar(null);
@@ -149,6 +165,37 @@ export class HudScene extends Phaser.Scene {
       ],
       onComplete: () => t.destroy(),
     });
+  }
+
+  private refreshPart2(){
+    const pilot=this.scene.get('Part2Pilot') as Part2PilotScene,s=pilot.status,hx=this.art?96:40;
+    while(this.hearts.length<s.maxHp)this.hearts.push(this.icon(hx+this.hearts.length*46,40,F.hud.heart,'heart'));
+    this.hearts.forEach((h,i)=>this.setIcon(h,i<s.hp?F.hud.heart:F.hud.heartEmpty,i<s.hp?'heart':'heart_empty'));
+    this.coinText.setText(s.crown?'':('Restaurados: '+s.restored+'/'+s.total));
+    const visible=s.fragment!==undefined;
+    this.shardLabel.setVisible(visible).setText('Fragmento: '+(s.fragment??0)+'/1');
+    for(const icon of this.shardIcons){icon.setVisible(visible);this.setIcon(icon,s.fragment?F.hud.shard:F.hud.shardEmpty,'shard');if(!this.art)icon.setAlpha(s.fragment?1:.35);}
+    const bossName=s.world===8?'Coroa da Geada':s.world===9?'Coração da Fornalha':s.world===10?'Flor do Silêncio':'Leviatã das Correntes';
+    const key=s.crown?bossName+':'+s.crown.hp:'';
+    if(key!==this.lastBoss){this.lastBoss=key;this.bossBar(s.crown?{name:bossName,hp:s.crown.hp,max:s.world===9||s.world===11?8:6}:null);}
+    this.routeText?.setText((s.relays?'Cristais '+s.lit+'/'+s.relays+' · ':'')+s.guidance+(s.heat===undefined?'':' · Calor '+Math.round(s.heat)+'%')).setVisible(!s.busy&&!s.complete);
+    if(s.complete&&!this.resultShown){
+      this.resultShown=true;this.touch?.setVisible(false);
+      const bg=this.add.rectangle(GAME_W/2,GAME_H/2,600,300,0x2a1840,.85).setStrokeStyle(4,0xffffff,.8);
+      const title=this.add.text(GAME_W/2,GAME_H/2-90,s.stage===4?(s.earned?'Mundo '+s.world+' restaurado!':'Criatura restaurada!'):'A cor voltou!',this.style(40)).setOrigin(.5);
+      const memory=['Transformação','Equilíbrio','Autenticidade','Liberdade'][s.world-8];
+      const lines=s.stage===4?[s.earned?'Memória conquistada: '+memory:s.finaleReady?'Consulte as Memórias do Espectro.':'Encerramento definitivo pendente.',s.saved?'Progresso salvo.':'Não foi possível salvar.']:[`Fragmentos: ${s.fragment??0} / 1`,`Desbotados restaurados: ${s.restored} / ${s.total}`,s.saved?'Progresso salvo.':'Não foi possível salvar.'];
+      const body=this.add.text(GAME_W/2,GAME_H/2+5,lines.join('\n'),{...this.style(24),align:'center',lineSpacing:8}).setOrigin(.5);
+      const hint=this.add.text(GAME_W/2,GAME_H/2+110,'Pressione uma tecla para voltar ao mapa',this.style(22)).setOrigin(.5);
+      this.overlay=this.add.container(0,0,[bg,title,body,hint]).setAlpha(0).setDepth(1000);
+      this.tweens.add({targets:this.overlay,alpha:1,duration:500,delay:600});
+      this.time.delayedCall(1100,()=>{
+        let left=false;const back=()=>{if(left)return;left=true;pilot.leave();};
+        this.input.keyboard!.once('keydown',back);this.input.once('pointerdown',back);
+        this.input.gamepad?.once('down',back);
+        this.events.once('shutdown',()=>{this.input.keyboard?.off('keydown',back);this.input.off('pointerdown',back);this.input.gamepad?.off('down',back);});
+      });
+    }
   }
 
   private showComplete(r: Result) {
