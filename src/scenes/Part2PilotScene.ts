@@ -24,7 +24,8 @@ import {explorationBranch,type ExplorationBranch} from '../levels/part2Explorati
 import {routeBalance,canWarn,checkpointHealth,nearestObjective,objectiveDirection,exposedCore,type Objective} from '../levels/part2Balance';
 import type {Line} from './DialogueScene';
 import {decorFits,surfaceArtHeight,oneWayLanding,restorationQuota,safeAnchor} from '../levels/part2Geometry';
-import {nextAct,activateJourney,journeyComplete,type OpalAct} from '../levels/opalJourney';
+import {paintPart2Land} from '../gfx/Part2Land';
+import {nextAct,activateJourney,journeyComplete,opalRestoredBridges,restoredSector,type RestoredBridge,type OpalAct} from '../levels/opalJourney';
 import {galleryAt,galleryGateOpen,galleryLinks,galleryLinkDestination,type GalleryLink,type GalleryRow,type GalleryCheckpoint} from '../levels/opalSwitchback';
 import {opalStage,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,surfaceCheckpointAt,opalSegmentBlocked,crownPattern,crownTargets,crownDangerAt,caveAt,caveHatch,cavePortalDestination,relayAvailable,type OpalCave,type OpalStage,type CrownState,type OpalHazard,type OpalPortal} from '../levels/opal';
 
@@ -65,6 +66,7 @@ export class Part2PilotScene extends Phaser.Scene{
  private journeyGates:{act:OpalAct;body:Phaser.Physics.Arcade.Sprite;art:Phaser.GameObjects.Container;open:boolean}[]=[];
  private journeyBeacon?:Phaser.GameObjects.Container;
  private journeyReached=new Set<string>();
+ private restoredBridges:{spec:RestoredBridge;body:Phaser.Physics.Arcade.Sprite;art:Phaser.GameObjects.Image;open:boolean}[]=[];
  private galleryShortcuts:{spec:GalleryLink;a:Phaser.GameObjects.Image;b:Phaser.GameObjects.Image;labels:Phaser.GameObjects.Text[]}[]=[];
  private caveVisited=new Set<string>();
  private caveCheckpoints=new Set<string>();
@@ -137,7 +139,7 @@ export class Part2PilotScene extends Phaser.Scene{
   this.coreMarker=undefined;this.trailClock=0;this.fragment=undefined;this.fragmentFound=false;this.fragmentPreviouslyFound=!!this.branch&&loadPart2().explorationFragments.includes(this.branch.id);
   this.stage=stage;
   ensureBlockTextures(this);
-  this.respawnX=150;this.respawnY=594;this.journeyGates=[];this.journeyBeacon=undefined;this.journeyReached.clear();this.galleryGates=[];this.galleryCheckpoints=[];this.galleryShortcuts=[];this.gallerySeen.clear();this.caveVisited.clear();this.caveCheckpoints.clear();this.caveReturns=[];this.caveHatches=[];this.checkpointArts=[];this.routePortals=[];this.exitPortal=undefined;this.iceHazards=[];this.portalCooldown=0;this.sectorsSeen.clear();
+  this.respawnX=150;this.respawnY=594;this.journeyGates=[];this.restoredBridges=[];this.journeyBeacon=undefined;this.journeyReached.clear();this.galleryGates=[];this.galleryCheckpoints=[];this.galleryShortcuts=[];this.gallerySeen.clear();this.caveVisited.clear();this.caveCheckpoints.clear();this.caveReturns=[];this.caveHatches=[];this.checkpointArts=[];this.routePortals=[];this.exitPortal=undefined;this.iceHazards=[];this.portalCooldown=0;this.sectorsSeen.clear();
   applyColorblind(this);this.foes=[];this.shots=[];this.enemyShots=[];this.slabs=[];this.complete=false;this.checkpoint=false;this.saved=true;this.t=0;this.wasGliding=false;this.crown=undefined;this.crownView=undefined;this.crownDanger=undefined;this.crownDanger2=undefined;this.crownHit=false;this.crownRitualRound=0;this.mid=undefined;this.near=undefined;this.crownArt=undefined;this.crownEffect=undefined;this.talking=false;this.finishing=false;this.earned=false;
   this.sovereign=undefined;this.mirrorPlatforms=[];this.motionHistory=[];this.furnace=undefined;this.vents=[];this.shuttles=[];this.bloom=undefined;this.leviathan=undefined;this.waterZones=[];this.exitLabel=undefined;this.exitGate=undefined;this.checkpointMark=undefined;this.lightPlatforms=[];this.relays=[];this.lit=[];
   this.physics.world.resume();
@@ -163,6 +165,12 @@ export class Part2PilotScene extends Phaser.Scene{
   }
   this.terrain=this.physics.add.staticGroup();this.oneWays.clear();
   if(stage.journey){
+   const tileKey=validFrames(this,this.tex('tiles'),12)?this.tex('tiles'):'pixel';
+   for(const spec of opalRestoredBridges(stage.id)){
+    const body=this.terrain.create(spec.x+spec.w/2,spec.y+12,'pixel') as Phaser.Physics.Arcade.Sprite;body.setDisplaySize(spec.w,24).setVisible(false).refreshBody();this.markOneWay(body);if(body.body)body.body.enable=false;
+    const art=this.surfaceImage(spec.x+spec.w/2,spec.y,tileKey,tileKey==='pixel'?undefined:'5',spec.w,24).setDepth(2).setVisible(false);
+    this.restoredBridges.push({spec,body,art,open:false});
+   }
    for(const act of stage.journey){
     if(!act.gate)continue;
     const g=act.gate,body=this.terrain.create(g.x+g.w/2,g.h/2,'pixel') as Phaser.Physics.Arcade.Sprite;
@@ -218,7 +226,7 @@ export class Part2PilotScene extends Phaser.Scene{
    s.setDisplaySize(w,h).setTint(slab.breakable?0x9fa7dc:slab.ice?0x7fb8cf:0x879cb5).setDepth(1).refreshBody();
    if(h===24)this.markOneWay(s);
    if(painted)s.setVisible(false);
-   if(painted&&h>36){const inset=w<=80&&h>=180?0:24,fillH=h-inset,key=this.tex('ground');if(has(this,key))this.add.tileSprite(x+w/2,y+inset+fillH/2,w,fillH,key).setDepth(1);else this.add.rectangle(x+w/2,y+inset+fillH/2,w,fillH,0x879cb5).setDepth(1);}
+   if(painted&&h>36&&!(stage.journey&&paintPart2Land(this,this.tex('ground'),x,y,w,h))){const inset=w<=80&&h>=180?0:24,fillH=h-inset,key=this.tex('ground');if(has(this,key))this.add.tileSprite(x+w/2,y+inset+fillH/2,w,fillH,key).setDepth(1);else this.add.rectangle(x+w/2,y+inset+fillH/2,w,fillH,0x879cb5).setDepth(1);}
    let top:Phaser.GameObjects.GameObject;
    if(painted){
     const art=this.add.container(x,y).setDepth(2);
@@ -582,7 +590,7 @@ export class Part2PilotScene extends Phaser.Scene{
   const dt=Math.min(delta/1000,.04),p=this.player;this.t+=dt;
   this.controls.update();const c=this.controls;
   if(c.pausePressed){this.scene.launch('Pause',{part2:true});this.scene.pause();return;}if(c.restartPressed){if(this.stage.boss)this.restartRoute();else this.recoverCheckpoint();return;}if(c.mutePressed)toggleMute(this);
-  p.wind=this.stage.winds.reduce((v,w)=>v+(p.hit.x>=w.from&&p.hit.x<=w.to&&p.hit.y>=(w.minY??0)&&p.hit.y<=(w.maxY??(this.stage.depth?720:1300))?w.force:0),0);
+  p.wind=this.stage.winds.reduce((v,w)=>v+(p.hit.x>=w.from&&p.hit.x<=w.to&&p.hit.y>=(w.minY??0)&&p.hit.y<=(w.maxY??(this.stage.depth?720:1300))?w.force*(this.stage.journey&&restoredSector(this.stage.journey,this.lit,p.hit.x)?.35:1):0),0);
   p.groundGrip=this.slabs.some(s=>s.ice&&s.body.active&&Math.abs(p.body.bottom-s.body.getBounds().top)<9&&p.hit.x>=s.body.getBounds().left&&p.hit.x<=s.body.getBounds().right)?.23:1;
   for(const w of this.waterZones){const y=tideY(w.spec.tide,this.t);w.view.setY(y).setDisplaySize(w.spec.to-w.spec.from,850-y);w.surface.setY(y);}
   const wasWet=p.inWater;
@@ -665,7 +673,7 @@ export class Part2PilotScene extends Phaser.Scene{
     this.events.emit('toast',sector.name+'\n'+sector.hint);
    }
    for(const h of this.iceHazards){
-    const phase=opalHazardPhase(h.spec,this.t);h.view.setVisible(phase==='active');h.warning.setFillStyle(0xb6eaff,phase==='quiet'?0:phase==='warning'?.7:1);
+    const phase=this.stage.journey&&restoredSector(this.stage.journey,this.lit,h.spec.x)?'quiet':opalHazardPhase(h.spec,this.t);h.view.setVisible(phase==='active');h.warning.setFillStyle(0xb6eaff,phase==='quiet'?0:phase==='warning'?.7:1);
     if(phase==='active'&&Math.abs(p.hit.x-h.spec.x)<h.spec.width/2+12&&p.body.bottom>(h.spec.y??640)-65&&p.hit.y<(h.spec.y??640)+10)p.hurt(h.spec.x);
    }
    const frame='blk_portal'+Math.floor(this.t*8)%PORTAL_FRAMES;
@@ -744,6 +752,7 @@ export class Part2PilotScene extends Phaser.Scene{
   const target=nextAct(acts,this.lit);
   this.journeyBeacon?.setVisible(!!target);
   if(target)this.journeyBeacon?.setPosition(target.relay.x,target.relay.y);
+  for(const bridge of this.restoredBridges){if(!bridge.open&&this.lit.includes(bridge.spec.requires)){bridge.open=true;if(bridge.body.body)bridge.body.body.enable=true;bridge.art.setVisible(true).setAlpha(.25);this.tweens.add({targets:bridge.art,alpha:1,duration:480});this.prismPulse(bridge.spec.x+bridge.spec.w/2,bridge.spec.y,18,105,true);}}
   for(const gate of this.journeyGates){
    if(!gate.open&&this.lit.includes(gate.act.relay.id)){gate.open=true;gate.body.destroy();this.tweens.add({targets:gate.art,alpha:0,duration:420,onComplete:()=>gate.art.destroy()});playSfx(this,'part2_portal',0);}
   }

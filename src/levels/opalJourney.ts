@@ -48,3 +48,13 @@ export function activateJourney(acts:readonly OpalAct[],lit:readonly string[],id
  return nextAct(acts,lit)?.relay.id===id?[...lit,id]:[...lit];
 }
 export function journeyComplete(acts:readonly OpalAct[],lit:readonly string[]):boolean{return acts.length>0&&!nextAct(acts,lit);}
+
+export type RestoredBridge={requires:string;x:number;y:number;w:number};
+export function opalRestoredBridges(stage:number):RestoredBridge[]{
+ if(stage===1)return [{requires:'opal-1-act-1',x:4440,y:640,w:120}];
+ if(stage===3)return [{requires:'opal-3-act-0',x:2730,y:640,w:180},{requires:'opal-3-act-1',x:4640,y:590,w:170}];
+ return [];
+}
+export function restoredSector(acts:readonly OpalAct[],lit:readonly string[],x:number):boolean{
+ const a=acts.find(a=>x>=a.start&&x<a.end);return !!a&&lit.includes(a.relay.id);
+}

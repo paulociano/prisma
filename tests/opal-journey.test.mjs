@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OPAL_JOURNEY_STAGES,nextAct,activateJourney,journeyComplete} from '../.debug/opalJourney.mjs';
+import {OPAL_JOURNEY_STAGES,nextAct,activateJourney,journeyComplete,opalRestoredBridges,restoredSector} from '../.debug/opalJourney.mjs';
 import {OPAL_STAGES} from '../.debug/opal.mjs';
 test('active Opala routes have three sequential discoveries and no old gallery grind',()=>{
  assert.deepEqual(OPAL_STAGES.map(s=>s.id),[1,2,3,4]);
@@ -20,5 +20,20 @@ test('active Opala routes have three sequential discoveries and no old gallery g
   }
   assert.equal(journeyComplete(acts,lit),true);
   assert.equal(nextAct(acts,lit),undefined);
+ }
+});
+
+test('restoration changes physical bridges and environmental hazards in their own sectors',()=>{
+ for(const s of OPAL_JOURNEY_STAGES){
+  const acts=s.journey;
+  assert.equal(restoredSector(acts,[],acts[0].start+50),false);
+  assert.equal(restoredSector(acts,[acts[0].relay.id],acts[0].start+50),true);
+  assert.equal(restoredSector(acts,[acts[0].relay.id],acts[1].start+50),false);
+  for(const b of opalRestoredBridges(s.id)){
+   assert.ok(acts.some(a=>a.relay.id===b.requires));
+   assert.ok(b.w>0&&b.x>=0&&b.x+b.w<=s.width);
+   assert.ok(s.slabs.some(f=>f.x+f.w===b.x&&f.y===b.y));
+   assert.ok(s.slabs.some(f=>f.x===b.x+b.w&&Math.abs(f.y-b.y)<=140));
+  }
  }
 });
