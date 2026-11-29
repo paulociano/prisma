@@ -10,7 +10,7 @@ export const REGIONS=[
  {id:13,name:'Deserto de Obsidiana',insignia:'Coragem',color:0x9f8ab8,theme:'Enfrentar o desconhecido'},
  {id:14,name:'Nexus Prismático',insignia:'Harmonia',color:0xe0b7f4,theme:'Coexistência sem uniformidade'},
 ] as const;
-export interface Part2Progress { pilotCleared:boolean; completedWorlds:number[]; opalPreviewCleared:number[]; amberPreviewCleared:number[]; grovePreviewCleared:number[]; jadePreviewCleared:number[]; explorationFragments:string[] }
+export interface Part2Progress { pilotCleared:boolean; completedWorlds:number[]; opalPreviewCleared:number[]; amberPreviewCleared:number[]; grovePreviewCleared:number[]; jadePreviewCleared:number[]; mercuryPreviewCleared:number[]; explorationFragments:string[] }
 export function normalizePart2(raw:unknown):Part2Progress {
  const value=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw as Record<string,unknown>:{};
  const ids=Array.isArray(value.completedWorlds)?value.completedWorlds:[];
@@ -29,10 +29,13 @@ export function normalizePart2(raw:unknown):Part2Progress {
  const jade=Array.isArray(value.jadePreviewCleared)?value.jadePreviewCleared:[];
  const jadePreviewCleared:number[]=[];
  if(completedWorlds.includes(10))for(let n=1;n<=4;n++){if(!jade.includes(n))break;jadePreviewCleared.push(n);}
+ const mercury=Array.isArray(value.mercuryPreviewCleared)?value.mercuryPreviewCleared:[];
+ const mercuryPreviewCleared:number[]=[];
+ if(completedWorlds.includes(11))for(let n=1;n<=4;n++){if(!mercury.includes(n))break;mercuryPreviewCleared.push(n);}
  const rawFragments=Array.isArray(value.explorationFragments)?value.explorationFragments:[];
  const cleared=[opalPreviewCleared,amberPreviewCleared,grovePreviewCleared,jadePreviewCleared];
  const explorationFragments=EXPLORATION_BRANCHES.filter(b=>rawFragments.includes(b.id)&&cleared[b.world-8].includes(b.stage)).map(b=>b.id);
- return {pilotCleared:value.pilotCleared===true,completedWorlds,opalPreviewCleared,amberPreviewCleared,grovePreviewCleared,jadePreviewCleared,explorationFragments};
+ return {pilotCleared:value.pilotCleared===true,completedWorlds,opalPreviewCleared,amberPreviewCleared,grovePreviewCleared,jadePreviewCleared,mercuryPreviewCleared,explorationFragments};
 }
 export function part2Unlocked(save:{finished:boolean}):boolean{return save.finished===true;}
 export function loadPart2():Part2Progress{
@@ -124,4 +127,19 @@ export function finishJadeWorld(p:Part2Progress,restored:boolean,finaleReady:boo
 export function recordExplorationFragment(progress:Part2Progress,id:string):Part2Progress{
  const p=normalizePart2(progress);
  return normalizePart2({...p,explorationFragments:[...p.explorationFragments,id]});
+}
+
+export function mercuryPreviewUnlocked(p:Part2Progress,stage:number):boolean{
+ const next=normalizePart2(p);
+ return next.completedWorlds.includes(11)&&Number.isInteger(stage)&&stage>=1&&stage<=4&&(stage===1||next.mercuryPreviewCleared.includes(stage-1));
+}
+export function finishMercuryPreview(p:Part2Progress,stage:number):Part2Progress{
+ const next=normalizePart2(p);
+ if(mercuryPreviewUnlocked(next,stage)&&!next.mercuryPreviewCleared.includes(stage))next.mercuryPreviewCleared.push(stage);
+ return next;
+}
+export function finishMercuryWorld(p:Part2Progress,restored:boolean,finaleReady:boolean):Part2Progress{
+ const next=normalizePart2(p);
+ if(!restored||!finaleReady||!next.completedWorlds.includes(11)||![1,2,3].every(n=>next.mercuryPreviewCleared.includes(n)))return next;
+ return grantWorldInsignia(finishMercuryPreview(next,4),12);
 }

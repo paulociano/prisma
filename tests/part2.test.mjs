@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizePart2,finishPilot,grantWorldInsignia,hasInsignia,part2Unlocked,REGIONS,loadPart2,writePart2,PART2_KEY,opalPreviewUnlocked,finishOpalPreview,finishOpalWorld,amberPreviewUnlocked,finishAmberPreview,finishAmberWorld,grovePreviewUnlocked,finishGrovePreview,finishGroveWorld,jadePreviewUnlocked,finishJadePreview,finishJadeWorld} from '../.debug/part2.mjs';
+import {normalizePart2,finishPilot,grantWorldInsignia,hasInsignia,part2Unlocked,REGIONS,loadPart2,writePart2,PART2_KEY,opalPreviewUnlocked,finishOpalPreview,finishOpalWorld,amberPreviewUnlocked,finishAmberPreview,finishAmberWorld,grovePreviewUnlocked,finishGrovePreview,finishGroveWorld,jadePreviewUnlocked,finishJadePreview,finishJadeWorld,mercuryPreviewUnlocked,finishMercuryPreview,finishMercuryWorld} from '../.debug/part2.mjs';
 test('Chapter II requires the original ending and retains all seven world identities',()=>{
  assert.equal(part2Unlocked({finished:false}),false);assert.equal(part2Unlocked({finished:true}),true);
  assert.deepEqual(REGIONS.map(r=>r.id),[8,9,10,11,12,13,14]);
@@ -94,4 +94,15 @@ test('Jade requires Grove restoration and grants its memory only after the autho
  assert.deepEqual(p.amberPreviewCleared,[1,2,3,4]);
  assert.deepEqual(p.opalPreviewCleared,[1,2,3,4]);
  assert.deepEqual(finishJadeWorld(p,true,true),p);
+});
+
+test('Mercury is unlocked by Jade and awards its memory only after restoration and finale',()=>{
+ let p=normalizePart2({completedWorlds:[8,9,10],mercuryPreviewCleared:[1,2,3]});
+ assert.deepEqual(p.mercuryPreviewCleared,[]);assert.equal(mercuryPreviewUnlocked(p,1),false);
+ p=normalizePart2({completedWorlds:[8,9,10,11]});
+ assert.equal(mercuryPreviewUnlocked(p,1),true);assert.deepEqual(finishMercuryPreview(p,2),p);
+ for(let i=1;i<=3;i++)p=finishMercuryPreview(p,i);
+ assert.deepEqual(finishMercuryWorld(p,false,true),p);assert.deepEqual(finishMercuryWorld(p,true,false),p);
+ p=finishMercuryWorld(p,true,true);assert.deepEqual(p.completedWorlds,[8,9,10,11,12]);assert.deepEqual(p.mercuryPreviewCleared,[1,2,3,4]);
+ assert.deepEqual(finishMercuryWorld(p,true,true),p);
 });
