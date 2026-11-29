@@ -83,3 +83,17 @@ export function galleryAt(route:Switchback,x:number,y:number):GalleryRow|undefin
  if(x<0||x>=route.right)return undefined;
  return route.rows.filter(r=>y>=r.floor-390&&y<r.floor+140).sort((a,b)=>Math.abs(a.floor-46-y)-Math.abs(b.floor-46-y))[0];
 }
+
+export type GalleryLink={row:number;a:{x:number;y:number};b:{x:number;y:number}};
+/** Optional bidirectional shortcuts only after a gallery's actual gate opens. */
+export function galleryLinks(route:Switchback):GalleryLink[]{
+ return route.rows.map((row,i)=>{
+  const next=route.checkpoints[i+1],last=i===route.rows.length-1;
+  return {row:i,a:{x:last?route.right-140:row.direction===1?route.right-280:300,y:row.floor},b:{x:next.x+(last?85:row.direction===1?-75:75),y:next.y}};
+ });
+}
+export function galleryLinkDestination(link:GalleryLink,x:number,feet:number,open:boolean):{x:number;y:number}|undefined{
+ if(!open)return undefined;
+ for(const [a,b] of [[link.a,link.b],[link.b,link.a]])if(Math.abs(x-a.x)<42&&Math.abs(feet-a.y)<24)return {x:b.x,y:b.y-46};
+ return undefined;
+}

@@ -22,6 +22,7 @@ try{
  const mark=(step,data={})=>{report.steps.push({step,...data});save();};
  const state=()=>page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot'),p=s.player;return {stage:s.stage.id,x:p.hit.x,y:p.hit.y,feet:p.body.bottom,ground:p.onGround,hp:p.hp,zoom:s.cameras.main.zoom,gates:s.galleryGates.length,foes:s.foes.length,relays:s.relays.length,depth:s.stage.depth??720};});
  const ground=()=>wait(()=>{const s=window.game.scene.getScene('Part2Pilot'),p=s.player;return p&&!p.frozen&&p.onGround&&Math.abs(p.body.velocity.y)<5;});
+ const groundAt=y=>wait(y=>{const p=window.game.scene.getScene('Part2Pilot').player;return p.onGround&&Math.abs(p.body.bottom-y)<8&&Math.abs(p.body.velocity.y)<5;},y);
  const active=id=>wait(id=>{const g=window.game,s=g.scene.getScene('Part2Pilot');return g.scene.isActive('Part2Pilot')&&g.scene.isActive('Hud')&&s.stage?.id===id&&!!s.player?.body;},id);
  await page.goto('http://localhost:5203/?debug');
  await wait(()=>window.game?.scene.isActive('Title'));
@@ -44,9 +45,19 @@ try{
  await ground();const walked=await state();assert.ok(walked.x>initial.x+80);
  await page.keyboard.down('Space');try{await wait(y=>window.game.scene.getScene('Part2Pilot').player.hit.y<y,walked.y-90);}finally{await page.keyboard.up('Space');}
  await ground();mark('real walk and jump',await state());
- // Explicit fixture: jump up through a thin ledge, land, then drop through it using the real controls.
- const ledge=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot'),b=s.stage.slabs.find(q=>q.h===24&&q.y===575&&q.x>700&&q.x<900);if(!b)return null;const x=b.x+b.w/2;s.player.respawn(x,b.y+116);return {x,y:b.y};});
- if(ledge){await ground();await page.keyboard.down('Space');try{await wait(y=>window.game.scene.getScene('Part2Pilot').player.body.bottom<y-8,ledge.y);}finally{await page.keyboard.up('Space');}await ground();assert.ok(Math.abs((await state()).feet-ledge.y)<12);await page.keyboard.down('ArrowDown');try{await page.keyboard.press('Space',{delay:120});await wait(y=>window.game.scene.getScene('Part2Pilot').player.body.bottom>y+35,ledge.y);}finally{await page.keyboard.up('ArrowDown');}mark('one-way fixture: jump and drop-through',await state());}await page.screenshot({path:out+'/8-1-start.png'});
+ await page.screenshot({path:out+'/8-1-start.png'});
+ // The previous fixture released jump early and was exposed to combat.
+ // Place on the actual pit floor; isolate combat, not the physics or the input.
+ const ledge=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot'),b=s.stage.slabs.find(q=>q.h===24&&q.y===575&&q.x>700&&q.x<900);if(!b)throw Error('missing authored ledge');const x=b.x+b.w/2,f=s.stage.slabs.find(q=>q.h===32&&x>q.x&&x<q.x+q.w&&q.y>b.y);if(!f)throw Error('missing pit floor');s.player.respawn(x,f.y-46);s.player.invuln=30;return {x,y:b.y,floor:f.y};});
+ await groundAt(ledge.floor);mark('ledge fixture start',await state());
+ await page.keyboard.down('Space');
+ try{
+  await wait(y=>window.game.scene.getScene('Part2Pilot').player.body.bottom<y-4,ledge.y);
+  await wait(()=>window.game.scene.getScene('Part2Pilot').player.body.velocity.y>=0);
+ }finally{await page.keyboard.up('Space');}
+ await groundAt(ledge.y);mark('one-way landing',await state());
+ await page.keyboard.down('ArrowDown');try{await page.keyboard.press('Space',{delay:120});await wait(y=>window.game.scene.getScene('Part2Pilot').player.body.bottom>y+35,ledge.y);}finally{await page.keyboard.up('ArrowDown');}
+ await groundAt(ledge.floor);mark('one-way drop-through',await state());
  // Verify real scene gate update with synthetic prerequisite states, not fake player kills.
  const gate=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot'),g=s.galleryGates[0];s.lit=[...g.row.relayIds];return {open:g.open,relayIds:g.row.relayIds};});
  assert.equal(gate.open,false);await page.waitForTimeout(150);
@@ -54,6 +65,9 @@ try{
  await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot'),g=s.galleryGates[0];for(const f of s.foes)if(g.row.foes.some(q=>q.x===f.x&&q.y===f.y))f.restored=true;});
  await wait(()=>window.game.scene.getScene('Part2Pilot').galleryGates[0].open);
  mark('gate fixture: crystals alone insufficient, restored creatures unlock');
+ const travel=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot'),link=s.galleryShortcuts[0].spec;s.player.respawn(link.a.x,link.a.y-46);s.player.invuln=30;return link;});
+ await groundAt(travel.a.y);await page.keyboard.press('ArrowDown',{delay:100});await groundAt(travel.b.y);assert.ok(Math.abs((await state()).x-travel.b.x)<45);mark('gallery portal forward',await state());
+ await page.waitForTimeout(1500);await page.keyboard.press('ArrowDown',{delay:100});await groundAt(travel.a.y);assert.ok(Math.abs((await state()).x-travel.a.x)<45);mark('gallery portal backward',await state());
  // Test actual portal input from a controlled starting position on the lower cave floor.
  const destination=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot'),c=s.stage.caves[0];s.lit=[...s.lit,c.entryRelay,c.lowerRelay,c.upperRelay];s.player.respawn(c.returnX,1274);return c.surface;});
  await ground();await page.screenshot({path:out+'/8-1-cave.png'});await page.keyboard.press('ArrowDown',{delay:120});
@@ -74,5 +88,5 @@ try{
   await page.screenshot({path:out+'/8-'+id+'.png'});
  }
  assert.deepEqual(report.errors,[]);report.passed=true;save();
-}catch(e){report.passed=false;report.failure=String(e);console.error(JSON.stringify(report,null,2));save();throw e;}
+}catch(e){report.passed=false;report.failure=String(e);console.error(JSON.stringify(report,null,2));save();try{const pages=browser?.contexts()[0]?.pages();if(pages?.length)await pages[0].screenshot({path:out+'/failure.png'});}catch{}throw e;}
 finally{await browser?.close();await new Promise(resolve=>server.httpServer.close(resolve));}

@@ -342,7 +342,7 @@ export class Player {
 
   respawn(x: number, y: number) {
     this.hit.setPosition(x, y);
-    if(this.outfitPrefix==='part2_'){this.body.reset(x,y);this.pounding=false;this.gliding=false;this.inWater=false;this.airDashUsed=false;this.usedDouble=false;this.dropTime=0;this.onOneWayAt=-1e9;this.wallSlide=false;this.wallLock=0;this.wallCoyote=0;this.body.setGravityY(0);}
+    if(this.outfitPrefix==='part2_'){this.body.reset(x,y);this.pounding=false;this.gliding=false;this.inWater=false;this.airDashUsed=false;this.usedDouble=false;this.dropTime=0;this.onOneWayAt=-1e9;this.wallSlide=false;this.wallLock=0;this.wallCoyote=0;this.jumpBuffer=0;this.coyote=0;this.poundHang=0;this.poundLand=0;this.jumping=false;this.jumpHeldNow=false;this.wasOnGround=false;this.body.setGravityY(0);}
     this.gdir = 1;
     this.body.setVelocity(0, 0).setAllowGravity(true);
     this.dashTime = 0;
