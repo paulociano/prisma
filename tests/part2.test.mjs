@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizePart2,finishPilot,grantWorldInsignia,hasInsignia,part2Unlocked,REGIONS,loadPart2,writePart2,PART2_KEY,opalPreviewUnlocked,finishOpalPreview,finishOpalWorld,amberPreviewUnlocked,finishAmberPreview,finishAmberWorld,grovePreviewUnlocked,finishGrovePreview,finishGroveWorld,jadePreviewUnlocked,finishJadePreview,finishJadeWorld,mercuryPreviewUnlocked,finishMercuryPreview,finishMercuryWorld} from '../.debug/part2.mjs';
+import {recordOpalShard,normalizePart2,finishPilot,grantWorldInsignia,hasInsignia,part2Unlocked,REGIONS,loadPart2,writePart2,PART2_KEY,opalPreviewUnlocked,finishOpalPreview,finishOpalWorld,amberPreviewUnlocked,finishAmberPreview,finishAmberWorld,grovePreviewUnlocked,finishGrovePreview,finishGroveWorld,jadePreviewUnlocked,finishJadePreview,finishJadeWorld,mercuryPreviewUnlocked,finishMercuryPreview,finishMercuryWorld} from '../.debug/part2.mjs';
 test('Chapter II requires the original ending and retains all seven world identities',()=>{
  assert.equal(part2Unlocked({finished:false}),false);assert.equal(part2Unlocked({finished:true}),true);
  assert.deepEqual(REGIONS.map(r=>r.id),[8,9,10,11,12,13,14]);
@@ -105,4 +105,17 @@ test('Mercury is unlocked by Jade and awards its memory only after restoration a
  assert.deepEqual(finishMercuryWorld(p,false,true),p);assert.deepEqual(finishMercuryWorld(p,true,false),p);
  p=finishMercuryWorld(p,true,true);assert.deepEqual(p.completedWorlds,[8,9,10,11,12]);assert.deepEqual(p.mercuryPreviewCleared,[1,2,3,4]);
  assert.deepEqual(finishMercuryWorld(p,true,true),p);
+});
+
+test('Opala collectible crystals persist independently of stage completion and reject duplicates',()=>{
+ const initial=normalizePart2(null);
+ const one=recordOpalShard(initial,'opal-1-shard-1');
+ assert.deepEqual(one.opalShards,['opal-1-shard-1']);
+ assert.deepEqual(recordOpalShard(one,'opal-1-shard-1'),one);
+ assert.deepEqual(recordOpalShard(one,'opal-4-shard-1'),one);
+ assert.deepEqual(finishOpalPreview(one,1).opalShards,one.opalShards);
+ const data=new Map();
+ globalThis.localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+ assert.equal(writePart2(one),true);
+ assert.deepEqual(loadPart2().opalShards,one.opalShards);
 });
