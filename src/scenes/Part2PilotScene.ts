@@ -23,7 +23,7 @@ import {enemyProfile,enemyCycle,canRestoreEnemy,inRange,type EnemyPhase,type Att
 import {explorationBranch,type ExplorationBranch} from '../levels/part2Exploration';
 import {routeBalance,canWarn,checkpointHealth,nearestObjective,objectiveDirection,exposedCore,type Objective} from '../levels/part2Balance';
 import type {Line} from './DialogueScene';
-import {opalStage,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,opalCheckpoint,crownPattern,crownTargets,crownDangerAt,type OpalStage,type CrownState,type OpalHazard,type OpalPortal} from '../levels/opal';
+import {opalStage,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,opalCheckpoint,crownPattern,crownTargets,crownDangerAt,caveAt,cavePortalDestination,relayAvailable,type OpalCave,type OpalRelay,type OpalStage,type CrownState,type OpalHazard,type OpalPortal} from '../levels/opal';
 
 const REQUIRED:Record<string,number>={idle:4,run:6,jump:6,attack:6,hurt_win:6,doublejump:6,dash:6,glide:6,wall:6,swim:6,shoot:6,pound_air:4,pound_land:2};
 const validFrames=(scene:Phaser.Scene,key:string,count:number)=>has(scene,key)&&Array.from({length:count},(_,i)=>String(i)).every(f=>scene.textures.get(key).has(f));
@@ -54,6 +54,11 @@ export class Part2PilotScene extends Phaser.Scene{
  private bg?:Phaser.GameObjects.TileSprite;
  private checkpoint=false;
  private respawnX=150;
+ private respawnY=594;
+ private caveVisited=new Set<string>();
+ private caveCheckpoints=new Set<string>();
+ private caveReturns:{spec:OpalCave;lower:Phaser.GameObjects.Image;upper:Phaser.GameObjects.Image;mark:Phaser.GameObjects.Text}[]=[];
+ private caveBackdrop:Phaser.GameObjects.Rectangle[]=[];
  private checkpointArts:{x:number;view:Phaser.GameObjects.Image;mark:Phaser.GameObjects.Text}[]=[];
  private routePortals:{spec:OpalPortal;a:Phaser.GameObjects.Image;b:Phaser.GameObjects.Image}[]=[];
  private exitPortal?:Phaser.GameObjects.Image;
@@ -84,7 +89,7 @@ export class Part2PilotScene extends Phaser.Scene{
  private checkpointMark?:Phaser.GameObjects.Text;
  private bloom?:BloomState;
  private lightPlatforms:{spec:LightPlatform;body:Phaser.Physics.Arcade.Sprite;art:Phaser.GameObjects.Image}[]=[];
- private relays:{spec:LightRelay;view:Phaser.GameObjects.Rectangle}[]=[];
+ private relays:{spec:LightRelay & {requires?:string};view:Phaser.GameObjects.Rectangle}[]=[];
  private lit:string[]=[];
  private furnace?:FurnaceState;
  private vents:{spec:ThermalVent;view:Phaser.GameObjects.Rectangle}[]=[];
@@ -120,20 +125,38 @@ export class Part2PilotScene extends Phaser.Scene{
   this.coreMarker=undefined;this.trailClock=0;this.fragment=undefined;this.fragmentFound=false;this.fragmentPreviouslyFound=!!this.branch&&loadPart2().explorationFragments.includes(this.branch.id);
   this.stage=stage;
   ensureBlockTextures(this);
-  this.respawnX=150;this.checkpointArts=[];this.routePortals=[];this.exitPortal=undefined;this.iceHazards=[];this.portalCooldown=0;this.sectorsSeen.clear();
+  this.respawnX=150;this.respawnY=594;this.caveVisited.clear();this.caveCheckpoints.clear();this.caveReturns=[];this.caveBackdrop=[];this.checkpointArts=[];this.routePortals=[];this.exitPortal=undefined;this.iceHazards=[];this.portalCooldown=0;this.sectorsSeen.clear();
   applyColorblind(this);this.foes=[];this.shots=[];this.enemyShots=[];this.slabs=[];this.complete=false;this.checkpoint=false;this.saved=true;this.t=0;this.wasGliding=false;this.crown=undefined;this.crownView=undefined;this.crownDanger=undefined;this.crownDanger2=undefined;this.crownHit=false;this.mid=undefined;this.near=undefined;this.crownArt=undefined;this.crownEffect=undefined;this.talking=false;this.finishing=false;this.earned=false;
   this.sovereign=undefined;this.mirrorPlatforms=[];this.motionHistory=[];this.furnace=undefined;this.vents=[];this.shuttles=[];this.bloom=undefined;this.leviathan=undefined;this.waterZones=[];this.exitLabel=undefined;this.exitGate=undefined;this.checkpointMark=undefined;this.lightPlatforms=[];this.relays=[];this.lit=[];
   this.physics.world.resume();
   const width=stage.width;
-  this.physics.world.setBounds(0,0,width,1300);
+  this.physics.world.setBounds(0,0,width,stage.depth??1300);
   this.physics.world.setBoundsCollision(true,true,false,false);
   const zoom=stage.boss?1:closeCameraZoom(GAME_H),cam=this.cameras.main;
-  cam.setZoom(zoom).setBounds(0,0,width,GAME_H);
+  cam.setZoom(zoom).setBounds(0,0,width,stage.depth??GAME_H);
   const bgKey=stage.boss&&has(this,this.tex('boss_arena'))?this.tex('boss_arena'):this.tex('bg_far');
   this.bg=this.add.tileSprite(GAME_W/2,GAME_H/2,GAME_W,GAME_H,bgKey).setDepth(-5).setScrollFactor(0);
   if(stage.boss&&bgKey===this.tex('boss_arena')){this.bg.setTileScale(GAME_W/this.bg.texture.getSourceImage().width,GAME_H/this.bg.texture.getSourceImage().height);}
   if(!stage.boss&&has(this,this.tex('bg_mid')))this.mid=this.add.tileSprite(GAME_W/2,GAME_H/2,GAME_W,GAME_H,this.tex('bg_mid')).setDepth(-4).setScrollFactor(0);
   if(!stage.boss&&has(this,this.tex('bg_near')))this.near=this.add.tileSprite(GAME_W/2,GAME_H/2+160,GAME_W,GAME_H,this.tex('bg_near')).setDepth(-3).setScrollFactor(0);
+  for(const c of stage.caves??[]){
+   const panel=this.add.rectangle((c.left+c.right)/2,1030,c.right-c.left,620,0x202743,.88).setDepth(-2);
+   this.caveBackdrop.push(panel);
+   if(has(this,this.tex('bg_mid')))this.add.tileSprite((c.left+c.right)/2,1030,c.right-c.left,610,this.tex('bg_mid')).setTint(0x7686ba).setAlpha(.65).setDepth(-1);
+   if(has(this,this.tex('props'))){
+    const frames=this.textures.get(this.tex('props')).getFrameNames().filter(f=>/^\d+$/.test(f));
+    if(frames.length)for(let x=c.left+230,i=0;x<c.right-180;x+=275,i++){
+     const art=this.add.image(x,1320,this.tex('props'),frames[i%frames.length]).setOrigin(.5,1).setDepth(0);
+     art.setScale(Math.min(155/art.height,145/art.width));
+    }
+   }
+   this.add.text(c.shaft,610,'↓ Gruta',textStyle(17,'#d1edff')).setOrigin(.5).setDepth(6);
+   this.add.text(c.left+140,1245,'Cristal profundo',textStyle(16,'#c4d4fa')).setOrigin(.5).setDepth(6);
+   const lower=this.add.image(c.returnX,1320,'blk_portal').setOrigin(.5,1).setDisplaySize(80,128).setAlpha(.35).setDepth(3);
+   const upper=this.add.image(c.surface,640,'blk_portal').setOrigin(.5,1).setDisplaySize(80,128).setAlpha(.35).setDepth(3);
+   const mark=this.add.text(c.checkpointX,1205,'✦',textStyle(22,'#c6f4ff')).setOrigin(.5).setDepth(6);
+   this.caveReturns.push({spec:c,lower,upper,mark});
+  }
   this.terrain=this.physics.add.staticGroup();
   for(const slab of [...stage.slabs,...(this.branch?.slabs??[])]){
    const {x,y,w,h}=slab;
@@ -379,6 +402,7 @@ export class Part2PilotScene extends Phaser.Scene{
    if(Math.hypot(r.spec.x-x,r.spec.y-y)>radius)continue;
    const before=this.bloom?.lit??this.lit;
    if(before.includes(r.spec.id))continue;
+   if(this.worldId===8&&!relayAvailable(r.spec,before)){this.events.emit('toast','Cristal adormecido · restaure o cristal anterior');continue;}
    if(this.bloom)this.bloom=lightBloom(this.bloom,r.spec.id);else this.lit=activateRelay(specs,this.lit,r.spec.id);
    if((this.bloom?.lit??this.lit).includes(r.spec.id))playSfx(this,'staff_hit',0);
   }
@@ -466,7 +490,7 @@ export class Part2PilotScene extends Phaser.Scene{
   const dt=Math.min(delta/1000,.04),p=this.player;this.t+=dt;
   this.controls.update();const c=this.controls;
   if(c.pausePressed){this.scene.launch('Pause',{part2:true});this.scene.pause();return;}if(c.restartPressed){this.scene.restart({stage:this.stage.id,world:this.worldId});return;}if(c.mutePressed)toggleMute(this);
-  p.wind=this.stage.winds.reduce((v,w)=>v+(p.hit.x>=w.from&&p.hit.x<=w.to?w.force:0),0);
+  p.wind=p.hit.y>720&&this.stage.depth?0:this.stage.winds.reduce((v,w)=>v+(p.hit.x>=w.from&&p.hit.x<=w.to?w.force:0),0);
   p.groundGrip=this.slabs.some(s=>s.ice&&s.body.active&&Math.abs(p.body.bottom-s.body.getBounds().top)<9&&p.hit.x>=s.body.getBounds().left&&p.hit.x<=s.body.getBounds().right)?.23:1;
   for(const w of this.waterZones){const y=tideY(w.spec.tide,this.t);w.view.setY(y).setDisplaySize(w.spec.to-w.spec.from,850-y);w.surface.setY(y);}
   const wasWet=p.inWater;
@@ -495,7 +519,7 @@ export class Part2PilotScene extends Phaser.Scene{
    if(m.body.body)m.body.body.enable=phase!=='echo'||standing;
    m.art.setAlpha(phase==='solid'?1:phase==='warning'?.65:.23);
   }
-  for(const r of this.relays){const active=(this.bloom?.lit??this.lit).includes(r.spec.id)||this.bloom?.phase==='restored';r.view.setFillStyle(active?0x8bf5eb:0x514072).setStrokeStyle(3,active?0xe4fff8:0xd5c4ff);}
+  for(const r of this.relays){const active=(this.bloom?.lit??this.lit).includes(r.spec.id)||this.bloom?.phase==='restored';const unlocked=relayAvailable(r.spec,this.lit);r.view.setFillStyle(active?0x8bf5eb:unlocked?0x514072:0x39354c).setStrokeStyle(3,active?0xe4fff8:unlocked?0xd5c4ff:0x8e849d);}
   p.update(dt,c);
   if(this.worldId===12){this.motionHistory.push({t:this.t,vx:p.body.velocity.x});while(this.motionHistory.length>1&&this.motionHistory[1].t<this.t-.65)this.motionHistory.shift();}
   this.trailClock-=dt;
@@ -511,7 +535,18 @@ export class Part2PilotScene extends Phaser.Scene{
   this.updateCrown(dt);
   if(this.worldId===8&&!this.stage.boss){
    this.portalCooldown=Math.max(0,this.portalCooldown-dt);
-   for(const sector of this.stage.sectors??[])if(p.hit.x>=sector.x&&p.hit.x<sector.x+180&&!this.sectorsSeen.has(sector.x)){
+   const cave=caveAt(this.stage.caves??[],p.hit.x,p.hit.y);
+   if(cave&&!this.caveVisited.has(cave.id)){this.caveVisited.add(cave.id);this.events.emit('toast',cave.name+'\nDesça, explore os dois níveis e restaure os cristais.');}
+   const caveFrame='blk_portal'+Math.floor(this.t*8)%PORTAL_FRAMES;
+   for(const r of this.caveReturns){
+    const on=this.lit.includes(r.spec.upperRelay);
+    for(const img of [r.lower,r.upper]){img.setAlpha(on?1:.32);if(on&&has(this,caveFrame))img.setTexture(caveFrame).setDisplaySize(80,128);}
+    if(cave?.id===r.spec.id&&p.onGround&&Math.abs(p.hit.x-r.spec.checkpointX)<65&&Math.abs(p.body.bottom-1320)<20&&!this.caveCheckpoints.has(cave.id)){
+     this.caveCheckpoints.add(cave.id);this.respawnX=r.spec.checkpointX;this.respawnY=1274;this.checkpoint=true;r.mark.setColor('#90f4b7');p.hp=checkpointHealth(p.hp,p.maxHp,routeBalance(this.stage.id));playSfx(this,'checkpoint',0);
+    }
+    if(this.portalCooldown<=0&&p.onGround&&c.downPressed){const dest=cavePortalDestination(r.spec,p.hit.x,p.body.bottom,this.lit);if(dest){this.portalCooldown=1.2;p.respawn(dest.x,dest.y);this.prismPulse(dest.x,dest.y,24,120);playSfx(this,'part2_portal',0);}}
+   }
+   for(const sector of this.stage.sectors??[])if(p.hit.y<720&&p.hit.x>=sector.x&&p.hit.x<sector.x+180&&!this.sectorsSeen.has(sector.x)){
     this.sectorsSeen.add(sector.x);
     this.events.emit('toast',sector.name+'\n'+sector.hint);
    }
@@ -523,14 +558,14 @@ export class Part2PilotScene extends Phaser.Scene{
    for(const r of this.routePortals){
     const on=this.lit.includes(r.spec.relay);
     for(const img of [r.a,r.b]){if(on&&has(this,frame))img.setTexture(frame).setDisplaySize(80,128);img.setAlpha(on?1:.32);}
-    if(on&&this.portalCooldown<=0&&p.onGround&&c.downPressed){
+    if(on&&this.portalCooldown<=0&&p.onGround&&p.hit.y<720&&c.downPressed){
      const dest=opalPortalDestination(r.spec,p.hit.x,this.lit);
      if(dest!==undefined){this.portalCooldown=1.2;p.respawn(dest,594);playSfx(this,'part2_portal',0);this.prismPulse(dest,580,24,120);}
     }
    }
-   const cp=opalCheckpoint(this.stage.checkpoints??[this.stage.checkpoint],p.hit.x,this.respawnX,p.onGround);
-   if(cp!==this.respawnX){this.respawnX=cp;this.checkpoint=true;p.hp=checkpointHealth(p.hp,p.maxHp,routeBalance(this.stage.id));playSfx(this,'checkpoint',0);}
-   for(const a of this.checkpointArts)if(a.x<=this.respawnX){a.mark.setColor('#90f4b7');if(a.view.texture.key==='level_objects')a.view.setFrame(String(F.objects.checkpointOn));}
+   const cp=opalCheckpoint(this.stage.checkpoints??[this.stage.checkpoint],p.hit.x,this.respawnY===594?this.respawnX:150,p.onGround&&Math.abs(p.body.bottom-640)<20);
+   if(cp!==150&&(cp!==this.respawnX||this.respawnY!==594)){this.respawnX=cp;this.respawnY=594;this.checkpoint=true;p.hp=checkpointHealth(p.hp,p.maxHp,routeBalance(this.stage.id));playSfx(this,'checkpoint',0);}
+   for(const a of this.checkpointArts)if(this.respawnY===594&&a.x<=this.respawnX){a.mark.setColor('#90f4b7');if(a.view.texture.key==='level_objects')a.view.setFrame(String(F.objects.checkpointOn));}
   }
   for(const f of this.foes){
    if(f.restored||f.restoring)continue;
@@ -569,15 +604,15 @@ export class Part2PilotScene extends Phaser.Scene{
    if(f||bossHit||s.life<=0){s.view.destroy();return false;}return true;
   });
   if(this.worldId!==8&&!this.stage.boss&&!this.checkpoint&&p.hit.x>=this.stage.checkpoint-40&&p.onGround){this.checkpoint=true;p.hp=checkpointHealth(p.hp,p.maxHp,routeBalance(this.stage.id));this.checkpointMark?.setColor('#90f4b7');playSfx(this,'checkpoint',0);}
-  if(p.hp<=0||p.hit.y>920){
+  if(p.hp<=0||p.hit.y>(this.stage.depth??920)){
    for(const s of [...this.enemyShots,...this.shots])s.view.destroy();this.enemyShots=[];this.shots=[];
    if(this.stage.boss){this.scene.restart({stage:this.stage.id,world:this.worldId});return;}
-   p.respawn(this.worldId===8?this.respawnX:this.checkpoint?this.stage.checkpoint:150,594);p.hp=p.maxHp;
+   p.respawn(this.worldId===8?this.respawnX:this.checkpoint?this.stage.checkpoint:150,this.worldId===8?this.respawnY:594);p.hp=p.maxHp;
   }
   const left=this.foes.filter(f=>!f.restored).length,unlit=this.relays.filter(r=>!this.lit.includes(r.spec.id)).length;
   const ready=left===0&&relaysReady(this.relays.map(r=>r.spec),this.lit);
   if(!this.stage.boss){this.exitGate?.setFillStyle(ready?0x9de7f5:0x817491,.55);this.exitLabel?.setText(ready?'PORTAL ABERTO':(left?'Restaurar: '+left:'Cristais: '+unlit));if(this.exitPortal){const frame='blk_portal'+Math.floor(this.t*8)%PORTAL_FRAMES;if(ready&&has(this,frame))this.exitPortal.setTexture(frame).setDisplaySize(96,145);this.exitPortal.setAlpha(ready?1:.55);if(ready)this.exitPortal.clearTint();}}
-  if(this.bossState?.phase==='restored'||(!this.stage.boss&&Math.abs(p.hit.x-this.stage.exit)<60&&p.onGround&&ready)){if(!this.stage.boss)playSfx(this,'part2_portal',0);this.finishRoute();}
+  if(this.bossState?.phase==='restored'||(!this.stage.boss&&Math.abs(p.hit.x-this.stage.exit)<60&&p.onGround&&Math.abs(p.body.bottom-640)<25&&ready)){if(!this.stage.boss)playSfx(this,'part2_portal',0);this.finishRoute();}
   else this.syncLoops();
  }
  private get guidance(){
@@ -590,8 +625,21 @@ export class Part2PilotScene extends Phaser.Scene{
    if(this.bossState?.phase==='warning')return this.leviathan?'Salte sobre a onda!':'Saia da área iluminada!';
    return 'Observe o aviso e aguarde a abertura do núcleo.';
   }
-  if(this.worldId===8&&this.routePortals.some(r=>this.lit.includes(r.spec.relay)&&Math.min(Math.abs(p.hit.x-r.spec.a),Math.abs(p.hit.x-r.spec.b))<55))return '↓ Atalho prismático';
-  const objectives:Objective[]=[...this.foes.filter(f=>!f.restored&&!f.restoring).map(f=>({x:f.view.x,kind:'creature' as const})),...this.relays.filter(r=>!this.lit.includes(r.spec.id)).map(r=>({x:r.spec.x,kind:'crystal' as const}))];
+  if(this.worldId===8&&this.caveReturns.some(r=>!!cavePortalDestination(r.spec,p.hit.x,p.body.bottom,this.lit)))return '↓ Portal de retorno da gruta';
+  if(this.worldId===8&&p.hit.y<720&&this.routePortals.some(r=>this.lit.includes(r.spec.relay)&&Math.min(Math.abs(p.hit.x-r.spec.a),Math.abs(p.hit.x-r.spec.b))<55))return '↓ Atalho prismático';
+  if(this.worldId===8&&this.stage.caves?.length){
+   const cave=caveAt(this.stage.caves,p.hit.x,p.hit.y);
+   if(cave){
+    const rel=this.relays.find(r=>[cave.lowerRelay,cave.upperRelay].includes(r.spec.id)&&!this.lit.includes(r.spec.id)&&relayAvailable(r.spec,this.lit));
+    const foes=this.foes.filter(f=>!f.restored&&!f.restoring&&f.y>745&&f.x>cave.left&&f.x<cave.right);
+    const goals=[...(rel?[{x:rel.spec.x,y:rel.spec.y,name:'Cristal'}]:[]),...foes.map(f=>({x:f.view.x,y:this.foeY(f),name:'Criatura'}))];
+    if(goals.length){goals.sort((a,b)=>Math.hypot(a.x-p.hit.x,a.y-p.hit.y)-Math.hypot(b.x-p.hit.x,b.y-p.hit.y));const g=goals[0];return (Math.abs(g.y-p.hit.y)>140?(g.y>p.hit.y?'↓':'↑'):objectiveDirection(p.hit.x,g.x))+' '+g.name+' · '+cave.name;}
+    return this.lit.includes(cave.upperRelay)?objectiveDirection(p.hit.x,cave.returnX)+' Portal inferior de retorno':'↑ Volte à superfície e restaure o cristal anterior.';
+   }
+   const pending=this.stage.caves.find(c=>!this.lit.includes(c.upperRelay)||this.foes.some(f=>!f.restored&&f.y>745&&f.x>c.left&&f.x<c.right));
+   if(pending&&this.lit.includes(pending.entryRelay))return objectiveDirection(p.hit.x,pending.shaft)+' Entrada: '+pending.name;
+  }
+  const objectives:Objective[]=[...this.foes.filter(f=>!f.restored&&!f.restoring&&(this.worldId!==8||f.y<745)).map(f=>({x:f.view.x,kind:'creature' as const})),...this.relays.filter(r=>!this.lit.includes(r.spec.id)&&(this.worldId!==8||(r.spec.y<745&&relayAvailable(r.spec,this.lit)))).map(r=>({x:r.spec.x,kind:'crystal' as const}))];
   const target=nearestObjective(p.hit.x,objectives)??{x:this.stage.exit,kind:'exit'};
   const kind=target.kind==='creature'?'Criatura':target.kind==='crystal'?'Cristal':'Saída';
   return objectiveDirection(p.hit.x,target.x)+' '+kind+' · '+Math.round(Math.abs(target.x-p.hit.x)/64)+' blocos';

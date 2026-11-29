@@ -4,14 +4,15 @@ export type OpalStageId=1|2|3|4;
 export type Slab={x:number;y:number;w:number;h:number;ice?:boolean;breakable?:boolean};
 export type OpalFoe={x:number;y:number;air:boolean;range:number};
 export type Wind={from:number;to:number;force:number};
-export type OpalRelay={id:string;x:number;y:number};
+export type OpalRelay={id:string;x:number;y:number;requires?:string};
+export type OpalCave={id:string;name:string;left:number;right:number;shaft:number;surface:number;entryRelay:string;lowerRelay:string;upperRelay:string;returnX:number;checkpointX:number};
 export type OpalPortal={a:number;b:number;relay:string};
 export type OpalSector={x:number;name:string;hint:string};
 export type OpalHazard={x:number;width:number;period:number;offset:number};
 export interface OpalStage {
  id:OpalStageId;name:string;brief:string;width:number;slabs:Slab[];
  foes:OpalFoe[];winds:Wind[];checkpoint:number;exit:number;boss?:boolean;
- checkpoints?:number[];relays?:OpalRelay[];portals?:OpalPortal[];sectors?:OpalSector[];shuttles?:Shuttle[];hazards?:OpalHazard[];
+ depth?:number;caves?:OpalCave[];checkpoints?:number[];relays?:OpalRelay[];portals?:OpalPortal[];sectors?:OpalSector[];shuttles?:Shuttle[];hazards?:OpalHazard[];
 }
 const floor=(x:number,w:number,ice=true):Slab=>({x,y:640,w,h:80,ice});
 const ledge=(x:number,y:number,w:number,ice=false,breakable=false):Slab=>({x,y,w,h:24,ice,breakable});
@@ -39,6 +40,54 @@ export const OPAL_STAGES:OpalStage[]=[
  {id:4,name:'Santuário Congelado',brief:'A Coroa da Geada protege seu núcleo. Esquive dos avisos e ataque apenas quando a luz se abrir.',width:1280,
   slabs:[floor(0,1280),ledge(250,465,155),ledge(525,400,150),ledge(860,465,155)],foes:[],winds:[],checkpoint:150,exit:1180,boss:true}
 ];
+// Every cavern connects a real opening in the surface to a lower gallery and
+// an upper return gallery. The exit crystal requires the lower crystal.
+export const OPAL_CAVE_FLOOR=1320;
+const cave=(stage:number,index:number,name:string,left:number,right:number,shaft:number,surface:number,entryRelay:string):OpalCave=>{
+ const id='opal-'+stage+'-cave-'+index;
+ return {id,name,left,right,shaft,surface,entryRelay,lowerRelay:id+'-depth',upperRelay:id+'-return',returnX:right-105,checkpointX:shaft+70};
+};
+const cavePlan:Record<number,OpalCave[]> = {
+ 1:[cave(1,1,'Galeria das raízes congeladas',200,1770,845,1080,'opal-1-a'),cave(1,2,'Lago de cristal adormecido',3680,5530,4610,4860,'opal-1-b')],
+ 2:[cave(2,1,'Labirinto dos cristais ocos',150,1460,1040,1220,'opal-2-a'),cave(2,2,'Catedral das profundezas',3970,5810,4880,5120,'opal-2-b')],
+ 3:[cave(3,1,'Gruta sob a ponte',850,2120,1460,1690,'opal-3-a'),cave(3,2,'Abismo da aurora',4400,6120,5230,5510,'opal-3-b')]
+};
+export function caveSlabs(c:OpalCave):Slab[]{
+ const l=c.left,r=c.right,s=c.shaft;
+ return [
+  {x:l,y:OPAL_CAVE_FLOOR,w:r-l,h:80,ice:true},
+  {x:l,y:720,w:48,h:600},{x:r-48,y:720,w:48,h:600},
+  ledge(s-55,865,110),ledge(s-205,1020,145,true),
+  ledge(l+135,1155,175,true),ledge(l+345,1010,165),ledge(l+565,915,150,true),
+  ledge(r-460,1140,170,true,true),ledge(r-240,1000,150),ledge(r-430,875,155,true)
+ ];
+}
+export function caveRelays(c:OpalCave):OpalRelay[]{
+ return [{id:c.lowerRelay,x:c.left+135,y:1258,requires:c.entryRelay},
+ {id:c.upperRelay,x:c.right-165,y:938,requires:c.lowerRelay}];
+}
+export function caveFoes(c:OpalCave):OpalFoe[]{
+ return [{x:c.left+285,y:1320,air:false,range:65},{x:c.right-310,y:1320,air:false,range:70},
+ {x:c.left+430,y:960,air:true,range:45},{x:c.right-390,y:1065,air:true,range:55}];
+}
+export function relayAvailable(relay:OpalRelay,lit:readonly string[]):boolean{return !relay.requires||lit.includes(relay.requires);}
+export function caveAt(caves:readonly OpalCave[],x:number,y:number):OpalCave|undefined{
+ return y>745?caves.find(c=>x>c.left&&x<c.right):undefined;
+}
+export function cavePortalDestination(c:OpalCave,x:number,feet:number,lit:readonly string[]):{x:number;y:number}|undefined{
+ if(!lit.includes(c.upperRelay))return undefined;
+ if(Math.abs(x-c.returnX)<48&&Math.abs(feet-1320)<32)return {x:c.surface,y:594};
+ if(Math.abs(x-c.surface)<48&&Math.abs(feet-640)<32)return {x:c.returnX,y:1274};
+ return undefined;
+}
+for(const stage of OPAL_STAGES){
+ const caves=cavePlan[stage.id];if(!caves)continue;
+ stage.depth=1640;stage.caves=caves;
+ for(const c of caves){stage.slabs.push(...caveSlabs(c));stage.foes.push(...caveFoes(c));stage.relays!.push(...caveRelays(c));}
+ // A second cave is unlocked only after the first cave's return crystal.
+ const second=stage.relays!.find(r=>r.id===caves[1].entryRelay)!;
+ second.requires=caves[0].upperRelay;
+}
 export const opalStage=(id:number)=>OPAL_STAGES.find(s=>s.id===id);
 export type CrownPhase='warning'|'strike'|'exposed'|'restored';
 export type CrownState={hp:number;phase:CrownPhase;remaining:number;cycle:number};

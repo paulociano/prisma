@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OPAL_STAGES,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,opalCheckpoint,crownPattern,crownTargets,crownDangerAt} from '../.debug/opal.mjs';
+import {OPAL_STAGES,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,opalCheckpoint,crownPattern,crownTargets,crownDangerAt,caveSlabs,caveRelays,caveAt,cavePortalDestination,relayAvailable} from '../.debug/opal.mjs';
 test('four authored previews with safe checkpoints and exits',()=>{
  assert.deepEqual(OPAL_STAGES.map(s=>s.id),[1,2,3,4]);
  for(const s of OPAL_STAGES){
-  const floor=x=>s.slabs.some(b=>b.y===640&&x>=b.x+20&&x<=b.x+b.w-20);
+  const floor=(x,y=640)=>s.slabs.some(b=>b.y===y&&x>=b.x+20&&x<=b.x+b.w-20);
   assert.ok(floor(150));assert.ok(floor(s.checkpoint));assert.ok(floor(s.exit));
   assert.ok(s.slabs.every(b=>b.x>=0&&b.x+b.w<=s.width&&b.w>0&&b.h>0));
-  for(const f of s.foes)if(!f.air){assert.ok(floor(f.x-f.range));assert.ok(floor(f.x+f.range));}
+  for(const f of s.foes)if(!f.air){assert.ok(floor(f.x-f.range,f.y));assert.ok(floor(f.x+f.range,f.y));}
  }
  assert.ok(OPAL_STAGES[1].slabs.some(b=>b.breakable));assert.ok(OPAL_STAGES[2].winds.length);
  assert.equal(OPAL_STAGES[3].boss,true);
@@ -39,4 +39,26 @@ test('Crown uses three readable distinct attack patterns',()=>{
  assert.deepEqual(crownTargets(2,400),[400,700]);assert.deepEqual(crownTargets(2,1100),[1100,800]);
  assert.equal(crownDangerAt(1,400,100,640,594),true);assert.equal(crownDangerAt(1,400,100,530,484),false);
  assert.equal(crownDangerAt(2,400,700,640,594),true);assert.equal(crownDangerAt(2,400,560,640,594),false);
+});
+
+test('mandatory underground loops have real surface openings and ordered crystal chains',()=>{
+ for(const s of OPAL_STAGES.filter(s=>!s.boss)){
+  assert.equal(s.caves.length,2);assert.ok(s.depth>1400);
+  for(const c of s.caves){
+   const floor=s.slabs.filter(b=>b.y===640);
+   assert.ok(!floor.some(b=>c.shaft>=b.x&&c.shaft<=b.x+b.w),c.id+' opening');
+   assert.ok(floor.some(b=>c.surface>b.x+20&&c.surface<b.x+b.w-20),c.id+' return');
+   assert.ok(caveAt(s.caves,c.shaft,1000));assert.equal(caveAt(s.caves,c.shaft,594),undefined);
+   const [lower,upper]=caveRelays(c);
+   assert.equal(relayAvailable(lower,[]),false);
+   assert.equal(relayAvailable(lower,[c.entryRelay]),true);
+   assert.equal(relayAvailable(upper,[c.entryRelay]),false);
+   assert.equal(relayAvailable(upper,[c.lowerRelay]),true);
+   assert.equal(cavePortalDestination(c,c.returnX,1320,[]),undefined);
+   assert.deepEqual(cavePortalDestination(c,c.returnX,1320,[c.upperRelay]),{x:c.surface,y:594});
+   assert.deepEqual(cavePortalDestination(c,c.surface,640,[c.upperRelay]),{x:c.returnX,y:1274});
+   assert.ok(caveSlabs(c).every(b=>b.x>=c.left&&b.x+b.w<=c.right));
+  }
+  assert.equal(s.relays.find(r=>r.id===s.caves[1].entryRelay).requires,s.caves[0].upperRelay);
+ }
 });
