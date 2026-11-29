@@ -70,3 +70,21 @@ export function opalCheckpoint(checkpoints:readonly number[],x:number,previous:n
  if(!grounded)return previous;
  return Math.max(previous,...checkpoints.filter(c=>Math.abs(x-c)<55));
 }
+
+export type CrownPattern='pillar'|'groundWave'|'twinPillars';
+export function crownPattern(cycle:number):CrownPattern{
+ return (['pillar','groundWave','twinPillars'] as const)[Math.max(0,Math.floor(cycle))%3];
+}
+export function crownTargets(cycle:number,target:number):number[]{
+ const x=Math.max(100,Math.min(1180,target)),pattern=crownPattern(cycle);
+ if(pattern==='groundWave')return [640];
+ if(pattern==='twinPillars'){
+  const other=x<640?Math.min(1180,x+300):Math.max(100,x-300);
+  return [x,other];
+ }
+ return [x];
+}
+export function crownDangerAt(cycle:number,target:number,px:number,feet:number,centerY:number):boolean{
+ if(crownPattern(cycle)==='groundWave')return feet>570&&centerY<650;
+ return centerY>310&&crownTargets(cycle,target).some(x=>Math.abs(x-px)<94);
+}

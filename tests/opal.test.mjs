@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OPAL_STAGES,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,opalCheckpoint} from '../.debug/opal.mjs';
+import {OPAL_STAGES,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,opalCheckpoint,crownPattern,crownTargets,crownDangerAt} from '../.debug/opal.mjs';
 test('four authored previews with safe checkpoints and exits',()=>{
  assert.deepEqual(OPAL_STAGES.map(s=>s.id),[1,2,3,4]);
  for(const s of OPAL_STAGES){
@@ -32,4 +32,11 @@ test('expanded Opala sectors have safe anchors, unique crystals, and reversible 
   for(const h of s.hazards){assert.ok(floor(h.x));assert.equal(opalHazardPhase(h,-h.offset),'quiet');assert.equal(opalHazardPhase(h,h.period*.7-h.offset),'warning');assert.equal(opalHazardPhase(h,h.period*.9-h.offset),'active');}
   assert.equal(opalCheckpoint(s.checkpoints,s.checkpoints[1],150,false),150);assert.equal(opalCheckpoint(s.checkpoints,s.checkpoints[1],150,true),s.checkpoints[1]);assert.equal(opalCheckpoint(s.checkpoints,s.checkpoints[0],s.checkpoints[1],true),s.checkpoints[1]);
  }
+});
+
+test('Crown uses three readable distinct attack patterns',()=>{
+ assert.deepEqual([0,1,2,3].map(crownPattern),['pillar','groundWave','twinPillars','pillar']);
+ assert.deepEqual(crownTargets(2,400),[400,700]);assert.deepEqual(crownTargets(2,1100),[1100,800]);
+ assert.equal(crownDangerAt(1,400,100,640,594),true);assert.equal(crownDangerAt(1,400,100,530,484),false);
+ assert.equal(crownDangerAt(2,400,700,640,594),true);assert.equal(crownDangerAt(2,400,560,640,594),false);
 });
