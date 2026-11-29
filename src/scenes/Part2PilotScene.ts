@@ -625,6 +625,7 @@ export class Part2PilotScene extends Phaser.Scene{
   if(this.bg&&!this.stage.boss)this.bg.tilePositionX=p.hit.x*.18;
   if(this.mid)this.mid.tilePositionX=p.hit.x*.36;
   if(this.near)this.near.tilePositionX=p.hit.x*.62;
+  if(this.stage.journey){const depth=Phaser.Math.Clamp((p.hit.y-520)/600,0,1);this.bg?.setTint(Phaser.Display.Color.GetColor(255-32*depth,255-20*depth,255));this.mid?.setTint(Phaser.Display.Color.GetColor(255-38*depth,255-20*depth,255));if(this.mid)this.mid.tilePositionY=depth*72;if(this.near)this.near.tilePositionY=depth*105;}
   this.updateCrown(dt);
   if(this.worldId===8&&!this.stage.boss){
    this.portalCooldown=Math.max(0,this.portalCooldown-dt);
