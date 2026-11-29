@@ -6,10 +6,11 @@ import {playMusic,playSfx} from '../systems/Audio';
 import {loadSave} from '../systems/Save';
 import {ensureWorld} from '../systems/Loader';
 import {applyColorblind} from '../systems/Settings';
-import {REGIONS,loadPart2,hasInsignia,opalPreviewUnlocked,amberPreviewUnlocked,part2Unlocked} from '../world/Part2';
-import {pilotArtReady,opalFinaleReady,amberFinaleReady} from './Part2PilotScene';
+import {REGIONS,loadPart2,hasInsignia,opalPreviewUnlocked,amberPreviewUnlocked,grovePreviewUnlocked,part2Unlocked} from '../world/Part2';
+import {pilotArtReady,opalFinaleReady,amberFinaleReady,groveFinaleReady} from './Part2PilotScene';
 import {OPAL_STAGES} from '../levels/opal';
 import {AMBER_STAGES} from '../levels/amber';
+import {GROVE_STAGES} from '../levels/grove';
 
 export class Part2MapScene extends Phaser.Scene{
  constructor(){super('Part2Map');}
@@ -50,9 +51,10 @@ export class Part2MapScene extends Phaser.Scene{
    title.setText(r.id+' · '+r.name);
    const ready=pilotArtReady(this);
    const amber=r.id===9&&hasInsignia(progress,8);
-   (enter.root.list[1] as Phaser.GameObjects.Text).setText(r.id===9?'Explorar Âmbar':'Explorar Opala');
-   desc.setText(r.id===8?(ready?(progress.pilotCleared?'Prévia disponível · '+progress.opalPreviewCleared.length+'/4 fases':'Prévia disponível · cenário provisório'):'Rota de teste indisponível · faltam atlas válidos'):amber?'Disponível · '+progress.amberPreviewCleared.length+'/4 fases':r.id===9?'Restaure Opala para desbloquear':'Em desenvolvimento · '+r.theme);
-   enter.root.setVisible(((r.id===8&&ready)||amber)&&!collection);
+   const grove=r.id===10&&hasInsignia(progress,9);
+   (enter.root.list[1] as Phaser.GameObjects.Text).setText(r.id===10?'Explorar Ametista':r.id===9?'Explorar Âmbar':'Explorar Opala');
+   desc.setText(r.id===8?(ready?(progress.pilotCleared?'Prévia disponível · '+progress.opalPreviewCleared.length+'/4 fases':'Prévia disponível · cenário provisório'):'Rota de teste indisponível · faltam atlas válidos'):amber?'Disponível · '+progress.amberPreviewCleared.length+'/4 fases':r.id===9?'Restaure Opala para desbloquear':grove?'Disponível · '+progress.grovePreviewCleared.length+'/4 fases':r.id===10?'Restaure Âmbar para desbloquear':'Em desenvolvimento · '+r.theme);
+   enter.root.setVisible(((r.id===8&&ready)||amber||grove)&&!collection);
   };
   const showCollection=(on:boolean)=>{
    if(loading)return;
@@ -79,12 +81,12 @@ export class Part2MapScene extends Phaser.Scene{
   };
   const exit=(target:string)=>{if(leaving||loading)return;leaving=true;this.scene.start(target);};
   const showOpal=()=>{
-   const w=selected===1?9:8,stages=w===9?AMBER_STAGES:OPAL_STAGES,cleared=w===9?progress.amberPreviewCleared:progress.opalPreviewCleared;
-   const unlocked=w===9?amberPreviewUnlocked:opalPreviewUnlocked;
+   const w=8+selected,stages=w===10?GROVE_STAGES:w===9?AMBER_STAGES:OPAL_STAGES,cleared=w===10?progress.grovePreviewCleared:w===9?progress.amberPreviewCleared:progress.opalPreviewCleared;
+   const unlocked=w===10?grovePreviewUnlocked:w===9?amberPreviewUnlocked:opalPreviewUnlocked;
    opal=true;collectionObjects.splice(0).forEach(o=>o.destroy());
    detail.setVisible(false);title.setVisible(false);desc.setVisible(false);cards.forEach(c=>c.setVisible(false));labels.forEach(t=>t.setVisible(false));enter.root.setVisible(false);
    collectionObjects.push(this.add.rectangle(GAME_W/2,333,1220,460,0x17132c,.97).setStrokeStyle(2,0xa8ddec));
-   collectionObjects.push(this.add.text(GAME_W/2,130,REGIONS[selected].name+((w===9?amberFinaleReady(this):opalFinaleReady(this))?'':' · prévia jogável'),textStyle(32)).setOrigin(.5));
+   collectionObjects.push(this.add.text(GAME_W/2,130,REGIONS[selected].name+((w===10?groveFinaleReady(this):w===9?amberFinaleReady(this):opalFinaleReady(this))?'':' · prévia jogável'),textStyle(32)).setOrigin(.5));
    if(has(this,'w'+w+'_map')){const img=this.add.image(GAME_W/2,326,'w'+w+'_map');img.setScale(Math.min(1160/img.width,320/img.height)).setAlpha(.32);collectionObjects.push(img);}
    for(const [i,s] of stages.entries()){
     const x=182+i*305,available=unlocked(progress,s.id),done=cleared.includes(s.id);
@@ -98,16 +100,17 @@ export class Part2MapScene extends Phaser.Scene{
    (collect.root.list[1] as Phaser.GameObjects.Text).setText('Voltar ao mapa II');
   };
   const open=()=>{
-   if(collection||selected>1||leaving||loading)return;
-   const world=selected===1?9:8;
+   if(collection||selected>2||leaving||loading)return;
+   const world=8+selected;
+   if(world===10&&!hasInsignia(progress,9))return;
    if(world===9&&!hasInsignia(progress,8))return;
    if(!opal){
-    if(world===9){loading=true;ensureWorld(this,9,()=>{loading=false;if(pilotArtReady(this,9)){stageCursor=Math.min(3,progress.amberPreviewCleared.length);showOpal();}else desc.setText('Atlas de Âmbar indisponível · verifique os arquivos');});}
+    if(world>=9){loading=true;ensureWorld(this,world,()=>{loading=false;if(pilotArtReady(this,world)){stageCursor=Math.min(3,(world===10?progress.grovePreviewCleared:progress.amberPreviewCleared).length);showOpal();}else desc.setText('Atlas indisponível · verifique os arquivos');});}
     else if(pilotArtReady(this))showOpal();
     return;
    }
-   const stage=(world===9?AMBER_STAGES:OPAL_STAGES)[stageCursor].id;
-   if(!(world===9?amberPreviewUnlocked:opalPreviewUnlocked)(progress,stage)||!pilotArtReady(this,world))return;
+   const stage=(world===10?GROVE_STAGES:world===9?AMBER_STAGES:OPAL_STAGES)[stageCursor].id;
+   if(!(world===10?grovePreviewUnlocked:world===9?amberPreviewUnlocked:opalPreviewUnlocked)(progress,stage)||!pilotArtReady(this,world))return;
    leaving=true;playSfx(this,'part2_portal',0);this.scene.start('Part2Pilot',{stage,world});
   };
   const move=(d:number)=>{
@@ -129,7 +132,7 @@ export class Part2MapScene extends Phaser.Scene{
   };
   this.input.gamepad?.on('down',pad);
   this.events.once('shutdown',()=>this.input.gamepad?.off('down',pad));
-  select(data.world===9&&hasInsignia(progress,8)?1:0);if(data.opal||data.world===8||data.world===9){if(selected===1)open();else if(pilotArtReady(this)){stageCursor=Math.min(3,progress.opalPreviewCleared.length);showOpal();}}playMusic(this,'map_part2');this.cameras.main.fadeIn(300);
+  select(data.world===10&&hasInsignia(progress,9)?2:data.world===9&&hasInsignia(progress,8)?1:0);if(data.opal||data.world===8||data.world===9||data.world===10){if(selected>=1)open();else if(pilotArtReady(this)){stageCursor=Math.min(3,progress.opalPreviewCleared.length);showOpal();}}playMusic(this,'map_part2');this.cameras.main.fadeIn(300);
  }
 }
 
