@@ -1,18 +1,19 @@
 // Authored Opala expedition: multi-sector routes, interactive relays and paired portals.
 import type {Shuttle} from './amber';
+import {buildSwitchback,type Switchback} from './opalSwitchback';
 export type OpalStageId=1|2|3|4;
 export type Slab={x:number;y:number;w:number;h:number;ice?:boolean;breakable?:boolean};
 export type OpalFoe={x:number;y:number;air:boolean;range:number};
-export type Wind={from:number;to:number;force:number};
+export type Wind={from:number;to:number;force:number;minY?:number;maxY?:number};
 export type OpalRelay={id:string;x:number;y:number;requires?:string};
 export type OpalCave={id:string;name:string;left:number;right:number;shaft:number;surface:number;entryRelay:string;lowerRelay:string;upperRelay:string;returnX:number;checkpointX:number};
 export type OpalPortal={a:number;b:number;relay:string};
 export type OpalSector={x:number;name:string;hint:string};
-export type OpalHazard={x:number;width:number;period:number;offset:number};
+export type OpalHazard={x:number;y?:number;width:number;period:number;offset:number};
 export interface OpalStage {
  id:OpalStageId;name:string;brief:string;width:number;slabs:Slab[];
  foes:OpalFoe[];winds:Wind[];checkpoint:number;exit:number;boss?:boolean;
- depth?:number;caves?:OpalCave[];checkpoints?:number[];relays?:OpalRelay[];portals?:OpalPortal[];sectors?:OpalSector[];shuttles?:Shuttle[];hazards?:OpalHazard[];
+ depth?:number;switchback?:Switchback;caves?:OpalCave[];checkpoints?:number[];relays?:OpalRelay[];portals?:OpalPortal[];sectors?:OpalSector[];shuttles?:Shuttle[];hazards?:OpalHazard[];
 }
 const floor=(x:number,w:number,ice=true):Slab=>({x,y:640,w,h:80,ice});
 const ledge=(x:number,y:number,w:number,ice=false,breakable=false):Slab=>({x,y,w,h:24,ice,breakable});
@@ -96,6 +97,18 @@ for(const stage of OPAL_STAGES){
  // A second cave is unlocked only after the first cave's return crystal.
  const second=stage.relays!.find(r=>r.id===caves[1].entryRelay)!;
  second.requires=caves[0].upperRelay;
+ const route=buildSwitchback(stage.id),dx=route.offset;
+ stage.switchback=route;stage.width+=dx;stage.depth=Math.max(stage.depth!,route.depth);
+ stage.slabs=[...route.slabs,...stage.slabs.map(b=>({...b,x:b.x+dx}))];
+ stage.foes=[...route.foes,...stage.foes.map(f=>({...f,x:f.x+dx}))];
+ stage.relays=[...route.relays,...stage.relays!.map(r=>({...r,x:r.x+dx,requires:r.requires??route.rows[route.rows.length-1].gate.relay}))];
+ stage.caves=caves.map(c=>({...c,left:c.left+dx,right:c.right+dx,shaft:c.shaft+dx,surface:c.surface+dx,returnX:c.returnX+dx,checkpointX:c.checkpointX+dx}));
+ stage.checkpoint+=dx;stage.exit+=dx;stage.checkpoints=stage.checkpoints!.map(x=>x+dx);
+ stage.portals=stage.portals!.map(p=>({...p,a:p.a+dx,b:p.b+dx}));stage.sectors=stage.sectors!.map(s=>({...s,x:s.x+dx}));
+ stage.shuttles=stage.shuttles!.map(s=>({...s,fromX:s.fromX+dx,toX:s.toX+dx}));
+ stage.hazards=[...route.hazards,...stage.hazards!.map(h=>({...h,x:h.x+dx}))];
+ stage.winds=[...route.winds,...stage.winds.map(w=>({...w,from:w.from+dx,to:w.to+dx,maxY:720}))];
+ stage.brief='Atravesse as galerias em zigue-zague, restaure as criaturas e encontre a passagem para a superfície.';
 }
 export const opalStage=(id:number)=>OPAL_STAGES.find(s=>s.id===id);
 export type CrownPhase='warning'|'strike'|'exposed'|'restored';

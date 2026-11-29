@@ -1,10 +1,12 @@
 // Optional exploration branches: never required for the exit or a world insignia.
 import type {Slab} from './opal';
+import {opalSurfaceOffset} from './opalSwitchback';
 export type ExplorationWorld=8|9|10|11;
 export type ExplorationBranch={id:string;world:ExplorationWorld;stage:1|2|3;name:string;hint:string;slabs:Slab[];x:number;y:number};
 function branch(world:ExplorationWorld,stage:1|2|3,name:string,hint:string,a:[number,number],b:[number,number],ice=false):ExplorationBranch{
- const slab=([x,y]:[number,number]):Slab=>({x,y,w:120,h:24,ice});
- return {id:world+'-'+stage,world,stage,name,hint,slabs:[slab(a),slab(b)],x:b[0]+60,y:b[1]-62};
+ const dx=world===8?opalSurfaceOffset(stage):0;
+ const slab=([x,y]:[number,number]):Slab=>({x:x+dx,y,w:120,h:24,ice});
+ return {id:world+'-'+stage,world,stage,name,hint,slabs:[slab(a),slab(b)],x:b[0]+60+dx,y:b[1]-62};
 }
 export const EXPLORATION_BRANCHES:ExplorationBranch[]=[
  branch(8,1,'Mirante da Geada','Suba pelas saliências de gelo acima da primeira travessia.',[740,360],[910,270],true),

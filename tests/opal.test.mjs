@@ -29,7 +29,7 @@ test('expanded Opala sectors have safe anchors, unique crystals, and reversible 
   assert.ok(s.checkpoints.every(floor));
   assert.equal(new Set(s.relays.map(r=>r.id)).size,s.relays.length);
   for(const p of s.portals){assert.ok(floor(p.a)&&floor(p.b));assert.ok(s.relays.some(r=>r.id===p.relay));assert.equal(opalPortalDestination(p,p.a,[]),undefined);assert.equal(opalPortalDestination(p,p.a,[p.relay]),p.b);assert.equal(opalPortalDestination(p,p.b,[p.relay]),p.a);}
-  for(const h of s.hazards){assert.ok(floor(h.x));assert.equal(opalHazardPhase(h,-h.offset),'quiet');assert.equal(opalHazardPhase(h,h.period*.7-h.offset),'warning');assert.equal(opalHazardPhase(h,h.period*.9-h.offset),'active');}
+  for(const h of s.hazards){assert.ok(s.slabs.some(b=>b.y===(h.y??640)&&h.x>=b.x+20&&h.x<=b.x+b.w-20));assert.equal(opalHazardPhase(h,-h.offset),'quiet');assert.equal(opalHazardPhase(h,h.period*.7-h.offset),'warning');assert.equal(opalHazardPhase(h,h.period*.9-h.offset),'active');}
   assert.equal(opalCheckpoint(s.checkpoints,s.checkpoints[1],150,false),150);assert.equal(opalCheckpoint(s.checkpoints,s.checkpoints[1],150,true),s.checkpoints[1]);assert.equal(opalCheckpoint(s.checkpoints,s.checkpoints[0],s.checkpoints[1],true),s.checkpoints[1]);
  }
 });
@@ -63,5 +63,22 @@ test('mandatory underground loops have real surface openings and ordered crystal
    assert.ok(caveSlabs(c).every(b=>b.x>=c.left&&b.x+b.w<=c.right));
   }
   assert.equal(s.relays.find(r=>r.id===s.caves[1].entryRelay).requires,s.caves[0].upperRelay);
+ }
+});
+
+test('main route switchbacks alternate direction with physically supported enemies and gated exits',()=>{
+ for(const stage of OPAL_STAGES.filter(s=>!s.boss)){
+  const r=stage.switchback;assert.ok(r.rows.length>=3);assert.ok(r.depth>1500);
+  assert.ok(r.rows.reduce((sum,row)=>sum+Math.abs(row.endX-row.entryX),0)>=r.offset*1.75);
+  assert.ok(r.ascent.length>=5);
+  for(let i=0;i<r.rows.length;i++){
+   const row=r.rows[i];assert.equal(row.direction,i%2===0?1:-1);
+   const a=r.relays.find(s=>s.id===row.relayIds[0]),b=r.relays.find(s=>s.id===row.relayIds[1]);
+   assert.equal(b.requires,a.id);assert.ok((a.x-b.x)*row.direction>500);
+   if(i)assert.equal(a.requires,r.rows[i-1].relayIds[1]);
+   assert.ok(stage.slabs.some(s=>s.y===row.floor&&row.checkpoint.x>s.x+20&&row.checkpoint.x<s.x+s.w-20));
+   assert.ok(row.foes.every(f=>stage.foes.includes(f)));
+   if(i<r.rows.length-1)assert.ok(!r.slabs.some(s=>s.y===row.floor&&s.x<row.gate.x+row.gate.w&&s.x+s.w>row.gate.x));
+  }
  }
 });
