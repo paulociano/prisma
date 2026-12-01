@@ -38,7 +38,7 @@ export function normalizePart2(raw:unknown):Part2Progress {
  const rawFragments=Array.isArray(value.explorationFragments)?value.explorationFragments:[];
  const cleared=[opalPreviewCleared,amberPreviewCleared,grovePreviewCleared,jadePreviewCleared];
  const explorationFragments=EXPLORATION_BRANCHES.filter(b=>rawFragments.includes(b.id)&&cleared[b.world-8].includes(b.stage)).map(b=>b.id);
- return {pilotCleared:value.pilotCleared===true,completedWorlds,opalPreviewCleared,amberPreviewCleared,grovePreviewCleared,jadePreviewCleared,mercuryPreviewCleared,obsidianCleared,nexusCleared,explorationFragments,opalShards:[...new Set((Array.isArray(value.opalShards)?value.opalShards:[]).filter((id):id is string=>typeof id==='string'&&/^(?:opal|w13|w14)-[1-3]-shard-[1-3]$/.test(id)))]};
+ return {pilotCleared:value.pilotCleared===true,completedWorlds,opalPreviewCleared,amberPreviewCleared,grovePreviewCleared,jadePreviewCleared,mercuryPreviewCleared,obsidianCleared,nexusCleared,explorationFragments,opalShards:[...new Set((Array.isArray(value.opalShards)?value.opalShards:[]).filter((id):id is string=>typeof id==='string'&&/^(?:opal|w(?:9|1[0-4]))-[1-3]-shard-[1-3]$/.test(id)))]};
 }
 export function part2Unlocked(save:{finished:boolean}):boolean{return save.finished===true;}
 export function loadPart2():Part2Progress{
