@@ -176,15 +176,15 @@ export class HudScene extends Phaser.Scene {
     const visible=s.fragment!==undefined;
     this.shardLabel.setVisible(visible).setText('Fragmento: '+(s.fragment??0)+'/1');
     for(const icon of this.shardIcons){icon.setVisible(visible);this.setIcon(icon,s.fragment?F.hud.shard:F.hud.shardEmpty,'shard');if(!this.art)icon.setAlpha(s.fragment?1:.35);}
-    const bossName=s.world===8?'Coroa da Geada':s.world===9?'Coração da Fornalha':s.world===10?'Flor do Silêncio':s.world===11?'Leviatã das Correntes':'Soberano dos Reflexos';
+    const bossName=s.world===14?'A Dissonância':s.world===13?'Devorador do Eclipse':s.world===8?'Coroa da Geada':s.world===9?'Coração da Fornalha':s.world===10?'Flor do Silêncio':s.world===11?'Leviatã das Correntes':'Soberano dos Reflexos';
     const key=s.crown?bossName+':'+s.crown.hp:'';
-    if(key!==this.lastBoss){this.lastBoss=key;this.bossBar(s.crown?{name:bossName,hp:s.crown.hp,max:s.world===9||s.world===11||s.world===12?8:6}:null);}
+    if(key!==this.lastBoss){this.lastBoss=key;this.bossBar(s.crown?{name:bossName,hp:s.crown.hp,max:s.world===14?10:s.world===13||s.world===9||s.world===11||s.world===12?8:6}:null);}
     this.routeText?.setText((s.relays?'Cristais '+s.lit+'/'+s.relays+' · ':'')+s.guidance+(s.heat===undefined?'':' · Calor '+Math.round(s.heat)+'%')).setVisible(!s.busy&&!s.complete);
     if(s.complete&&!this.resultShown){
       this.resultShown=true;this.touch?.setVisible(false);
       const bg=this.add.rectangle(GAME_W/2,GAME_H/2,600,300,0x2a1840,.85).setStrokeStyle(4,0xffffff,.8);
-      const title=this.add.text(GAME_W/2,GAME_H/2-90,s.stage===4?(s.earned?'Mundo '+s.world+' restaurado!':'Criatura restaurada!'):'A cor voltou!',this.style(40)).setOrigin(.5);
-      const memory=['Transformação','Equilíbrio','Autenticidade','Liberdade','Singularidade'][s.world-8];
+      const title=this.add.text(GAME_W/2,GAME_H/2-90,s.stage===4?(s.earned?(s.world===14?'Espectro restaurado!':'Mundo '+s.world+' restaurado!'):'Criatura restaurada!'):'A cor voltou!',this.style(40)).setOrigin(.5);
+      const memory=['Transformação','Equilíbrio','Autenticidade','Liberdade','Singularidade','Coragem','Harmonia'][s.world-8];
       const lines=s.stage===4?[s.earned?'Memória conquistada: '+memory:s.finaleReady?'Consulte as Memórias do Espectro.':'Encerramento definitivo pendente.',s.saved?'Progresso salvo.':'Não foi possível salvar.']:[...(s.coinTotal?[`Faíscas: ${s.coins} / ${s.coinTotal} · Cristais de luz: ${s.shards} / ${s.shardTotal}`]:[`Fragmentos: ${s.fragment??0} / 1`]),`Desbotados restaurados: ${s.restored} / ${s.total}`,s.saved?'Progresso salvo.':'Não foi possível salvar.'];
       const body=this.add.text(GAME_W/2,GAME_H/2+5,lines.join('\n'),{...this.style(24),align:'center',lineSpacing:8}).setOrigin(.5);
       const hint=this.add.text(GAME_W/2,GAME_H/2+110,'Pressione uma tecla para voltar ao mapa',this.style(22)).setOrigin(.5);
