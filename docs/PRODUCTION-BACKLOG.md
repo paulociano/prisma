@@ -1,0 +1,33 @@
+# PRISMA — backlog mestre de produção
+Baseline: aa4c2a4 (01/12/2026). Plano de otimização aprovado na conversa: 56 fases existentes, 14 mundos, 14 chefões. Não aumentar quantidade de fases ou renumerar etapas. Preservar artes aprovadas, saves, identidade de Íris, restauração não letal e acessibilidade.
+Estados: Pendente | Implementado — validação pendente | Em validação | Homologado. Cada entrega registra commit, arquivos, testes, evidências visuais, performance e pendências. CI verde não é playtest. Não marcar etapa inteira concluída por um subitem.
+
+## Escopo e gates
+| Etapa | Prioridade | Escopo / entregáveis | Gate |
+|---|---|---|---|
+| 19 | P0 | Corrigir 14-1, smoke II, transições, saves, assets e publicação | CI e publicação verificável, fluxos I/II |
+| 20 | P1 | 14 mapas calibrados; marcadores, token, estados, restauração, resoluções | Capturas e navegação em 14 mapas |
+| 21 | P0 | 42 rotas autorais, topologias distintas, checkpoints, portais, exploração, integração visual | Travessia integral por controles normais |
+| 22 | P1 | 14 arenas, telegraphs, projéteis, padrões, piloto 3D Three.js Dissonância e fallback; expansão após aprovação | 14 encontros validados; piloto 3D visual/performance aprovado |
+| 23 | P1 | Game feel, corrida, salto, dash, planar, nado, impacto, ensino e domínio | Percursos demonstráveis por habilidade |
+| 24 | P1 | Design system, título, HUD, pausa, resultados, diálogos, foco, remapeamento e acessibilidade | Fluxo completo teclado/gamepad/toque; opções persistentes |
+| 25 | P1 | Curva dos 14 mundos, IA, densidade, recuperação, economia, chefões | Ajustes por evidência de playtest |
+| 26 | P0 | Frame time, memória, carregamento, cache, qualidade, versão, release, rollback | Baseline reproduzível; 60 FPS desktop e 30 FPS baixo como metas, hardware definido |
+| 27 | P2 | Profundidade, luz, câmera, VFX, música adaptativa, cutscenes e restauração | Coesão audiovisual observada em gameplay |
+| 28 | P2 | Campanha integral, playtests externos, dispositivos, regressões e demonstração | 56/56 fases, 14/14 chefões, zero bloqueadores conhecidos |
+
+Trilha visual: manter os gates V0–V13 de ROADMAP e 01–11 de ORGANIC-WORLD-ENGINE. Pilotos Vale 1-1 e Dissonância 14-4; expandir só após evidência. Three.js é camada de apresentação, não autoridade de física ou progresso.
+
+## Status inicial e evidência
+- 19/21/26: [Quality aa4c2a4](https://github.com/paulociano/prisma/actions/runs/46671903639) aprovado; [Pages](https://github.com/paulociano/prisma/actions/runs/46671903807) e [Organic](https://github.com/paulociano/prisma/actions/runs/46671903793) em andamento na consulta. A correção aacc7b9 para 14-1 não é homologada até o smoke.
+- 20/24: HUD, foco e redução de movimento nos mapas implementados parcialmente (aa4c2a4); faltam capturas e dispositivos.
+- 22/27: BossMotion inicial (e64051b); testes aprovados em aa4c2a4, mas não prova qualidade visual.
+- 23/25/28: pendentes de refinamento e playtest.
+
+## Diário de implementação
+### Entrega: motion, telegraph e resposta de Íris (22/23/27)
+Estado: implementado — validação pendente. Branch improve/premium-experience. Arquivos: BossEffects.ts, Part2PilotScene.ts, tests/boss-effects.test.mjs, CI.
+- Geometria visual de perigo recortada ao alcance existente, limites laterais e altura legíveis; movimento por fase e material regional. Sem alterar hitboxes ou tempos de ataque.
+- Ondas de energia com camadas e movimento, redução de flashes/movimento e limite de custo por qualidade.
+- Dash, salto duplo, wall jump, aterrissagem, golpe e planar ganham resposta visual localizada; física intacta.
+- Teste determinístico de envelope, limites e opções. Gate: novo CI, capturas nas 7 arenas II e playtest humano. Não é renderização Three.js nem arte 3D aprovada.

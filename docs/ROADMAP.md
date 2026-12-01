@@ -79,3 +79,6 @@ Começar pela **etapa 19**, produzindo um relatório objetivo de execução real
 | 22 / 27 | Implementado, QA pendente | Chefões 8–14: animação por fase (preparo, ataque, recuperação e núcleo aberto), movimento contínuo com amortecimento, escala/ângulo e perspectiva procedural de partículas monocromáticas na Dissonância. Preservados sprites oficiais, colisão e lógica. Reduzir movimento desliga a pose animada; qualidade baixa e redução de flashes desligam órbitas. Teste de contrato integrado ao Quality. Pendente CI, captura e playtest de todas as arenas; não equivale a modelos/rig 3D. |
 
 | 20 / 24 | Implementado parcialmente, QA pendente | HUD de ambos os capítulos: progresso de restauração numérico, barra de chefão legível; em II, objetivos em painel com contraste, avisos textuais por fase e respeito a texto grande. Resultados: foco visível, setas/D-pad, A confirma, B volta (não mais qualquer botão no II). Mapas e avisos respeitam redução de movimento; ainda faltam capturas em 14 mapas, dispositivos e teste de gamepad físico. |
+
+## Backlog mestre revisado
+Consultar [PRODUCTION-BACKLOG.md](PRODUCTION-BACKLOG.md), com as mesmas etapas 19–28 e diário atualizado a cada entrega. O código novo permanece em branch de produção até os gates de revisão.

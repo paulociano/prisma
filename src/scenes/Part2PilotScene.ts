@@ -35,6 +35,8 @@ import {opalStage,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDesti
 
 import {bossFrame,bossPose,easeBossPose,neutralBossPose,bossOrbit,type BossPose} from '../world/BossMotion';
 
+import {dangerStrands,effectBudget} from '../world/BossEffects';
+
 const REQUIRED:Record<string,number>={idle:4,run:6,jump:6,attack:6,hurt_win:6,doublejump:6,dash:6,glide:6,wall:6,swim:6,shoot:6,pound_air:4,pound_land:2};
 const validFrames=(scene:Phaser.Scene,key:string,count:number)=>has(scene,key)&&Array.from({length:count},(_,i)=>String(i)).every(f=>scene.textures.get(key).has(f));
 export function opalBossArtReady(scene:Phaser.Scene){return validFrames(scene,'w8_boss_idle',4)&&validFrames(scene,'w8_boss_attack',6)&&validFrames(scene,'w8_boss_end',4);}
@@ -425,8 +427,9 @@ export class Part2PilotScene extends Phaser.Scene{
   stage.foes.forEach(f=>spawn(f.x,f.y,f.air,f.range));
   this.rescueMarkers=this.rescueTargets.map(f=>this.add.text(f.view.x,this.foeY(f)-65,'✦ RESGATE',textStyle(15,'#ffdf9e')).setOrigin(.5).setDepth(8));
   const on=(event:string,fn:()=>void)=>{this.events.on(event,fn);this.events.once('shutdown',()=>this.events.off(event,fn));};
-  on('player-jump',()=>playSfx(this,'jump'));on('player-doublejump',()=>playSfx(this,'double_jump'));
-  on('player-land',()=>playSfx(this,'land'));
+  on('player-jump',()=>playSfx(this,'jump'));on('player-doublejump',()=>{playSfx(this,'double_jump');this.prismPulse(p.hit.x,p.body.bottom,12,52,true);});
+  on('player-walljump',()=>this.prismPulse(p.hit.x,p.hit.y,10,42));
+  on('player-land',()=>{playSfx(this,'land');if(!p.inWater)this.prismPulse(p.hit.x,p.body.bottom,10,46,true);});
   on('player-swim',()=>{if(this.worldId===11)this.waterRipple(p.hit.x,p.hit.y);});on('player-dash',()=>{playSfx(this,'staff_dash');this.prismPulse(p.hit.x,p.hit.y,23,95);});
   on('player-hurt',()=>playSfx(this,'hurt',0));
   on('player-attack',()=>{this.staffSweep(p.hit.x,p.hit.y,p.facing);this.activateNearby(this.worldId===8?p.hit.x:p.hit.x+50*p.facing,p.hit.y,this.worldId===8?145:100,'staff');playSfx(this,'staff_extend',0);playSfx(this,'staff_attack',0);for(const f of this.foes)if((f.view.x-p.hit.x)*p.facing>-25&&Math.abs(f.view.x-p.hit.x)<145&&Math.abs(this.foeY(f)-p.hit.y)<90&&!this.opalBlocked(p.hit.x,p.hit.y,f.view.x,this.foeY(f)))this.restore(f,'staff');if(this.bossState&&Math.abs(p.hit.x-925)<155&&Math.abs(p.hit.y-510)<125)this.hitBoss();this.time.delayedCall(260,()=>playSfx(this,'staff_retract',0));});
@@ -459,20 +462,22 @@ export class Part2PilotScene extends Phaser.Scene{
   this.scene.launch('Dialogue',{lines,onDone:()=>{this.talking=false;this.player.frozen=this.complete||this.finishing;this.physics.world.resume();done();}});
  }
  private prismPulse(x:number,y:number,start=12,end=65,flat=false){
-  const colors=[0xf4a4bf,0xffd58b,0xa4eacb,0x9ed9f5,0xd4b8fa];
+  const settings=getSettings(),reduced=settings.reduceMotion||settings.reduceFlashes;
+  const colors=[0xf4a4bf,0xffd58b,0xa4eacb,0x9ed9f5,0xd4b8fa].slice(0,Math.max(1,effectBudget(settings.quality,reduced)));
   for(const [i,color] of colors.entries()){
    const ring=this.add.ellipse(x,y,start+i*3,flat?(start+i*3)*.36:start+i*3,color,0).setStrokeStyle(2,color,.72).setDepth(8);
-   this.tweens.add({targets:ring,scaleX:end/start,scaleY:end/start,alpha:0,duration:250+i*25,onComplete:()=>ring.destroy()});
+   this.tweens.add({targets:ring,scaleX:reduced?1:end/start,scaleY:reduced?1:end/start,alpha:0,duration:250+i*25,onComplete:()=>ring.destroy()});
   }
  }
  private staffSweep(x:number,y:number,dir:number){
   const g=this.add.graphics().setPosition(x,y).setDepth(9);
-  for(const [i,color] of [0xd4b8fa,0xa9eff1,0xffe4a8].entries()){
+  const settings=getSettings(),reduced=settings.reduceMotion||settings.reduceFlashes;
+  for(const [i,color] of [0xd4b8fa,0xa9eff1,0xffe4a8].slice(0,Math.max(1,effectBudget(settings.quality,reduced))).entries()){
    g.lineStyle(3,color,.8-i*.12);g.beginPath();
    const center=dir===1?0:Math.PI;
    g.arc(0,0,62+i*9,center-1.1,center+1.1,false);g.strokePath();
   }
-  this.tweens.add({targets:g,alpha:0,scaleX:1.2,scaleY:1.2,duration:190,onComplete:()=>g.destroy()});
+  this.tweens.add({targets:g,alpha:0,scaleX:reduced?1:1.2,scaleY:reduced?1:1.2,duration:190,onComplete:()=>g.destroy()});
  }
  private waterRipple(x:number,y:number){
   const ring=this.add.ellipse(x,y,22,12,0xbdf5f0,0).setStrokeStyle(2,0xc7fff4,.7).setDepth(9);
@@ -553,13 +558,22 @@ export class Part2PilotScene extends Phaser.Scene{
  }
  private drawBossDanger(strike:boolean){
   const g=this.crownFx;if(!g)return;g.clear();
+  const settings=getSettings(),still=settings.reduceMotion||settings.reduceFlashes;
   const color=[0xb8eaff,0xffbd72,0xd2b2fa,0x80efdf,0xd8d9ff,0xc7a0ed,0xe2b3ff][this.worldId-8];
   for(const z of [this.crownDanger,this.crownDanger2]){
-   if(!z?.visible)continue;const x=z.x,bottom=z.y+z.height/2,w=z.width,h=z.height;
-   g.lineStyle(3,color,strike?.65:.9).strokeEllipse(x,bottom-4,w,Math.min(26,h));
-   if(!strike){g.lineStyle(1,0xffffff,.65).strokeEllipse(x,bottom-4,w*.82,Math.min(18,h));continue;}
-   if(h<=100||w>h*2){const n=Math.ceil(w/48);for(let i=0;i<n;i++){const cx=x-w/2+(i+.5)*w/n;g.fillStyle(color,.50).fillTriangle(cx-20,bottom,cx+8,bottom-h*.85,cx+22,bottom);g.lineStyle(2,0xffffff,.62).strokeLineShape(new Phaser.Geom.Line(cx,bottom,cx+8,bottom-h*.85));}}
-   else {for(let i=0;i<5;i++){const cx=x+(i-2)*w/6,peak=bottom-h*(.55+.43*Math.sin((i+1)*Math.PI/6));g.fillStyle(color,.24).fillTriangle(cx-w*.16,bottom,cx,peak,cx+w*.16,bottom);g.lineStyle(2,0xffffff,.50).strokeLineShape(new Phaser.Geom.Line(cx,bottom,cx,peak));}}
+   if(!z?.visible)continue;
+   const x=z.x,y=z.y,w=z.width,h=z.height,bottom=y+h/2,top=y-h/2,left=x-w/2,right=x+w/2;
+   // Exact footprint, vertical extent and redundant boundary marks; never a filled opaque rectangle.
+   g.lineStyle(2,color,.9).strokeEllipse(x,bottom-3,w,Math.min(24,h));
+   g.lineStyle(2,0xffffff,.8);
+   for(const edge of [left,right]){g.beginPath();g.moveTo(edge,bottom);g.lineTo(edge,top);g.strokePath();}
+   g.lineStyle(2,color,.7);g.beginPath();g.moveTo(left,top);g.lineTo(right,top);g.strokePath();
+   if(!strike){g.lineStyle(1,0xffffff,.7).strokeEllipse(x,bottom-3,w*.8,Math.min(14,h));continue;}
+   if(still){g.lineStyle(4,color,.8);g.beginPath();g.moveTo(left,y);g.lineTo(right,y);g.strokePath();continue;}
+   for(const strand of dangerStrands({x,y,w,h},this.t,this.worldId,settings.quality,false)){
+    const draw=(width:number,c:number,alpha:number)=>{g.lineStyle(width,c,alpha);g.beginPath();g.moveTo(strand.points[0].x,strand.points[0].y);for(const point of strand.points.slice(1))g.lineTo(point.x,point.y);g.strokePath();};
+    draw(12,color,.15);draw(4,color,strand.alpha);draw(1,0xffffff,.7);
+   }
   }
  }
  private fitBossEffect(frame:string,w:number,h:number){const fx=this.crownEffect;if(!fx)return;fx.setFrame(frame);fx.setScale(Math.min(w/Math.max(1,fx.frame.realWidth),h/Math.max(1,fx.frame.realHeight)));}
@@ -629,7 +643,7 @@ export class Part2PilotScene extends Phaser.Scene{
   const old=this.bossState;if(!old||!this.crownView||!this.crownDanger)return;
   if(this.crown&&!relaysReady(this.relays.map(r=>r.spec),this.lit)){this.crownDanger.setVisible(false);this.crownDanger2?.setVisible(false);this.crownEffect?.setVisible(false);this.crownFx?.clear();this.coreMarker?.setVisible(false);this.presentBoss('bound',dt);this.crownTarget=this.player.hit.x;return;}
   if(this.finalBoss)this.finalBoss=advanceFinalBoss(this.finalBoss,dt);else if(this.sovereign)this.sovereign=advanceSovereign(this.sovereign,dt);else if(this.leviathan)this.leviathan=advanceLeviathan(this.leviathan,dt);else if(this.bloom)this.bloom=advanceBloom(this.bloom,dt);else if(this.furnace)this.furnace=advanceFurnace(this.furnace,dt);else if(this.crown)this.crown=advanceCrown(this.crown,dt);
-  const s=this.bossState!;this.coreMarker?.setVisible(exposedCore(s.phase)).setAlpha(.65+.25*Math.sin(this.t*9));const strike=s.phase==='strike'||s.phase==='venting'||s.phase==='pulse'||s.phase==='wave';
+  const s=this.bossState!;this.coreMarker?.setVisible(exposedCore(s.phase)) .setAlpha((getSettings().reduceFlashes||getSettings().reduceMotion)? .85 : .65+.25*Math.sin(this.t*9));const strike=s.phase==='strike'||s.phase==='venting'||s.phase==='pulse'||s.phase==='wave';
   if(s.phase==='warning'&&old.phase!=='warning'){this.crownTarget=this.player.hit.x;this.crownHit=false;}
   if(this.finalBoss){
    const active=s.phase==='warning'||s.phase==='strike',zones=finalDanger(this.finalBoss,this.crownTarget);
@@ -653,7 +667,7 @@ export class Part2PilotScene extends Phaser.Scene{
    const pattern=crownPattern(this.crown.cycle),active=this.crown.phase==='warning'||this.crown.phase==='strike',wave=pattern==='groundWave';
    const targets=crownTargets(this.crown.cycle,this.crownTarget);
    this.crownDanger.setPosition(targets[0],wave?605:480).setSize(wave?1280:146,wave?70:320).setVisible(active).setFillStyle(0xa7dfff,strike?.65:.16);
-   this.crownDanger2?.setPosition(targets[1]??0,480).setVisible(active&&targets.length===2).setFillStyle(0xa7dfff,strike?.65:.16);
+   this.crownDanger2?.setPosition(targets[1]??0,480).setSize(146,320).setVisible(active&&targets.length===2).setFillStyle(0xa7dfff,strike?.65:.16);
    if(strike&&!this.crownHit&&crownDangerAt(this.crown.cycle,this.crownTarget,this.player.hit.x,this.player.body.bottom,this.player.hit.y))this.crownHit=this.player.hurt(this.crownTarget);
    if(this.crownEffect){this.crownEffect.setVisible(active&&!wave).setPosition(targets[0],640);if(active&&!wave)this.fitBossEffect(strike?'1':'0',146,strike?320:36);}
   }else if(s.phase==='warning'||strike){
@@ -753,7 +767,13 @@ export class Part2PilotScene extends Phaser.Scene{
   }
   if(this.worldId===12){this.motionHistory.push({t:this.t,vx:p.body.velocity.x});while(this.motionHistory.length>1&&this.motionHistory[1].t<this.t-.65)this.motionHistory.shift();}
   this.trailClock-=dt;
-  if(p.gliding&&this.trailClock<=0){this.trailClock=.11;const mote=this.add.circle(p.hit.x-24*p.facing,p.hit.y-20,5,0xc6b6fa,.7).setDepth(8);this.tweens.add({targets:mote,alpha:0,scaleX:2,scaleY:2,duration:260,onComplete:()=>mote.destroy()});}
+  const fxSettings=getSettings();
+  if((p.gliding||Math.abs(p.body.velocity.x)>650)&&this.trailClock<=0&&!fxSettings.reduceMotion&&!fxSettings.reduceFlashes){
+   this.trailClock=fxSettings.quality==='low'?.16:.065;
+   const fast=Math.abs(p.body.velocity.x)>650;
+   const mote=this.add.ellipse(p.hit.x-24*p.facing,p.hit.y-20,fast?34:15,fast?6:9,0xc6b6fa,.55).setDepth(8);
+   this.tweens.add({targets:mote,alpha:0,x:mote.x-24*p.facing,scaleX:1.8,scaleY:.5,duration:220,onComplete:()=>mote.destroy()});
+  }
   if(this.fragment&&this.branch&&!this.fragmentFound&&!this.fragmentPreviouslyFound&&Math.hypot(p.hit.x-this.fragment.x,p.hit.y-this.fragment.y)<64){
    this.fragmentFound=true;this.fragment.setVisible(false);playSfx(this,'insignia_collect',0);
    const msg=this.add.text(p.hit.x,p.hit.y-65,'Fragmento de luz!',textStyle(18,'#e9d6ff')).setOrigin(.5).setDepth(12);

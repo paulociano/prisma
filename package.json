@@ -36,7 +36,8 @@
     "test:opal-play": "node scripts/play-opal.mjs",
     "test:part2-play": "node scripts/play-part2.mjs",
     "audit:part2": "esbuild src/levels/part2Audit.ts --bundle --platform=node --format=esm --outfile=.debug/part2Audit.mjs --log-level=error && node scripts/audit-part2.mjs",
-    "test:boss-motion": "esbuild src/world/BossMotion.ts --bundle --platform=node --format=esm --outfile=.debug/boss-motion.mjs --log-level=error && node --test tests/boss-motion.test.mjs"
+    "test:boss-motion": "esbuild src/world/BossMotion.ts --bundle --platform=node --format=esm --outfile=.debug/boss-motion.mjs --log-level=error && node --test tests/boss-motion.test.mjs",
+    "test:boss-effects": "esbuild src/world/BossEffects.ts --bundle --platform=node --format=esm --outfile=.debug/boss-effects.mjs --log-level=error && node --test tests/boss-effects.test.mjs"
   },
   "dependencies": {
     "phaser": "3.90.0"
