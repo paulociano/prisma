@@ -35,6 +35,7 @@ export function ensureWorld(scene: Phaser.Scene, world: number, done: () => void
   const manifest = scene.cache.json.get('manifest') as Manifest | undefined;
   if (!manifest) return done();
   let queued = 0;
+  let failed = false;
   for (const s of manifest.sprites) {
     if (worldOf(s.key) !== world || scene.textures.exists(s.key)) continue;
     if (s.type === 'atlas') scene.load.atlas(s.key, `assets/${s.file}`, `assets/${s.json}`);
@@ -65,11 +66,13 @@ export function ensureWorld(scene: Phaser.Scene, world: number, done: () => void
   scene.load.once('complete', () => {
     scene.load.off('progress', onProgress);
     createAnims(scene);
-    loaded.add(world);
+    if (!failed) loaded.add(world);
+    scene.load.off('loaderror', onError);
     cleanup();
     done();
   });
   // erro de rede: segue em frente; a arte tem plano B desenhado por código
-  scene.load.once('loaderror', () => undefined);
+  const onError=()=>{failed=true;};
+  scene.load.on('loaderror',onError);
   scene.load.start();
 }
