@@ -37,6 +37,7 @@ jobs:
           npm run assets
           node scripts/check-wardrobe-assets.mjs
           node scripts/check-cutscene-assets.mjs
+          node scripts/check-part2-assets.mjs
           node scripts/check-opal-alpha.mjs
       - name: Build game
         run: npm run build
