@@ -36,7 +36,7 @@ import {opalStage,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDesti
 
 import {bossFrame,bossPose,easeBossPose,neutralBossPose,bossOrbit,type BossPose} from '../world/BossMotion';
 
-import {dangerStrands,effectBudget} from '../world/BossEffects';
+import {dangerStrands,effectBudget,nexusRenderInterval} from '../world/BossEffects';
 
 import type {Nexus3D} from '../world/Nexus3D.js';
 
@@ -139,7 +139,9 @@ export class Part2PilotScene extends Phaser.Scene{
  private nexusTexture?:Phaser.Textures.CanvasTexture;
  private nexusImage?:Phaser.GameObjects.Image;
  private nexusSession?:object;
- private nexusRenderClock=0;
+ private nexusLastRender=-Infinity;
+ private nexusRenderCost=0;
+ private nexusRenderedPhase='';
  private bossVisualPhase='';
  private bossVisualAge=0;
  private bossVisualPose:BossPose=neutralBossPose();
@@ -176,7 +178,7 @@ export class Part2PilotScene extends Phaser.Scene{
   this.branch=explorationBranch(this.worldId,stage.id);
   this.coreMarker=undefined;this.trailClock=0;this.routeCamera=undefined;this.fragment=undefined;this.fragmentFound=false;this.fragmentPreviouslyFound=!!this.branch&&loadPart2().explorationFragments.includes(this.branch.id);
   this.stage=stage;
-  this.routeTime=0;this.holdTime=0;this.rescueMarkers=[];this.bossVisualPhase='';this.bossVisualAge=0;this.bossVisualPose=neutralBossPose();this.bossOrbitBack=undefined;this.bossOrbitFront=undefined;this.nexusSession=undefined;this.nexus3D=undefined;this.nexusTexture=undefined;this.nexusImage=undefined;this.nexusRenderClock=0;
+  this.routeTime=0;this.holdTime=0;this.rescueMarkers=[];this.bossVisualPhase='';this.bossVisualAge=0;this.bossVisualPose=neutralBossPose();this.bossOrbitBack=undefined;this.bossOrbitFront=undefined;this.nexusSession=undefined;this.nexus3D=undefined;this.nexusTexture=undefined;this.nexusImage=undefined;this.nexusLastRender=-Infinity;this.nexusRenderCost=0;this.nexusRenderedPhase='';
   ensureBlockTextures(this);
   this.respawnX=150;this.respawnY=594;this.journeyGates=[];this.restoredBridges=[];this.journeyBeacon=undefined;this.journeyReached.clear();this.galleryGates=[];this.galleryCheckpoints=[];this.galleryShortcuts=[];this.gallerySeen.clear();this.caveVisited.clear();this.caveCheckpoints.clear();this.caveReturns=[];this.caveHatches=[];this.checkpointArts=[];this.routePortals=[];this.exitPortal=undefined;this.iceHazards=[];this.portalCooldown=0;this.sectorsSeen.clear();
   applyColorblind(this);this.foes=[];this.shots=[];this.enemyShots=[];this.slabs=[];this.complete=false;this.checkpoint=false;this.saved=true;this.t=0;this.wasGliding=false;this.crown=undefined;this.crownView=undefined;this.crownDanger=undefined;this.crownDanger2=undefined;this.crownHit=false;this.crownRitualRound=0;this.mid=undefined;this.near=undefined;this.crownArt=undefined;this.crownEffect=undefined;this.crownFx=undefined;this.talking=false;this.finishing=false;this.earned=false;
@@ -583,11 +585,13 @@ export class Part2PilotScene extends Phaser.Scene{
  private renderNexus3D(phase:string,age:number,time:number,restoration=0){
   const model=this.nexus3D,texture=this.nexusTexture,view=this.nexusImage;
   if(!model||!texture||!view)return;
+  const now=performance.now();
   try{
    const settings=getSettings();
    if(settings.quality==='low'||!model.render(phase,age,time,settings.reduceMotion||settings.reduceFlashes,restoration)){this.disposeNexus3D();return;}
    const ctx=texture.getContext();ctx.clearRect(0,0,texture.width,texture.height);ctx.drawImage(model.canvas,0,0);texture.refresh();
    view.setVisible(true);this.crownArt?.setVisible(false);this.bossOrbitBack?.clear();this.bossOrbitFront?.clear();
+   const elapsed=performance.now()-now;this.nexusRenderCost=this.nexusRenderCost?this.nexusRenderCost*.8+elapsed*.2:elapsed;this.nexusLastRender=performance.now();this.nexusRenderedPhase=phase;
   }catch(error){console.warn('Nexus 3D render fallback',error);this.disposeNexus3D();}
  }
  private disposeNexus3D(){
@@ -634,7 +638,11 @@ export class Part2PilotScene extends Phaser.Scene{
   this.bossVisualPose=reduced?neutralBossPose():easeBossPose(this.bossVisualPose,target,dt);
   const pose=this.bossVisualPose,base=art.scaleX;
   art.setPosition(925+pose.x,(this.worldId===14?510:640)+pose.y).setScale(base*pose.scaleX,base*pose.scaleY).setAngle(pose.angle);
-  if(this.nexus3D){this.nexusRenderClock+=dt;if(this.nexusRenderClock>=1/30){this.nexusRenderClock=0;this.renderNexus3D(phase,this.bossVisualAge,this.t);}if(this.nexus3D)return;}
+  if(this.nexus3D){
+   const phaseChanged=this.nexusRenderedPhase!==phase;
+   if(phaseChanged||performance.now()-this.nexusLastRender>=nexusRenderInterval(settings.quality,this.nexusRenderCost))this.renderNexus3D(phase,this.bossVisualAge,this.t);
+   if(this.nexus3D)return;
+  }
   const back=this.bossOrbitBack,front=this.bossOrbitFront;
   if(back&&front){
    back.clear();front.clear();
@@ -738,7 +746,7 @@ export class Part2PilotScene extends Phaser.Scene{
   this.crownFx?.clear();this.bossOrbitBack?.clear();this.bossOrbitFront?.clear();this.crownEffect?.setVisible(false);this.crownDanger?.setVisible(false);this.crownDanger2?.setVisible(false);this.coreMarker?.setVisible(false);
   this.crownArt?.setPosition(925,this.worldId===14?510:640).setAngle(0);
   if(this.nexus3D){
-   const clock={v:0};this.tweens.add({targets:clock,v:1,duration:1100,onUpdate:()=>this.renderNexus3D('restored',clock.v,this.t+clock.v,clock.v)});
+   const clock={v:0};this.tweens.add({targets:clock,v:1,duration:1100,onUpdate:()=>{if(clock.v>=1||performance.now()-this.nexusLastRender>=nexusRenderInterval(getSettings().quality,this.nexusRenderCost))this.renderNexus3D('restored',clock.v,this.t+clock.v,clock.v);}});
    this.time.delayedCall(1250,()=>{this.disposeNexus3D();if(this.crownArt&&validFrames(this,this.tex('boss_end'),4))this.setBossFrame('boss_end',3);});
   }
   const after=()=>validFrames(this,this.tex('guardian'),8)?this.talk(this.worldId===14?NEXUS_AFTER:this.worldId===13?OBSIDIAN_AFTER:this.worldId===12?MERCURY_AFTER:this.worldId===11?JADE_AFTER:this.worldId===10?GROVE_AFTER:this.worldId===9?AMBER_AFTER:OPAL_AFTER,finish):finish();

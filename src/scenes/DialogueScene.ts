@@ -123,12 +123,13 @@ export class DialogueScene extends Phaser.Scene {
     this.lines = data.lines;
     this.onDone = data.onDone;
     this.index = 0;
+    this.autoT=0;
   }
 
   create() {
     applyColorblind(this);
     // caixa no topo: a cena (quem está falando) continua visível embaixo
-    const boxW = 1120, boxH = 190, x = GAME_W / 2, y = boxH / 2 + 24;
+    const boxW = 1120, boxH = getSettings().largeText?244:210, x = GAME_W / 2, y = boxH / 2 + 24;
     const g = this.add.graphics();
     g.fillStyle(0x24133a, 0.92).fillRoundedRect(x - boxW / 2, y - boxH / 2, boxW, boxH, 24);
     g.lineStyle(4, 0xffffff, 0.85).strokeRoundedRect(x - boxW / 2, y - boxH / 2, boxW, boxH, 24);
@@ -148,12 +149,14 @@ export class DialogueScene extends Phaser.Scene {
       lineSpacing: 6,
     });
     this.arrow = this.add.text(x + boxW / 2 - 40, y + boxH / 2 - 36, '▼', { fontFamily: FONT, fontSize: '24px', color: '#ffd93d' });
-    this.tweens.add({ targets: this.arrow, y: this.arrow.y + 6, duration: 400, yoyo: true, repeat: -1 });
+    if(!getSettings().reduceMotion)this.tweens.add({ targets: this.arrow, y: this.arrow.y + 6, duration: 400, yoyo: true, repeat: -1 });
 
     const kb = this.input.keyboard!;
     for (const k of ['SPACE', 'Z', 'X', 'J', 'K', 'C', 'ENTER', 'UP', 'W']) kb.on(`keydown-${k}`, () => this.advance());
     this.input.on('pointerdown', () => this.advance());
-    this.input.gamepad?.on('down', () => this.advance());
+    const pad=(_p:Phaser.Input.Gamepad.Gamepad,b:Phaser.Input.Gamepad.Button)=>{if(b.index===0&&this.sys.isActive())this.advance();};
+    this.input.gamepad?.on('down',pad);
+    this.events.once('shutdown',()=>this.input.gamepad?.off('down',pad));
 
     this.showLine();
   }
@@ -166,9 +169,10 @@ export class DialogueScene extends Phaser.Scene {
     if (has(this, tex)) {
       this.portrait.setTexture(tex, String(frame)).setScale(p.scale).setOrigin(0.5, p.originY ?? 0.5).setVisible(true);
     } else this.portrait.setVisible(false);
-    this.bodyText.setText('');
-    this.shown = 0;
-    this.arrow.setVisible(false);
+    this.autoT=0;
+    this.shown=getSettings().reduceMotion?line.text.length:0;
+    this.bodyText.setText(this.shown?line.text:'');
+    this.arrow.setVisible(this.shown>=line.text.length);
   }
 
   private autoT = 0;
@@ -194,7 +198,8 @@ export class DialogueScene extends Phaser.Scene {
     const line = this.lines[this.index];
     if (!line) return;
     if (this.shown < line.text.length) this.shown = Math.min(line.text.length, this.shown + (CPS * dtMs) / 1000);
-    this.bodyText.setText(line.text.slice(0, Math.floor(this.shown)));
+    const visible=line.text.slice(0,Math.floor(this.shown));
+    if(this.bodyText.text!==visible)this.bodyText.setText(visible);
     const done = this.shown >= line.text.length;
     this.arrow.setVisible(done);
     // "Diálogo automático": avança sozinho depois de um tempo de leitura

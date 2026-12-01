@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { playSfx } from '../systems/Audio';
 import { has } from './art';
+import { getSettings, textBoost } from '../systems/Settings';
 
 export const FONT = '"Trebuchet MS", "Segoe UI", sans-serif';
 
@@ -35,49 +36,61 @@ export function button(scene: Phaser.Scene, x: number, y: number, w: number, lab
   const h = 64;
   const art = has(scene, 'ui_panels');
   const bg = panel(scene, 0, 0, w, h, UI.button);
-  const text = scene.add.text(0, -2, label, textStyle(28)).setOrigin(0.5);
-  const root = scene.add.container(x, y, [bg, text]).setSize(w, h).setInteractive({ useHandCursor: true });
+  const size = Math.round(28 * textBoost());
+  const text = scene.add.text(0, -2, label, textStyle(size)).setOrigin(0.5);
+  if(text.width>w-36)text.setFontSize(Math.max(18,Math.floor(size*(w-36)/text.width)));
+  // Keep the text at child index 1 for existing dynamic labels.
+  const outline=scene.add.rectangle(0,0,w-5,h-5,0x000000,0).setStrokeStyle(3,0xffefac,1).setVisible(false);
+  const root = scene.add.container(x, y, [bg, text, outline]).setSize(w, h).setInteractive({ useHandCursor: true });
   const setFrame = (frame: number) => {
     if (art) (bg as Phaser.GameObjects.NineSlice).setFrame(String(frame));
   };
-  let pressing = false;
+  let pressing = false, focused=false, managed=false;
   const b: Button = {
     root,
     setFocus(on) {
-      setFrame(on ? UI.buttonHover : UI.button);
-      root.setScale(on ? 1.06 : 1);
+      focused=on;root.setData('menuFocused',on);
+      outline.setVisible(on);
+      if(!pressing)setFrame(on ? UI.buttonHover : UI.button);
+      // Focus is a persistent shape and contrast cue, not a size change.
     },
     press() {
       if (pressing || !root.active || !scene.sys.isActive()) return;
       pressing = true;
       playSfx(scene, 'menu_select', 0);
       setFrame(UI.buttonDown);
-      scene.tweens.add({ targets: root, scale: 0.94, duration: 60, yoyo: true, onComplete: () => { pressing = false; if (scene.sys.isActive() && root.active) onPress(); } });
+      const finish=()=>{pressing=false;if(!scene.sys.isActive()||!root.active)return;root.setScale(1);setFrame(focused?UI.buttonHover:UI.button);onPress();};
+      if(getSettings().reduceMotion)scene.time.delayedCall(120,finish);
+      else scene.tweens.add({ targets: root, scale: 0.97, duration: 60, yoyo: true, onComplete: finish });
     },
   };
-  root.on('pointerover', () => b.setFocus(true));
-  root.on('pointerout', () => b.setFocus(false));
+  root.on('menu-managed',()=>{managed=true;});
+  root.on('pointerover', () => {if(!managed)b.setFocus(true);});
+  root.on('pointerout', () => {if(!managed)b.setFocus(false);});
   root.on('pointerdown', () => b.press());
   return b;
 }
 
 /** Navegação por teclado/gamepad numa lista vertical de botões. */
 export function menuNav(scene: Phaser.Scene, buttons: Button[], start = 0) {
+  if(!buttons.length)return {focus:(_n:number)=>{}};
   let i = start;
   const focus = (n: number, quiet = false) => {
-    if (!quiet) playSfx(scene, 'menu_move');
+    if (!quiet&&n!==i) playSfx(scene, 'menu_move');
     i = (n + buttons.length) % buttons.length;
     buttons.forEach((b, k) => b.setFocus(k === i));
   };
+  buttons.forEach((b,k)=>{b.root.emit('menu-managed');b.root.on('pointerover',()=>focus(k,true));b.root.on('pointerdown',()=>focus(k,true));});
   focus(i, true);
   const kb = scene.input.keyboard!;
-  const navigate = (dir: number, event: KeyboardEvent) => { if (!event.repeat) focus(i + dir); };
+  const navigate = (dir: number, event: KeyboardEvent) => { if (!event.repeat&&scene.sys.isActive()) focus(i + dir); };
   kb.on('keydown-UP', (event: KeyboardEvent) => navigate(-1, event));
   kb.on('keydown-W', (event: KeyboardEvent) => navigate(-1, event));
   kb.on('keydown-DOWN', (event: KeyboardEvent) => navigate(1, event));
   kb.on('keydown-S', (event: KeyboardEvent) => navigate(1, event));
   for (const k of ['ENTER', 'SPACE', 'Z', 'X', 'J']) kb.on(`keydown-${k}`, (event: KeyboardEvent) => { if (!event.repeat) buttons[i].press(); });
   const pad=(_pad: Phaser.Input.Gamepad.Gamepad, btn: Phaser.Input.Gamepad.Button)=>{
+    if(!scene.sys.isActive())return;
     if (btn.index === 12) focus(i - 1);
     else if (btn.index === 13) focus(i + 1);
     else if (btn.index === 0) buttons[i].press();

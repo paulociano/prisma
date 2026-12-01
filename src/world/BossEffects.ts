@@ -20,3 +20,10 @@ export function dangerStrands(z:DangerBounds,time:number,world:number,quality:Fx
  }
  return out;
 }
+
+// Presentation-only CPU/upload budget. No effect on the Phaser simulation clock.
+export function nexusRenderInterval(quality:FxQuality,renderCostMs:number):number{
+ const base=quality==='high'?1000/30:1000/24;
+ const cost=Number.isFinite(renderCostMs)?Math.max(0,renderCostMs):0;
+ return Math.min(100,Math.max(base,cost*2.5));
+}

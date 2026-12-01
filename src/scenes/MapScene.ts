@@ -149,7 +149,7 @@ export class MapScene extends Phaser.Scene {
       targets: this.token,
       x: w.map.x,
       y: w.map.y - 30,
-      duration: instant ? 0 : 450,
+      duration: instant || getSettings().reduceMotion ? 0 : 450,
       ease: 'Sine.InOut',
       onComplete: () => {if(!getSettings().reduceMotion)this.tweens.add({ targets: this.token, y: '-=8', duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });},
     });
@@ -174,8 +174,8 @@ export class MapScene extends Phaser.Scene {
       // Reserva a largura interna do cartão para o título, sem invadir o vizinho.
       const textX = x - cw / 2 + 76;
       const maxTextWidth = cw - 86;
-      const name = this.add.text(textX, y - 30, `${l.id}\n${l.name}`, {
-        ...textStyle(18, color),
+      const name = this.add.text(textX, y - 35, `${l.id} · ${done?'Restaurada':open?'Aberta':'Bloqueada'}\n${l.name}`, {
+        ...textStyle(17, color),
         strokeThickness: selected ? 0 : 4,
         lineSpacing: 2,
         wordWrap: { width: maxTextWidth, useAdvancedWrap: true },

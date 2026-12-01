@@ -12,7 +12,7 @@ import { isTouchDevice } from '../systems/Touch';
 import {stageShardCount} from '../levels/part2Collectibles';
 import { ensureWorld } from '../systems/Loader';
 import { loadSave, type SaveData } from '../systems/Save';
-import { applyColorblind, getSettings } from '../systems/Settings';
+import { applyColorblind, getSettings, textBoost } from '../systems/Settings';
 import { Ambient } from '../systems/Ambient';
 import { mapFx } from '../systems/WorldFx';
 
@@ -190,9 +190,10 @@ export class WorldMapScene extends Phaser.Scene {
     this.markers.forEach((marker, index) => marker.setVisible(index !== i));
     this.markerLabels.forEach((label, index) => label.setVisible(index !== i));
     const l = this.levels[i];
-    this.info.setText(`${l.id} · ${l.name}`);
-    // Evita que nomes extensos ocupem a linha das instruções abaixo.
-    this.info.setFontSize(this.info.height > 56 ? 19 : 24);
+    const size=Math.round(24*textBoost());
+    this.info.setFontSize(size).setText(`${l.id} · ${l.name} · ${this.done(l)?'Restaurada':'Aberta'}`);
+    // Recalcular a partir do tamanho preferido a cada seleção, sem herdar o tamanho anterior.
+    if(this.info.height>56)this.info.setFontSize(Math.max(19,Math.floor(size*.82)));
     const p = this.pts[i];
     this.tweens.killTweensOf(this.token);
     this.tweens.add({ targets: this.token, x: p.x, y: p.y - 34, duration: instant || getSettings().reduceMotion ? 0 : 400, ease: 'Sine.InOut', onComplete: () => this.bob() });
