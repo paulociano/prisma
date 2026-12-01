@@ -36,6 +36,17 @@ try{
  await sceneReady(wait,'WorldMap');
  await page.screenshot({path:out+'/map.png'});mark('real title to chapter II to regional map',{points});
  await page.keyboard.press('Enter');await active(1);await ground();
+   // Real jump input, then a controlled checkpoint-position fixture. Inspect the
+   // immediate recovery contract before the next physics tick can mask stale state.
+   const recoveryStart=await page.evaluate(()=>{const p=window.game.scene.getScene('Part2Pilot').player;return {x:p.hit.x,y:p.hit.y,hp:p.hp,abilities:[p.canDoubleJump,p.canDash,p.canWallJump,p.canGlide,p.canShoot,p.canPound]};});
+   await page.keyboard.down('Space');
+   try{await wait(()=>{const p=window.game.scene.getScene('Part2Pilot').player;return p.jumping&&!p.onGround&&p.body.velocity.y<0;});
+    const reset=await page.evaluate(({x,y})=>{const p=window.game.scene.getScene('Part2Pilot').player;p.respawn(x,y);return {vx:p.body.velocity.x,vy:p.body.velocity.y,gravity:p.body.allowGravity,gdir:p.gdir,jumping:p.jumping,buffer:p.jumpBuffer,coyote:p.coyote,glide:p.gliding,pound:p.pounding,wall:p.wallSlide,dash:p.dashTime,hp:p.hp,abilities:[p.canDoubleJump,p.canDash,p.canWallJump,p.canGlide,p.canShoot,p.canPound]};},recoveryStart);
+    assert.deepEqual(reset,{vx:0,vy:0,gravity:true,gdir:1,jumping:false,buffer:0,coyote:0,glide:false,pound:false,wall:false,dash:0,hp:recoveryStart.hp,abilities:recoveryStart.abilities});
+    mark('jump checkpoint recovery',reset);
+   }finally{await page.keyboard.up('Space');}
+   await ground();
+
  const move=async(x,y)=>page.evaluate(({x,y})=>{const s=window.game.scene.getScene('Part2Pilot');s.player.respawn(x,y);s.player.invuln=120;},{x,y});
  const openings=[];
  for(const id of [1,2,3]){
