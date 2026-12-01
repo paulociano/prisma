@@ -17,6 +17,16 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - name: Dependency security report (diagnostic)
+        run: |
+          mkdir -p .debug
+          npm audit --json > .debug/npm-audit.json || true
+          node -e "const a=require('./.debug/npm-audit.json'); console.log(JSON.stringify({metadata:a.metadata,vulnerabilities:a.vulnerabilities,error:a.error},null,2))"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-security-audit
+          path: .debug/npm-audit.json
       - run: npm run test:prerender
       - run: npm run test:camera-director
       - run: npm run test:wardrobe

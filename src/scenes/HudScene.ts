@@ -40,6 +40,7 @@ export class HudScene extends Phaser.Scene {
   private routeText?:Phaser.GameObjects.Text;
   private lastBoss='';
   private resultShown=false;
+  private resultReady=false;
 
   /** Ícone do atlas "hud" (ou textura provisória). */
   private icon(x: number, y: number, frame: number, placeholder: string) {
@@ -65,7 +66,7 @@ export class HudScene extends Phaser.Scene {
     this.overlay = undefined;
     this.bossUi = undefined;
     this.art = has(this, 'hud');
-    this.part2=!!data.part2;this.lastBoss='';this.resultShown=false;this.routeText=undefined;
+    this.part2=!!data.part2;this.lastBoss='';this.resultShown=false;this.resultReady=false;this.routeText=undefined;
     if (this.art) this.add.image(48, 56, 'hud', String(F.hud.iris)).setScale(0.7);
     const hx = this.art ? 96 : 40;
     for (let i = 0; i < 3; i++) this.hearts.push(this.icon(hx + i * 46, 40, F.hud.heart, 'heart'));
@@ -188,14 +189,15 @@ export class HudScene extends Phaser.Scene {
       const lines=s.stage===4?[s.earned?'Memória conquistada: '+memory:s.finaleReady?'Consulte as Memórias do Espectro.':'Encerramento definitivo pendente.',s.saved?'Progresso salvo.':s.finaleReady?'Não foi possível salvar.':'Mundo não concluído: conteúdo incompleto.']:[...(s.coinTotal?[`Faíscas: ${s.coins} / ${s.coinTotal} · Cristais de luz: ${s.shards} / ${s.shardTotal}`]:[`Fragmentos: ${s.fragment??0} / 1`]),`Desbotados restaurados: ${s.restored} / ${s.total}`,s.saved?'Progresso salvo.':'Não foi possível salvar.'];
       const body=this.add.text(GAME_W/2,GAME_H/2+5,lines.join('\n'),{...this.style(24),align:'center',lineSpacing:8}).setOrigin(.5);
       const canContinue=s.stage<4&&s.saved;
-      const primary=this.add.text(GAME_W/2+(canContinue?-125:0),GAME_H/2+110,canContinue?'Próxima fase ▶':s.stage===4&&s.finaleReady?'Continuar história ▶':'Voltar ao mapa',this.style(22)).setOrigin(.5);
+      const primary=this.add.text(GAME_W/2+(canContinue?-125:0),GAME_H/2+110,canContinue?'Próxima fase ▶':s.stage===4&&s.saved&&s.finaleReady?'Continuar história ▶':'Voltar ao mapa',this.style(22)).setOrigin(.5);
       const secondary=canContinue?this.add.text(GAME_W/2+125,GAME_H/2+110,'Mapa regional',this.style(22)).setOrigin(.5):undefined;
       this.overlay=this.add.container(0,0,[bg,title,body,primary,...(secondary?[secondary]:[])]).setAlpha(0).setDepth(1000);
       this.tweens.add({targets:this.overlay,alpha:1,duration:500,delay:600});
       this.time.delayedCall(1100,()=>{
+        this.resultReady=true;
         let left=false;
-        const back=()=>{if(left)return;left=true;pilot.leave();};
-        const next=()=>{if(left)return;left=true;if(canContinue)pilot.nextStage();else pilot.leave();};
+        const back=()=>{if(left)return;left=true;this.resultReady=false;pilot.leave();};
+        const next=()=>{if(left)return;left=true;this.resultReady=false;if(canContinue)pilot.nextStage();else pilot.leave();};
         primary.setInteractive({useHandCursor:true}).once('pointerdown',next);
         secondary?.setInteractive({useHandCursor:true}).once('pointerdown',back);
         this.input.keyboard!.once('keydown-ENTER',next);

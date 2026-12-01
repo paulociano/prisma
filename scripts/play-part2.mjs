@@ -7,7 +7,7 @@ import {chromium} from 'playwright-core';
 const out='.debug/part2-play';fs.mkdirSync(out,{recursive:true});
 const report={scope:'28 stages, actual runtime progression with controlled positioning and boss-hit fixtures',steps:[],errors:[]};
 const save=()=>fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));
-const mark=(step,data={})=>{report.steps.push({step,...data});save();};
+const mark=(step,data={})=>{report.steps.push({step,...data});console.log('[part2-play]',step,JSON.stringify(data));save();};
 const server=await preview({preview:{port:5204,strictPort:true},logLevel:'error'});
 let browser,page;
 try{
@@ -17,7 +17,8 @@ try{
  await page.addInitScript(()=>{localStorage.setItem('prisma-save-v1',JSON.stringify({finished:true,level:27}));localStorage.removeItem('prisma-part2-v1');});
  const wait=(fn,arg)=>page.waitForFunction(fn,arg,{timeout:90000});
  const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('prisma-part2-v1')??'{}'));
- const live=(w,n)=>wait(([w,n])=>{const g=window.game,s=g.scene.getScene('Part2Pilot');return g.scene.isActive('Part2Pilot')&&g.scene.isActive('Hud')&&s.worldId===w&&s.stage?.id===n&&!!s.player?.body;},[w,n]);
+ const live=(w,n)=>{mark('enter '+w+'-'+n);return wait(([w,n])=>{const g=window.game,s=g.scene.getScene('Part2Pilot');return g.scene.isActive('Part2Pilot')&&g.scene.isActive('Hud')&&s.worldId===w&&s.stage?.id===n&&!!s.player?.body;},[w,n]);};
+ const continueResult=async()=>{await wait(()=>{const g=window.game,h=g.scene.getScene('Hud');return g.scene.isActive('Hud')&&h.resultReady===true;});await page.keyboard.press('Enter');};
  const move=async(x,y)=>page.evaluate(({x,y})=>{const s=window.game.scene.getScene('Part2Pilot');s.player.respawn(x,y);s.player.invuln=120;},{x,y});
  const dialogue=async()=>{for(let i=0;i<40&&await page.evaluate(()=>window.game.scene.isActive('Dialogue'));i++){await page.keyboard.press('Enter');await page.waitForTimeout(120);}await wait(()=>!window.game.scene.isActive('Dialogue'));};
  const clearedKeys=['opalPreviewCleared','amberPreviewCleared','grovePreviewCleared','jadePreviewCleared','mercuryPreviewCleared','obsidianCleared','nexusCleared'];
@@ -61,7 +62,7 @@ try{
    assert.ok((await read())[clearedKeys[w-8]].includes(n));
    mark('route '+w+'-'+n,{coins:route.coins,shards:route.shards});
    await page.screenshot({path:out+'/'+w+'-'+n+'.png'});
-   await page.waitForTimeout(1450);await page.keyboard.press('Enter');
+   await continueResult();
   }
   await live(w,4);await dialogue();
   await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');s.player.invuln=120;});
@@ -78,7 +79,7 @@ try{
   const p=await read();assert.ok(p.completedWorlds.includes(w));assert.ok(p[clearedKeys[w-8]].includes(4));
   mark('boss '+w+'-4',{memory:p.completedWorlds.length});
   await page.screenshot({path:out+'/'+w+'-4.png'});
-  await page.waitForTimeout(1450);await page.keyboard.press('Enter');
+  await continueResult();
   await wait(()=>window.game.scene.isActive('Cutscene'));
   const slides=await page.evaluate(()=>window.game.scene.getScene('Cutscene').slides.map(s=>s.tex));
   assert.deepEqual(slides,['cs_w'+w+'_outro','cs_w'+w+'_reward','cs_w'+w+'_transition']);
@@ -87,5 +88,5 @@ try{
  }
  const final=await read();assert.deepEqual(final.completedWorlds,[8,9,10,11,12,13,14]);assert.equal(final.opalShards.length,63);assert.deepEqual(report.errors,[]);
  report.passed=true;report.final=final;save();
-}catch(e){report.passed=false;report.failure=String(e);save();if(page)await page.screenshot({path:out+'/failure.png'}).catch(()=>{});throw e;}
+}catch(e){report.passed=false;report.failure=String(e);if(page){report.snapshot=await page.evaluate(()=>{const g=window.game;if(!g)return {game:false};const s=g.scene.getScene('Part2Pilot'),h=g.scene.getScene('Hud');return {active:g.scene.getScenes(true).map(x=>x.sys.settings.key),world:s.worldId,stage:s.stage?.id,complete:s.complete,saved:s.saved,talking:s.talking,finishing:s.finishing,lit:s.lit,boss:s.bossState,hudReady:h.resultReady,hudShown:h.resultShown,save:localStorage.getItem('prisma-part2-v1')};}).catch(e=>({error:String(e)}));console.error('[part2-play] failure',JSON.stringify(report.snapshot),report.errors);await page.screenshot({path:out+'/failure.png'}).catch(()=>{});}save();throw e;}
 finally{await browser?.close();await new Promise(resolve=>server.httpServer.close(resolve));}

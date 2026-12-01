@@ -414,7 +414,9 @@ export class Part2PilotScene extends Phaser.Scene{
    for(const s of this.slabs){if(!s.breakable||!s.body.active)continue;const b=s.body.getBounds();if(p.hit.x>=b.left-24&&p.hit.x<=b.right+24&&Math.abs(p.body.bottom-b.top)<22){s.body.destroy();s.top.destroy();playSfx(this,'break_block',0);}}
    if(this.bossState&&Math.abs(p.hit.x-925)<150&&Math.abs(p.hit.y-510)<165)this.hitBoss('pound');
   });
-  this.events.once('shutdown',()=>{this.stopLoops();this.scene.stop('Hud');if(this.talking)this.scene.stop('Dialogue');this.physics.world.resume();});
+  // Route transitions explicitly stop the HUD before restarting or leaving.
+  // Do not queue a second HUD stop during shutdown of a restarting scene.
+  this.events.once('shutdown',()=>{this.stopLoops();if(this.talking)this.scene.stop('Dialogue');this.physics.world.resume();});
   this.scene.launch('Hud',{part2:true});
   playMusic(this,stage.boss?'boss_w'+this.worldId:'w'+this.worldId);
   cam.fadeIn(400);
