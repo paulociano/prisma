@@ -57,7 +57,7 @@ export class PennantGalleryScene extends Phaser.Scene {
     this.add.rectangle(0,0,GAME_W,GAME_H,0x120d1a,.94).setOrigin(0);
     panel(this,GAME_W/2,GAME_H/2,1120,660);
     this.add.text(GAME_W/2,74,'Memórias do Espectro '+p.completedWorlds.length+'/7',textStyle(38,'#3b2252')).setOrigin(.5).setStroke('#ffffff',6);
-    this.add.text(GAME_W/2,122,'Fragmentos de luz: '+p.explorationFragments.length+'/12',textStyle(22,'#3b2252')).setOrigin(.5).setStroke('#ffffff',2);
+    this.add.text(GAME_W/2,122,'Cristais de luz: '+(p.opalShards??[]).length+'/63   ·   Fragmentos secretos: '+p.explorationFragments.length+'/12',textStyle(22,'#3b2252')).setOrigin(.5).setStroke('#ffffff',2);
     REGIONS.forEach((r,i)=>{
       const x=220+(i%4)*280-(i>=4?-140:0),y=240+Math.floor(i/4)*205,own=p.completedWorlds.includes(r.id),key='part2_insignia_'+r.id;
       this.add.rectangle(x,y,225,165,own?0xf3e4b8:0xc9bfd9).setStrokeStyle(3,own?0x8a6a3a:0x9a8fb3);
