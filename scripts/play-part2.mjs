@@ -36,7 +36,23 @@ try{
   await wait(w=>window.game.scene.isActive('WorldMap')&&window.game.scene.getScene('WorldMap').world===w,w);
   await sceneReady(wait,'WorldMap');
   mark('regional map '+w,await menuSnapshot(page));
-  await page.keyboard.press('Enter');
+  await page.screenshot({path:out+'/map-'+w+'.png'});
+  if(w===8){
+   const clickNode=async(index)=>{
+    const point=await page.evaluate(i=>{const s=window.game.scene.getScene('WorldMap'),p=s.pts[i];return {x:p.x,y:p.y,width:s.scale.gameSize.width,height:s.scale.gameSize.height};},index);
+    const box=await page.locator('#game canvas').boundingBox();assert.ok(box,'map canvas missing');
+    await page.mouse.click(box.x+point.x*box.width/point.width,box.y+point.y*box.height/point.height);
+   };
+   // Fresh Chapter II: locked node cannot change cursor or start a stage.
+   await page.keyboard.press('ArrowRight');await clickNode(1);await page.waitForTimeout(350);
+   assert.equal(await page.evaluate(()=>{const g=window.game,s=g.scene.getScene('WorldMap');return g.scene.isActive('WorldMap')&&s.cursor===0&&!s.leaving;}),true,'locked node must not navigate');
+   await page.keyboard.press('Escape');await sceneReady(wait,'Map');
+   assert.equal(await page.evaluate(()=>window.game.scene.getScene('Map').cursor),28,'back preserves stage focus');
+   await page.keyboard.press('Enter');await sceneReady(wait,'WorldMap');
+   // Selected marker is hidden behind the focus token; its stable target still works.
+   await clickNode(0);
+   mark('map interaction regression',{locked:true,backFocus:28,selectedPointer:true});
+  }else await page.keyboard.press('Enter');
   for(let n=1;n<=3;n++){
    await live(w,n);
    await wait(()=>window.game.scene.getScene('Part2Pilot').player.onGround);
