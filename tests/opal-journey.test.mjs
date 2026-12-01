@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OPAL_JOURNEY_STAGES,nextAct,activateJourney,journeyComplete,opalRestoredBridges,opalShardAnchors,restoredSector,opalRouteLook} from '../.debug/opalJourney.mjs';
+import {OPAL_JOURNEY_STAGES,nextAct,activateJourney,journeyComplete,opalRestoredBridges,opalShardAnchors,restoredSector,opalRouteLook,routePlan,routeReady} from '../.debug/opalJourney.mjs';
 import {OPAL_STAGES} from '../.debug/opal.mjs';
 test('active Opala routes have three sequential discoveries and no old gallery grind',()=>{
  assert.deepEqual(OPAL_STAGES.map(s=>s.id),[1,2,3,4]);
@@ -63,4 +63,19 @@ test('Opala openings and environmental compositions are distinct, with a descent
  assert.equal(trail.winds.length,0);assert.ok(bridge.winds.length>0);
  assert.equal(new Set([1,2,3].map(s=>JSON.stringify(opalRouteLook(s)))).size,3);
  assert.equal(opalRouteLook(4),undefined);
+});
+
+test('each world has three genuinely different completion modes; no universal three-crystal gate',()=>{
+ for(let w=8;w<=14;w++){
+  const plans=[1,2,3].map(n=>routePlan(w,n));
+  assert.equal(new Set(plans.map(p=>p.mode)).size,3);
+  assert.equal(routePlan(w,4),undefined);
+  for(const p of plans){
+   assert.equal(routeReady(p,0,3,0,0),p.mode==='free');
+   assert.equal(routeReady(p,3,3,0,0),p.mode==='free'||p.mode==='mechanism');
+   if(p.mode==='rescue')assert.ok(routeReady(p,0,3,3,0));
+   if(p.mode==='flight'||p.mode==='swim')assert.ok(routeReady(p,0,3,0,p.seconds));
+   if(p.mode==='mechanism')assert.equal(p.actions.length,3);
+  }
+ }
 });

@@ -181,7 +181,7 @@ export class HudScene extends Phaser.Scene {
     const bossName=s.world===14?'A Dissonância':s.world===13?'Devorador do Eclipse':s.world===8?'Coroa da Geada':s.world===9?'Coração da Fornalha':s.world===10?'Flor do Silêncio':s.world===11?'Leviatã das Correntes':'Soberano dos Reflexos';
     const key=s.crown?bossName+':'+s.crown.hp:'';
     if(key!==this.lastBoss){this.lastBoss=key;this.bossBar(s.crown?{name:bossName,hp:s.crown.hp,max:s.world===14?10:s.world===13||s.world===9||s.world===11||s.world===12?8:6}:null);}
-    this.routeText?.setText((s.relays?'Restauração '+s.lit+'/'+s.relays+' · ':'')+(s.requiredRestored?'Criaturas '+Math.min(s.restored,s.requiredRestored)+'/'+s.requiredRestored+' · ':'')+s.guidance+(s.heat===undefined?'':' · Calor '+Math.round(s.heat)+'%')).setVisible(!s.busy&&!s.complete);
+    this.routeText?.setText((s.relays&&(!s.routeMode||s.routeMode==='mechanism')?'Restauração '+s.lit+'/'+s.relays+' · ':'')+(s.requiredRestored?'Criaturas '+Math.min(s.restored,s.requiredRestored)+'/'+s.requiredRestored+' · ':'')+s.guidance+(s.heat===undefined?'':' · Calor '+Math.round(s.heat)+'%')).setVisible(!s.busy&&!s.complete);
     if(s.complete&&!this.resultShown){
       this.resultShown=true;this.touch?.setVisible(false);
       const bg=this.add.rectangle(GAME_W/2,GAME_H/2,600,300,0x2a1840,.85).setStrokeStyle(4,0xffffff,.8);

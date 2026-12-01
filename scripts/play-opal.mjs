@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {preview} from 'vite';
 import {chromium} from 'playwright-core';
+import {exerciseRouteObjective,activateRouteRelay} from './route-objective-fixtures.mjs';
 const out='.debug/opal-play';
 fs.mkdirSync(out,{recursive:true});
 const report={scenario:'Opala authored journey smoke, fresh Part II save, real map selection and proximity/exit fixtures',steps:[],errors:[]};
@@ -38,10 +39,11 @@ try{
  assert.deepEqual(points,[[215,521],[468,281],[723,461],[1063,236]]);
  await page.screenshot({path:out+'/map.png'});mark('real title to chapter II to regional map',{points});
  await page.keyboard.press('Enter');await active(1);await ground();
+ const move=async(x,y)=>page.evaluate(({x,y})=>{const s=window.game.scene.getScene('Part2Pilot');s.player.respawn(x,y);s.player.invuln=120;},{x,y});
  const openings=[];
  for(const id of [1,2,3]){
-  const initial=await state();assert.equal(initial.stage,id);assert.equal(initial.gates,2);mark('8-'+id+' initial',initial);
-  const route=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');return {acts:s.stage.journey,exit:s.stage.exit};});
+  const initial=await state();assert.equal(initial.stage,id);assert.equal(initial.gates,id===2?2:0);mark('8-'+id+' initial',initial);
+  const route=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');return {acts:s.stage.journey,exit:s.stage.exit,mode:s.routeRule.mode};});
   assert.equal(route.acts.length,3);
   const opening=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');return {slabs:s.stage.slabs.filter(q=>q.x<800),tint:s.bg.tintTopLeft};});openings.push(JSON.stringify(opening));
   if(id===1){
@@ -57,12 +59,13 @@ try{
   for(const [i,act] of route.acts.entries()){
    // Explicit position fixture at the authored crystal shelf: tests live activation,
    // progression and gate removal, not full manual traversal.
-   await page.evaluate(({x,y})=>{const s=window.game.scene.getScene('Part2Pilot');s.player.respawn(x,y+16);s.player.invuln=30;},act.relay);
-   await wait(n=>window.game.scene.getScene('Part2Pilot').lit.length===n,i+1);
-   if(i<2)await wait(i=>window.game.scene.getScene('Part2Pilot').journeyGates[i].open,i);
+   await activateRouteRelay(page,wait,move,act,i,route.mode,true);
+   if(i<2&&route.mode==='mechanism')await wait(i=>window.game.scene.getScene('Part2Pilot').journeyGates[i].open,i);
    mark('crystal and passage '+(i+1),{stage:id,...await state()});
    await page.screenshot({path:out+'/8-'+id+'-act-'+(i+1)+'.png'});
   }
+  await exerciseRouteObjective(page,wait,move,route.mode);
+  assert.ok(await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').routeFinished));
   await page.evaluate(x=>{const s=window.game.scene.getScene('Part2Pilot');s.player.respawn(x,594);s.player.invuln=30;},route.exit);
   await wait(()=>window.game.scene.getScene('Part2Pilot').complete);
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('prisma-part2-v1')));

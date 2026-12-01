@@ -74,3 +74,26 @@ export const OPAL_ROUTE_LOOK={
  3:{far:[221,231,255],mid:[210,231,255],near:0xcbdcf8,ground:0xe0e8ff,farRate:.24,midRate:.46,nearRate:.76,nearY:215,propOffset:6},
 } as const;
 export function opalRouteLook(stage:number){return stage===1||stage===2||stage===3?OPAL_ROUTE_LOOK[stage]:undefined;}
+
+/** Route completion is authored independently from the optional regional relays. */
+export type RelayAction='proximity'|'staff'|'shot'|'hold';
+export type RoutePlan={mode:'free'|'mechanism'|'rescue'|'flight'|'swim';actions?:readonly RelayAction[];seconds?:number;count?:number};
+const free:RoutePlan={mode:'free'};
+const rescue:RoutePlan={mode:'rescue',count:3};
+const flight:RoutePlan={mode:'flight',seconds:.8};
+const swim:RoutePlan={mode:'swim',seconds:1.2};
+const mechanisms=(...actions:RelayAction[]):RoutePlan=>({mode:'mechanism',actions});
+const ROUTE_PLANS:Record<number,readonly RoutePlan[]>={
+ 8:[free,mechanisms('shot','staff','hold'),flight],
+ 9:[mechanisms('hold','staff','hold'),free,rescue],
+ 10:[rescue,free,mechanisms('staff','shot','hold')],
+ 11:[free,swim,rescue],
+ 12:[free,mechanisms('shot','hold','staff'),rescue],
+ 13:[rescue,mechanisms('staff','shot','hold'),free],
+ 14:[mechanisms('hold','shot','staff'),rescue,flight],
+};
+export const routePlan=(world:number,stage:number):RoutePlan|undefined=>ROUTE_PLANS[world]?.[stage-1];
+export function routeReady(plan:RoutePlan,lit:number,total:number,rescued:number,time:number):boolean{
+ switch(plan.mode){case 'free':return true;case 'mechanism':return lit>=total;case 'rescue':return rescued>=(plan.count??3);case 'flight':case 'swim':return time>=(plan.seconds??1);}
+}
+export const relayActionLabel=(action:RelayAction)=>action==='shot'?'Dispare (C) no cristal':action==='staff'?'Golpeie (X) o cristal':action==='hold'?'Permaneça junto ao cristal':'Aproxime-se do cristal';

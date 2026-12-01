@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {preview} from 'vite';
 import {chromium} from 'playwright-core';
+import {exerciseRouteObjective,activateRouteRelay} from './route-objective-fixtures.mjs';
 const out='.debug/part2-play';fs.mkdirSync(out,{recursive:true});
 const report={scope:'28 stages, actual runtime progression with controlled positioning and boss-hit fixtures',steps:[],errors:[]};
 const save=()=>fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));
@@ -39,10 +40,10 @@ try{
   for(let n=1;n<=3;n++){
    await live(w,n);
    await wait(()=>window.game.scene.getScene('Part2Pilot').player.onGround);
-   const route=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');return {acts:s.stage.journey,exit:s.stage.exit,coins:s.status.coinTotal,shards:s.status.shardTotal,gates:s.journeyGates.length};});
-   assert.equal(route.acts.length,3);assert.equal(route.gates,2);assert.equal(route.shards,3);assert.ok(route.coins>0);
-   await move(route.exit,594);await page.waitForTimeout(180);
-   assert.equal(await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').complete),false,'premature exit');
+   const route=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');return {acts:s.stage.journey,exit:s.stage.exit,coins:s.status.coinTotal,shards:s.status.shardTotal,gates:s.journeyGates.length,mode:s.routeRule.mode};});
+   assert.equal(route.acts.length,3);assert.equal(route.gates,route.mode==='mechanism'?2:0);assert.equal(route.shards,3);assert.ok(route.coins>0);
+   if(route.mode!=='free'){await move(route.exit,594);await page.waitForTimeout(180);
+   assert.equal(await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').complete),false,'premature exit');}
    await move(route.acts[2].relay.x,route.acts[2].relay.y+16);await page.waitForTimeout(180);
    assert.equal(await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').lit.length),0,'future relay bypass');
    const pickups=await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').opalPickups.filter(p=>!p.collected).map(({x,y,id,kind})=>({x,y,id,kind})));
@@ -51,19 +52,20 @@ try{
    for(const [i,a] of route.acts.entries()){
     await move(a.checkpoint.x,a.checkpoint.y-46);
     await wait(()=>window.game.scene.getScene('Part2Pilot').player.onGround);
-    await move(a.relay.x,a.relay.y+16);
-    await wait(i=>window.game.scene.getScene('Part2Pilot').lit.length===i+1,i);
-    if(i<2)await wait(i=>window.game.scene.getScene('Part2Pilot').journeyGates[i].open,i);
+    await activateRouteRelay(page,wait,move,a,i,route.mode);
+    if(i<2&&route.mode==='mechanism')await wait(i=>window.game.scene.getScene('Part2Pilot').journeyGates[i].open,i);
    }
    for(const p of pickups.filter(p=>p.kind==='shard')){
     await move(p.x,p.y);
     await wait(id=>JSON.parse(localStorage.getItem('prisma-part2-v1')??'{}').opalShards?.includes(id),p.id);
    }
+   await exerciseRouteObjective(page,wait,move,route.mode);
+   assert.ok(await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').routeFinished),'route objective satisfied');
    await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').recoverCheckpoint());
    assert.equal(await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').lit.length),3,'checkpoint lost restored relays');
    await move(route.exit,594);await wait(()=>window.game.scene.getScene('Part2Pilot').complete);
    assert.ok((await read())[clearedKeys[w-8]].includes(n));
-   mark('route '+w+'-'+n,{coins:route.coins,shards:route.shards});
+   mark('route '+w+'-'+n,{coins:route.coins,shards:route.shards,mode:route.mode});
    await page.screenshot({path:out+'/'+w+'-'+n+'.png'});
    await continueResult();
   }
