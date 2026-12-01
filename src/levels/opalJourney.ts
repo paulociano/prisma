@@ -35,7 +35,7 @@ export const OPAL_JOURNEY_STAGES:OpalStage[]=[
   land(0,640,480),shelf(575,565,120,true),land(800,570,440,true),land(1390,460,410,true),land(1800,580,300),land(2100,640,220),shelf(890,410,170),shelf(1500,300,180,true),
   land(2320,640,410),land(2910,570,340,true),land(3460,470,410,true),land(3870,590,370),shelf(2440,480,150),shelf(3570,305,180,true),
   land(4240,590,400),land(4810,480,350,true),land(5360,570,380,true),land(5740,640,780),shelf(4940,315,170,true),shelf(5960,460,220)
- ],[foe(420,640),foe(1090,570),fly(1610,235),foe(1950,580),foe(2510,640),fly(3110,435),foe(3660,470),foe(4050,590),foe(4450,590),fly(5100,235),foe(5560,570),foe(6310,640)],[
+ ],[foe(380,640),foe(1090,570),fly(1610,235),foe(1950,580),foe(2510,640),fly(3110,435),foe(3660,470),foe(4050,590),foe(4450,590),fly(5100,235),foe(5560,570),foe(6310,640)],[
   {name:'Crista da aurora',hint:'Combine salto duplo e planar. A primeira luz está no alto da crista.',start:0,end:2320,floor:640,checkpoint:{x:150,y:640},crystal:{x:1590,y:238}},
   {name:'Travessia suspensa',hint:'Observe a direção do vento e use as plataformas móveis para atravessar.',start:2320,end:4240,floor:590,checkpoint:{x:2410,y:640},crystal:{x:3660,y:243}},
   {name:'Caminho do santuário',hint:'Atravesse a última corrente de vento, restaure a luz e alcance o santuário.',start:4240,end:6520,floor:640,checkpoint:{x:4350,y:590},crystal:{x:6070,y:398}}

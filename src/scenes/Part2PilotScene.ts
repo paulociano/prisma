@@ -175,7 +175,7 @@ export class Part2PilotScene extends Phaser.Scene{
   if(stage.boss&&bgKey===this.tex('boss_arena')){this.bg.setTileScale(GAME_W/this.bg.texture.getSourceImage().width,GAME_H/this.bg.texture.getSourceImage().height);}
   if(!stage.boss&&has(this,this.tex('bg_mid')))this.mid=this.add.tileSprite(GAME_W/2,GAME_H/2,GAME_W,GAME_H,this.tex('bg_mid')).setDepth(-4).setScrollFactor(0);
   if(!stage.boss&&has(this,this.tex('bg_near')))this.near=this.add.tileSprite(GAME_W/2,GAME_H/2+(look?.nearY??160),GAME_W,GAME_H,this.tex('bg_near')).setDepth(-3).setScrollFactor(0);
-  if(look){this.bg.setTint(Phaser.Display.Color.GetColor(...look.far));this.mid?.setTint(Phaser.Display.Color.GetColor(...look.mid));this.near?.setTint(look.near);}
+  if(look){this.bg.setTint(Phaser.Display.Color.GetColor(look.far[0],look.far[1],look.far[2]));this.mid?.setTint(Phaser.Display.Color.GetColor(look.mid[0],look.mid[1],look.mid[2]));this.near?.setTint(look.near);}
   for(const c of stage.caves??[]){
    this.add.rectangle((c.left+c.right)/2,1030,c.right-c.left,620,0x202743,.88).setDepth(-2);
    if(has(this,this.tex('bg_mid')))this.add.tileSprite((c.left+c.right)/2,1030,c.right-c.left,610,this.tex('bg_mid')).setTint(0x7686ba).setAlpha(.65).setDepth(-1);
@@ -729,7 +729,7 @@ export class Part2PilotScene extends Phaser.Scene{
    const msg=this.add.text(p.hit.x,p.hit.y-65,'Fragmento de luz!',textStyle(18,'#e9d6ff')).setOrigin(.5).setDepth(12);
    this.tweens.add({targets:msg,y:msg.y-35,alpha:0,duration:1200,onComplete:()=>msg.destroy()});
   }
-  if(this.bg&&!this.stage.boss)this.bg.tilePositionX=this.stage.boss?0:p.hit.x*(this.worldId===8?opalRouteLook(this.stage.id)?.farRate??.18:.18);
+  if(this.bg&&!this.stage.boss)this.bg.tilePositionX=p.hit.x*(this.worldId===8?opalRouteLook(this.stage.id)?.farRate??.18:.18);
   if(this.mid)this.mid.tilePositionX=p.hit.x*(this.worldId===8?opalRouteLook(this.stage.id)?.midRate??.36:.36);
   if(this.near)this.near.tilePositionX=p.hit.x*(this.worldId===8?opalRouteLook(this.stage.id)?.nearRate??.62:.62);
   if(this.stage.journey){const depth=Phaser.Math.Clamp((p.hit.y-520)/600,0,1);const look=this.worldId===8?opalRouteLook(this.stage.id):undefined,far=look?.far??[255,255,255],mid=look?.mid??[255,255,255];this.bg?.setTint(Phaser.Display.Color.GetColor(Math.round(far[0]-32*depth),Math.round(far[1]-20*depth),far[2]));this.mid?.setTint(Phaser.Display.Color.GetColor(Math.round(mid[0]-38*depth),Math.round(mid[1]-20*depth),mid[2]));if(this.mid)this.mid.tilePositionY=depth*72;if(this.near)this.near.tilePositionY=depth*105;}
