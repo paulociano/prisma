@@ -512,7 +512,7 @@ export class Part2PilotScene extends Phaser.Scene{
   if(this.worldId>=13?finalBossArtReady(this,this.worldId):this.worldId===12?mercuryBossArtReady(this):this.worldId===11?(validFrames(this,this.tex('boss_idle'),4)&&validFrames(this,this.tex('boss_attack'),6)):this.worldId===10?groveBossArtReady(this):this.worldId===9?amberBossArtReady(this):opalBossArtReady(this)){
    this.crownView.setVisible(false);
    this.crownArt=this.add.sprite(925,640,this.tex('boss_idle'),'0').setOrigin(.5,1).setDepth(5);
-   this.crownArt.setScale(260/this.crownArt.height);
+   this.crownArt.setScale((this.worldId===14?300:260)/this.crownArt.height);
   }
   if(validFrames(this,this.tex('boss_projectiles'),6))this.crownEffect=this.add.image(280,640,this.tex('boss_projectiles'),'0').setOrigin(.5,1).setDepth(4);
  }
@@ -583,8 +583,8 @@ export class Part2PilotScene extends Phaser.Scene{
   }else this.crownDanger.setVisible(false);
   if(this.crownArt){
    const idle=s.phase==='guard'||s.phase==='bound'||s.phase==='sealed'||s.phase==='charging'||(this.worldId===8&&s.phase==='warning');
-   const n=idle?Math.floor(this.t*4)%4:s.phase==='warning'?1:(strike||s.phase==='reflect')?2:s.phase==='recovery'?3:4+Math.floor(this.t*3)%2;
-   if(s.phase!=='restored'){this.crownArt.setTexture(idle?this.tex('boss_idle'):this.tex('boss_attack'),String(n)).setOrigin(.5,1);this.crownArt.setScale(260/this.crownArt.frame.realHeight);}
+   const n=idle?Math.floor(this.t*4)%4:s.phase==='warning'?1:(strike||s.phase==='reflect')?(this.finalBoss?3:2):s.phase==='recovery'?3:4+Math.floor(this.t*3)%2;
+   if(s.phase!=='restored'){this.crownArt.setTexture(idle?this.tex('boss_idle'):this.tex('boss_attack'),String(n)).setOrigin(.5,1);this.crownArt.setScale((this.worldId===14?300:260)/this.crownArt.frame.realHeight);}
   }
   if(this.crownEffect&&!this.leviathan&&!this.sovereign&&!this.crown&&!this.finalBoss){this.crownEffect.setVisible(s.phase==='warning'||strike).setPosition(this.crownTarget,640);if(s.phase==='warning'||strike)this.crownEffect.setFrame(s.phase==='warning'?'0':'1').setDisplaySize(146,s.phase==='warning'?36:320);}
   const core=this.crownView.list[1] as Phaser.GameObjects.Arc;
@@ -881,5 +881,5 @@ export class Part2PilotScene extends Phaser.Scene{
   if(!this.complete||!this.saved||this.stage.id>=4)return;
   this.scene.stop('Hud');this.scene.restart({stage:this.stage.id+1,world:this.worldId});
  }
- leave(){if(this.talking||this.finishing)return;this.scene.stop('Hud');const focus=(this.worldId-1)*4+Math.min(3,this.stage.id-1+(this.complete&&this.saved?1:0));const data={chapter:2,world:this.worldId,focus};if(this.complete&&this.stage.boss&&this.saved&&this.finaleReady)this.scene.start('Cutscene',{slides:this.worldId===14?NEXUS_FINALE:this.worldId===13?OBSIDIAN_FINALE:this.worldId===12?MERCURY_FINALE:this.worldId===11?JADE_FINALE:this.worldId===10?GROVE_FINALE:this.worldId===9?AMBER_FINALE:OPAL_FINALE,next:'Map',nextData:{chapter:2,focus:this.worldId===14?55:(this.worldId-1)*4+4},music:'map_part2'});else this.scene.start('WorldMap',data);}
+ leave(){if(this.talking||this.finishing)return;this.scene.stop('Hud');const focus=(this.worldId-1)*4+Math.min(3,this.stage.id-1+(this.complete&&this.saved?1:0));const data={chapter:2,world:this.worldId,focus};if(this.complete&&this.stage.boss&&this.saved&&this.finaleReady)this.scene.start('Cutscene',{slides:this.worldId===14?NEXUS_FINALE:this.worldId===13?OBSIDIAN_FINALE:this.worldId===12?MERCURY_FINALE:this.worldId===11?JADE_FINALE:this.worldId===10?GROVE_FINALE:this.worldId===9?AMBER_FINALE:OPAL_FINALE,next:'Map',nextData:{chapter:2,focus:this.worldId===14?55:(this.worldId-1)*4+4},music:this.worldId===14?'ending_part2':'map_part2'});else this.scene.start('WorldMap',data);}
 }
