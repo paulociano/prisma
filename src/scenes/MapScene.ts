@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { applyColorblind, getSettings } from '../systems/Settings';
 import { GAME_H, GAME_W } from '../config';
 import { has } from '../gfx/art';
-import { panel, textStyle } from '../gfx/ui';
+import { panel, textStyle, bindMapKeys } from '../gfx/ui';
 import { LEVEL_META, isUnlocked } from '../levels';
 import { WORLDS } from '../levels/worlds';
 import { playMusic, playSfx } from '../systems/Audio';
@@ -88,32 +88,31 @@ export class MapScene extends Phaser.Scene {
     // galeria das bandeirolas (tecla B ou botão)
     const gal = this.add.text(16, 16, this.chapter===2?`Memórias ${this.progress.completedWorlds.length}/7`:`🏳️‍🌈 Bandeirolas ${PENNANTS.filter((p) => this.save.learned[`p:${p.id}`]).length}/${PENNANTS.length}`, textStyle(24)).setOrigin(0, 0).setInteractive({ useHandCursor: true });
     const openGallery = () => {
+      if(this.leaving||!this.sys.isActive())return;
       playSfx(this, 'menu_select', 0);
       this.scene.sleep();
       this.scene.launch('PennantGallery',{chapter:this.chapter});
     };
     gal.on('pointerdown', openGallery);
-    this.input.keyboard!.on('keydown-B', openGallery);
 
-    this.add.text(GAME_W/2,26,this.chapter===2?'PRISMA II · Além do Espectro':'PRISMA I',textStyle(24)).setOrigin(.5).setInteractive({useHandCursor:true}).on('pointerdown',()=>this.scene.start('Title',{chapters:true}));
-    const kb = this.input.keyboard!;
+
+    const backToTitle=()=>{if(this.leaving||!this.sys.isActive())return;this.leaving=true;this.scene.start('Title',{chapters:true});};
+    this.add.text(GAME_W/2,26,this.chapter===2?'PRISMA II · Além do Espectro':'PRISMA I',textStyle(24)).setOrigin(.5).setInteractive({useHandCursor:true}).on('pointerdown',backToTitle);
     const step = (d: number) => {
+      if(this.leaving||!this.sys.isActive())return;
       // pula de mundo em mundo (só os liberados)
       const w = this.meta(this.cursor).world + d;
       const first = this.levels.find((l) => l.world === w);
       if (first && this.open(first)) this.select(this.firstOpenOf(w));
     };
-    kb.on('keydown-LEFT', () => step(-1));
-    kb.on('keydown-A', () => step(-1));
-    kb.on('keydown-RIGHT', () => step(1));
-    kb.on('keydown-D', () => step(1));
-    for (const k of ['ENTER', 'SPACE', 'Z', 'X', 'J']) kb.on(`keydown-${k}`, () => this.play());
-    kb.on('keydown-ESC', () => {if(!this.leaving)this.scene.start('Title',{chapters:true});});
+    const confirm=()=>this.play();
+    bindMapKeys(this,{LEFT:()=>step(-1),A:()=>step(-1),RIGHT:()=>step(1),D:()=>step(1),ENTER:confirm,SPACE:confirm,Z:confirm,X:confirm,J:confirm,ESC:backToTitle,B:openGallery});
     const pad=(_p: Phaser.Input.Gamepad.Gamepad,b:Phaser.Input.Gamepad.Button)=>{
+      if(this.leaving||!this.sys.isActive())return;
       if (b.index === 14) step(-1);
       else if (b.index === 15) step(1);
       else if (b.index === 0) this.play();
-      else if(b.index===1&&!this.leaving)this.scene.start('Title',{chapters:true});
+      else if(b.index===1)backToTitle();
     };
     this.input.gamepad?.on('down',pad);
     this.events.once('shutdown',()=>this.input.gamepad?.off('down',pad));
@@ -201,9 +200,8 @@ export class MapScene extends Phaser.Scene {
   }
 
   private enterWorld(focus: number) {
-    if(this.leaving||!this.open(this.meta(focus)))return;
+    if(this.leaving||!this.sys.isActive()||!this.open(this.meta(focus)))return;
     this.leaving=true;
-    this.input.keyboard!.removeAllListeners();
     playSfx(this, 'menu_select', 0);
     this.cameras.main.fadeOut(300);
     this.time.delayedCall(320, () => ensureWorld(this,this.meta(focus).world,()=>{if(this.chapter===2&&!pilotArtReady(this,this.meta(focus).world)){this.leaving=false;this.scene.restart({chapter:2,focus});return;}this.scene.start('WorldMap',{world:this.meta(focus).world,focus,chapter:this.chapter});}));

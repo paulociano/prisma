@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_H, GAME_W } from '../config';
 import { has } from '../gfx/art';
-import { panel, textStyle } from '../gfx/ui';
+import { panel, textStyle, bindMapKeys } from '../gfx/ui';
 import { LEVEL_META, isUnlocked } from '../levels';
 import { worldInfo } from '../levels/worlds';
 import { PART2_WORLDS,PART2_LEVELS,part2StageOpen,part2StageDone,type ChapterStage,type Chapter } from '../levels/chapterNavigation';
@@ -67,6 +67,7 @@ export class WorldMapScene extends Phaser.Scene {
   private info!: Phaser.GameObjects.Text;
   private markers: (Phaser.GameObjects.Image | Phaser.GameObjects.Arc)[] = [];
   private markerLabels: Phaser.GameObjects.Text[] = [];
+  private focusRing!: Phaser.GameObjects.Arc;
   private leaving = false;
   private fx?: Ambient;
   private fxColor = 1;
@@ -130,7 +131,8 @@ export class WorldMapScene extends Phaser.Scene {
         : this.add.circle(p.x, p.y, 26, open ? 0xffe9a8 : 0x777777);
       this.markers.push(node);
       if (open && !done && !getSettings().reduceMotion) this.tweens.add({ targets: node, scale: node.scale * 1.08, duration: 700, yoyo: true, repeat: -1 });
-      if (open) node.setInteractive({ useHandCursor: true }).on('pointerdown', () => (i === this.cursor ? this.play() : this.select(i)));
+      // Stable hit area independent of the icon's visibility and pulsing scale.
+      if (open) this.add.zone(p.x,p.y,76,76).setInteractive({useHandCursor:true}).on('pointerdown',()=>{if(!this.leaving&&this.sys.isActive())i===this.cursor?this.play():this.select(i);});
 
       const got=this.chapter===2?stageShardCount(this.progress.opalShards,l.world,l.stage):(this.save.shards[l.id]??[]).filter(Boolean).length;
       const label = l.boss ? `${l.id}  ♛` : `${l.id}  ◆ ${got}/3${this.chapter===1&&this.save.secrets[l.id] ? ' ✦' : ''}`;
@@ -138,27 +140,28 @@ export class WorldMapScene extends Phaser.Scene {
     });
 
     const p0 = pts[this.cursor];
-    this.token = this.chapter===2&&has(this,'part2_iris_idle')?this.add.image(p0.x,p0.y-34,'part2_iris_idle','0').setOrigin(.5,1).setDisplaySize(65*this.textures.getFrame('part2_iris_idle','0').width/this.textures.getFrame('part2_iris_idle','0').height,65).setInteractive({useHandCursor:true}).on('pointerdown',()=>this.play()):has(this, 'map_icons')
+    this.focusRing=this.add.circle(p0.x,p0.y,30,0x000000,0).setStrokeStyle(3,0xffefac,1);
+    this.token = this.chapter===2&&has(this,'part2_iris_idle')?this.add.image(p0.x,p0.y-34,'part2_iris_idle','0').setOrigin(.5,1).setDisplaySize(65*this.textures.getFrame('part2_iris_idle','0').width/this.textures.getFrame('part2_iris_idle','0').height,65):has(this, 'map_icons')
       ? this.add.image(p0.x, p0.y - 34, 'map_icons', String(ICON.iris)).setOrigin(0.5, 1).setScale(0.6)
       : this.add.circle(p0.x, p0.y - 34, 16, 0xb06cf0);
+    this.token.setInteractive({useHandCursor:true}).on('pointerdown',()=>this.play());
     this.bob();
 
     // Painel e instruções ficam dentro da área segura do mapa, sem escapar da ilustração.
     const panelY = GAME_H - 77;
     panel(this, GAME_W / 2, panelY, 900, 118);
     this.info = this.add.text(GAME_W / 2, panelY + 5, '', { ...textStyle(24, '#3b2252'), align: 'center', wordWrap: { width: 810, useAdvancedWrap: true } }).setOrigin(0.5).setStroke('#ffffff', 4);
-    this.add.text(GAME_W / 2, panelY + 39, isTouchDevice() ? 'toque numa fase para jogar' : '← → fase  ·  ENTER jogar  ·  ESC voltar', textStyle(22, '#3b2252')).setOrigin(0.5).setStroke('#ffffff', 2);
+    this.add.text(GAME_W / 2, panelY + 39, isTouchDevice() ? 'toque para selecionar · toque novamente para jogar' : '← → fase  ·  ENTER jogar  ·  ESC voltar', textStyle(22, '#3b2252')).setOrigin(0.5).setStroke('#ffffff', 2);
 
-    const kb = this.input.keyboard!;
     const step = (d: number) => {
+      if(this.leaving||!this.sys.isActive())return;
       const n = this.cursor + d;
       if (n >= 0 && n < this.levels.length && this.open(this.levels[n])) this.select(n);
     };
-    for (const k of ['LEFT', 'A', 'UP', 'W']) kb.on(`keydown-${k}`, () => step(-1));
-    for (const k of ['RIGHT', 'D', 'DOWN', 'S']) kb.on(`keydown-${k}`, () => step(1));
-    for (const k of ['ENTER', 'SPACE', 'Z', 'X', 'J']) kb.on(`keydown-${k}`, () => this.play());
-    kb.on('keydown-ESC', () => this.back());
+    const prev=()=>step(-1),next=()=>step(1),confirm=()=>this.play();
+    bindMapKeys(this,{LEFT:prev,A:prev,UP:prev,W:prev,RIGHT:next,D:next,DOWN:next,S:next,ENTER:confirm,SPACE:confirm,Z:confirm,X:confirm,J:confirm,ESC:()=>this.back()});
     const pad=(_p: Phaser.Input.Gamepad.Gamepad,b:Phaser.Input.Gamepad.Button)=>{
+      if(this.leaving||!this.sys.isActive())return;
       if (b.index === 14) step(-1);
       else if (b.index === 15) step(1);
       else if (b.index === 0) this.play();
@@ -195,13 +198,14 @@ export class WorldMapScene extends Phaser.Scene {
     // Recalcular a partir do tamanho preferido a cada seleção, sem herdar o tamanho anterior.
     if(this.info.height>56)this.info.setFontSize(Math.max(19,Math.floor(size*.82)));
     const p = this.pts[i];
+    this.focusRing.setPosition(p.x,p.y);
     this.tweens.killTweensOf(this.token);
     this.tweens.add({ targets: this.token, x: p.x, y: p.y - 34, duration: instant || getSettings().reduceMotion ? 0 : 400, ease: 'Sine.InOut', onComplete: () => this.bob() });
   }
 
   private play() {
     const l = this.levels[this.cursor];
-    if (this.leaving || !this.open(l)) return;
+    if (this.leaving || !this.sys.isActive() || !l || !this.open(l)) return;
     this.leaving = true;
     playSfx(this, 'menu_select', 0);
     this.cameras.main.fadeOut(300);
@@ -209,7 +213,7 @@ export class WorldMapScene extends Phaser.Scene {
   }
 
   private back() {
-    if (this.leaving) return;
+    if (this.leaving||!this.sys.isActive()) return;
     this.leaving = true;
     this.cameras.main.fadeOut(250);
     this.time.delayedCall(270, () => this.scene.start('Map', { focus: this.levels[this.cursor].index,chapter:this.chapter }));
