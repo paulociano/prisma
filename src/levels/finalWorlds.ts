@@ -16,16 +16,32 @@ const nexus:Seed[]=[
 ];
 const floor=(x:number,y:number,w:number):Slab=>({x,y,w,h:128});
 const ledge=(x:number,y:number,w:number):Slab=>({x,y,w,h:24});
+
+// The routes share only safe arrival/exit and collectible/relay contracts.
+// Each authored traversal profile defines a different spatial topology.
+type TraversalProfile='dunes'|'canyon'|'bridges'|'pylons'|'gardens'|'sky';
+const PROFILE:Record<FinalWorld,readonly TraversalProfile[]>={13:['dunes','canyon','bridges'],14:['pylons','gardens','sky']};
+export const finalRouteProfile=(world:FinalWorld,id:number)=>PROFILE[world][id-1];
+function traversal(profile:TraversalProfile,x:number,span:number,middle:number,high:number):Slab[]{
+ const f=(dx:number,y:number,w:number)=>floor(x+dx,y,w),l=(dx:number,y:number,w:number)=>ledge(x+dx,y,w);
+ const approach=Math.min(600,middle-100),upper=Math.min(610,high+125),exit=Math.min(520,high+130);
+ switch(profile){
+  case 'dunes':return [f(600,middle,span-1120),l(480,approach,175),l(span-800,upper,195),l(span-240,exit,180),...(middle>=790?[l(span-660,Math.min(755,middle-115),160)]:[])];
+  case 'canyon':return [f(600,middle,240),f(span-760,middle,240),l(480,approach,145),l(845,middle+155,Math.max(95,span-1620)),l(span-800,upper,170),l(span-240,exit,180)];
+  case 'bridges':return [f(600,middle,245),f(span-760,middle,240),l(475,Math.min(605,middle-75),140),l(860,Math.min(620,middle+55),120),l(span-800,upper,160),l(span-260,exit,200)];
+  case 'pylons':return [f(600,middle,span-1120),l(480,approach,175),l(span-800,upper,195),l(span-240,exit,180),l(50,355,125)];
+  case 'gardens':return [f(600,middle,245),f(span-760,middle,240),l(475,approach,150),l(860,middle+145,140),l(span-800,upper,175),l(span-250,exit,190),l(50,355,125)];
+  case 'sky':return [f(600,middle,240),f(span-760,middle,240),l(475,approach,150),l(875,Math.min(600,middle+90),130),l(span-820,upper,150),l(span-260,exit,170),l(50,355,125),l(440,255,135)];
+ }
+}
+
 function makeRoute(world:FinalWorld,id:1|2|3,seed:Seed):OpalStage{
  const depth=1560,span=seed.width/3,slabs:Slab[]=[],foes:OpalFoe[]=[],journey:OpalAct[]=[],winds:Wind[]=[],hazards:OpalHazard[]=[];
  for(const [i,[name,hint,middle,high]] of seed.sectors.entries()){
   const x=i*span,end=x+span,relayX=x+span-440;
-  // Permanent terraces with generous landing zones; no mandatory breakable footing.
-  slabs.push(floor(x,640,460),floor(x+600,middle,span-1120),floor(end-380,640,380),
-    ledge(x+260,475,190),ledge(x+480,Math.min(600,middle-100),175),
-    ledge(x+span-800,Math.min(610,high+125),195),ledge(relayX-105,high,210),
-    ledge(end-240,Math.min(520,high+130),180));
-  if(middle>=790)slabs.push(ledge(x+span-660,Math.min(755,middle-115),160));
+  // Stable entry, exit, crystal shelf and relay shelf preserve saved IDs and fixture anchors.
+  slabs.push(floor(x,640,460),floor(end-380,640,380),ledge(x+260,475,190),ledge(relayX-105,high,210),
+    ...traversal(finalRouteProfile(world,id),x,span,middle,high));
   foes.push({x:x+170,y:640,air:false,range:38},{x:x+720,y:middle,air:false,range:45},{x:relayX+155,y:high-85,air:true,range:28});
   const relay={id:'w'+world+'-'+id+'-act-'+i,x:relayX,y:high-62,requires:i?'w'+world+'-'+id+'-act-'+(i-1):undefined};
   journey.push({name,hint,start:x,end,floor:640,checkpoint:{x:x+110,y:640},relay,gate:i<2?{x:end-22,y:0,w:44,h:depth}:undefined});

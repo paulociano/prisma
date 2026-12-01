@@ -8,6 +8,7 @@ import {textStyle} from '../gfx/ui';
 import {playMusic,playSfx,isMuted,toggleMute} from '../systems/Audio';
 import {applyColorblind,getSettings} from '../systems/Settings';
 import {closeCameraZoom} from '../world/CloseCamera';
+import {CameraDirector} from '../world/CameraDirector';
 import {loadSave} from '../systems/Save';
 import {loadPart2,writePart2,completePart2Stage,part2CompletionRecorded,grovePreviewUnlocked,jadePreviewUnlocked,mercuryPreviewUnlocked,recordExplorationFragment,recordOpalShard,obsidianUnlocked,nexusUnlocked,hasInsignia,opalPreviewUnlocked,amberPreviewUnlocked,part2Unlocked} from '../world/Part2';
 import {OPAL_BEFORE,OPAL_AFTER,OPAL_FINALE} from '../story/opalStory';
@@ -103,6 +104,7 @@ export class Part2PilotScene extends Phaser.Scene{
  private fragmentPreviouslyFound=false;
  private coreMarker?:Phaser.GameObjects.Arc;
  private trailClock=0;
+ private routeCamera?:CameraDirector;
  private worldId:8|9|10|11|12|13|14=8;
  private finalBoss?:FinalBoss;
  private sovereign?:SovereignState;
@@ -172,7 +174,7 @@ export class Part2PilotScene extends Phaser.Scene{
   if(!part2Unlocked(loadSave())||!pilotArtReady(this,this.worldId)||!rawStage||!unlocked(loadPart2(),rawStage.id)){this.scene.start('Map',{chapter:2});return;}
   const stage=this.worldId>=9&&this.worldId<=12?withMiddleJourney(this.worldId,rawStage):rawStage;
   this.branch=explorationBranch(this.worldId,stage.id);
-  this.coreMarker=undefined;this.trailClock=0;this.fragment=undefined;this.fragmentFound=false;this.fragmentPreviouslyFound=!!this.branch&&loadPart2().explorationFragments.includes(this.branch.id);
+  this.coreMarker=undefined;this.trailClock=0;this.routeCamera=undefined;this.fragment=undefined;this.fragmentFound=false;this.fragmentPreviouslyFound=!!this.branch&&loadPart2().explorationFragments.includes(this.branch.id);
   this.stage=stage;
   this.routeTime=0;this.holdTime=0;this.rescueMarkers=[];this.bossVisualPhase='';this.bossVisualAge=0;this.bossVisualPose=neutralBossPose();this.bossOrbitBack=undefined;this.bossOrbitFront=undefined;this.nexusSession=undefined;this.nexus3D=undefined;this.nexusTexture=undefined;this.nexusImage=undefined;this.nexusRenderClock=0;
   ensureBlockTextures(this);
@@ -421,7 +423,7 @@ export class Part2PilotScene extends Phaser.Scene{
    const body=q.body;if(!body)return false;
    return oneWayLanding(p.body.prev.y+p.body.height,body.y,p.body.velocity.y,p.dropTime);
   });
-  if(!stage.boss)cam.startFollow(p.hit,true,.10,.10,0,35);
+  if(!stage.boss){this.routeCamera=new CameraDirector([],zoom);const pose=this.routeCamera.reset(p.hit.x,getSettings().reduceMotion);cam.startFollow(p.hit,true,.10,.10,pose.x,pose.y);}
   else cam.centerOn(GAME_W/2,GAME_H/2);
   this.controls=new Controls(this);
   const spawn=(x:number,y:number,air:boolean,range:number)=>{
@@ -798,6 +800,7 @@ export class Part2PilotScene extends Phaser.Scene{
   }
   for(const r of this.relays){const active=(this.bloom?.lit??this.lit).includes(r.spec.id)||this.bloom?.phase==='restored';const unlocked=relayAvailable(r.spec,this.lit);r.view.setFillStyle(active?0x8bf5eb:unlocked?0x514072:0x39354c).setStrokeStyle(3,active?0xe4fff8:unlocked?0xd5c4ff:0x8e849d);if(r.crystal){r.crystal.setTint(active?0xa8fff1:unlocked?0xb9a2ec:0x625779).setAlpha(active||unlocked?1:.6);}}
   p.update(dt,c);
+  if(this.routeCamera){const pose=this.routeCamera.step({x:p.hit.x,vx:p.body.velocity.x,vy:p.body.velocity.y,grounded:p.onGround,frozen:p.frozen,reduced:getSettings().reduceMotion,dt});this.cameras.main.setFollowOffset(pose.x,pose.y);}
   if(this.stage.journey)this.updateJourney(dt);
   for(const item of this.opalPickups){
    if(item.collected)continue;
@@ -1027,7 +1030,7 @@ export class Part2PilotScene extends Phaser.Scene{
   const journey=this.worldId===8||!!this.stage.journey;const x=journey?this.respawnX:this.checkpoint?this.stage.checkpoint:150,y=journey?this.respawnY:594;
   const anchor=safeAnchor(this.stage.slabs,x,y+46)??{x:150,y:594};
   for(const shot of [...this.shots,...this.enemyShots])shot.view.destroy();this.shots=[];this.enemyShots=[];
-  this.player.respawn(anchor.x,anchor.y);this.player.hp=this.player.maxHp;this.cameras.main.centerOn(anchor.x,anchor.y);this.events.emit('toast','Retorno ao checkpoint · progresso da fase preservado');
+  this.player.respawn(anchor.x,anchor.y);this.player.hp=this.player.maxHp;this.cameras.main.centerOn(anchor.x,anchor.y);if(this.routeCamera){const pose=this.routeCamera.reset(anchor.x,getSettings().reduceMotion);this.cameras.main.setFollowOffset(pose.x,pose.y);}this.events.emit('toast','Retorno ao checkpoint · progresso da fase preservado');
  }
  restartRoute(){this.scene.stop('Hud');this.scene.restart({stage:this.stage.id,world:this.worldId});}
  nextStage(){
