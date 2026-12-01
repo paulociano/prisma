@@ -10,7 +10,7 @@ export const REGIONS=[
  {id:13,name:'Deserto de Obsidiana',insignia:'Coragem',color:0x9f8ab8,theme:'Enfrentar o desconhecido'},
  {id:14,name:'Nexus Prismático',insignia:'Harmonia',color:0xe0b7f4,theme:'Coexistência sem uniformidade'},
 ] as const;
-export interface Part2Progress { pilotCleared:boolean; completedWorlds:number[]; opalPreviewCleared:number[]; amberPreviewCleared:number[]; grovePreviewCleared:number[]; jadePreviewCleared:number[]; mercuryPreviewCleared:number[]; explorationFragments:string[]; opalShards?:string[] }
+export interface Part2Progress { pilotCleared:boolean; completedWorlds:number[]; opalPreviewCleared:number[]; amberPreviewCleared:number[]; grovePreviewCleared:number[]; jadePreviewCleared:number[]; mercuryPreviewCleared:number[]; explorationFragments:string[]; opalShards?:string[]; obsidianCleared?:number[]; nexusCleared?:number[] }
 export function normalizePart2(raw:unknown):Part2Progress {
  const value=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw as Record<string,unknown>:{};
  const ids=Array.isArray(value.completedWorlds)?value.completedWorlds:[];
@@ -32,10 +32,13 @@ export function normalizePart2(raw:unknown):Part2Progress {
  const mercury=Array.isArray(value.mercuryPreviewCleared)?value.mercuryPreviewCleared:[];
  const mercuryPreviewCleared:number[]=[];
  if(completedWorlds.includes(11))for(let n=1;n<=4;n++){if(!mercury.includes(n))break;mercuryPreviewCleared.push(n);}
+ const ordered=(raw:unknown,unlocked:boolean)=>{const a:number[]=[];if(unlocked&&Array.isArray(raw))for(let n=1;n<=4;n++){if(!raw.includes(n))break;a.push(n);}return a;};
+ const obsidianCleared=ordered(value.obsidianCleared,completedWorlds.includes(12));
+ const nexusCleared=ordered(value.nexusCleared,completedWorlds.includes(13));
  const rawFragments=Array.isArray(value.explorationFragments)?value.explorationFragments:[];
  const cleared=[opalPreviewCleared,amberPreviewCleared,grovePreviewCleared,jadePreviewCleared];
  const explorationFragments=EXPLORATION_BRANCHES.filter(b=>rawFragments.includes(b.id)&&cleared[b.world-8].includes(b.stage)).map(b=>b.id);
- return {pilotCleared:value.pilotCleared===true,completedWorlds,opalPreviewCleared,amberPreviewCleared,grovePreviewCleared,jadePreviewCleared,mercuryPreviewCleared,explorationFragments,opalShards:[...new Set((Array.isArray(value.opalShards)?value.opalShards:[]).filter((id):id is string=>typeof id==='string'&&/^opal-[1-3]-shard-[1-3]$/.test(id)))]};
+ return {pilotCleared:value.pilotCleared===true,completedWorlds,opalPreviewCleared,amberPreviewCleared,grovePreviewCleared,jadePreviewCleared,mercuryPreviewCleared,obsidianCleared,nexusCleared,explorationFragments,opalShards:[...new Set((Array.isArray(value.opalShards)?value.opalShards:[]).filter((id):id is string=>typeof id==='string'&&/^(?:opal|w13|w14)-[1-3]-shard-[1-3]$/.test(id)))]};
 }
 export function part2Unlocked(save:{finished:boolean}):boolean{return save.finished===true;}
 export function loadPart2():Part2Progress{
@@ -148,3 +151,19 @@ export function finishMercuryWorld(p:Part2Progress,restored:boolean,finaleReady:
 export function recordOpalShard(progress:Part2Progress,id:string):Part2Progress{
  return normalizePart2({...progress,opalShards:[...(progress.opalShards??[]),id]});
 }
+
+export function finalStageUnlocked(p:Part2Progress,world:13|14,stage:number):boolean{
+ const n=normalizePart2(p),cleared=world===13?n.obsidianCleared:n.nexusCleared;
+ return n.completedWorlds.includes(world-1)&&Number.isInteger(stage)&&stage>=1&&stage<=4&&(stage===1||!!cleared?.includes(stage-1));
+}
+export function finishFinalStage(p:Part2Progress,world:13|14,stage:number):Part2Progress{
+ const n=normalizePart2(p);if(stage===4||!finalStageUnlocked(n,world,stage))return n;
+ const key=world===13?'obsidianCleared':'nexusCleared';return normalizePart2({...n,[key]:[...(n[key]??[]),stage]});
+}
+export function finishFinalWorld(p:Part2Progress,world:13|14,restored:boolean,finaleReady:boolean):Part2Progress{
+ const n=normalizePart2(p);if(!restored||!finaleReady||!finalStageUnlocked(n,world,4))return n;
+ const key=world===13?'obsidianCleared':'nexusCleared';
+ return grantWorldInsignia(normalizePart2({...n,[key]:[...(n[key]??[]),4]}),world);
+}
+export const obsidianUnlocked=(p:Part2Progress,s:number)=>finalStageUnlocked(p,13,s);
+export const nexusUnlocked=(p:Part2Progress,s:number)=>finalStageUnlocked(p,14,s);
