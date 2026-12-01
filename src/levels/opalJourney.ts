@@ -51,7 +51,7 @@ export function journeyComplete(acts:readonly OpalAct[],lit:readonly string[]):b
 
 export type RestoredBridge={requires:string;x:number;y:number;w:number};
 export function opalRestoredBridges(stage:number):RestoredBridge[]{
- if(stage===1)return [{requires:'opal-1-act-1',x:4440,y:640,w:120}];
+ if(stage===1)return [{requires:'opal-1-act-1',x:4420,y:640,w:140}];
  if(stage===3)return [{requires:'opal-3-act-0',x:2730,y:640,w:180},{requires:'opal-3-act-1',x:4640,y:590,w:170}];
  return [];
 }
