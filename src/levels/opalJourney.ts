@@ -105,3 +105,16 @@ export function relayWindFactor(plan:RoutePlan|undefined,acts:readonly OpalAct[]
  const distance=Math.hypot(x-act.relay.x,y-act.relay.y);
  return Math.max(0,Math.min(1,(distance-100)/80));
 }
+
+// A traversal skill must be exercised in every authored current, not farmed at one point.
+export function advanceRoutePractice(progress:readonly number[],count:number,index:number,seconds:number,dt:number):number[]{
+ const next=Array.from({length:count},(_,i)=>Math.min(seconds,Math.max(0,progress[i]??0)));
+ if(index>=0&&index<count&&Number.isInteger(index)&&Number.isFinite(dt)&&dt>0)next[index]=Math.min(seconds,next[index]+dt);
+ return next;
+}
+export function routePracticeTime(progress:readonly number[],count:number):number{
+ return count>0?Math.min(...Array.from({length:count},(_,i)=>progress[i]??0)):0;
+}
+export function routePracticePercent(progress:readonly number[],count:number,seconds:number):number{
+ return count>0&&seconds>0?Math.min(100,Math.floor(100*Array.from({length:count},(_,i)=>Math.min(seconds,progress[i]??0)).reduce((a,b)=>a+b,0)/(count*seconds))):0;
+}

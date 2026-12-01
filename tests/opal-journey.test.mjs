@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OPAL_JOURNEY_STAGES,nextAct,activateJourney,journeyComplete,opalRestoredBridges,opalShardAnchors,restoredSector,opalRouteLook,routePlan,routeReady,relayWindFactor} from '../.debug/opalJourney.mjs';
+import {OPAL_JOURNEY_STAGES,nextAct,activateJourney,journeyComplete,opalRestoredBridges,opalShardAnchors,restoredSector,opalRouteLook,routePlan,routeReady,relayWindFactor,advanceRoutePractice,routePracticeTime,routePracticePercent} from '../.debug/opalJourney.mjs';
 import {OPAL_STAGES} from '../.debug/opal.mjs';
 test('active Opala routes have three sequential discoveries and no old gallery grind',()=>{
  assert.deepEqual(OPAL_STAGES.map(s=>s.id),[1,2,3,4]);
@@ -89,4 +89,17 @@ test('hold relays shelter IRIS from wind without disabling traversal or later ac
  assert.equal(relayWindFactor(plan,acts,[r.id],r.x,r.y),1);
  assert.equal(relayWindFactor(routePlan(14,3),acts,[],r.x,r.y),1);
  assert.equal(relayWindFactor(undefined,acts,[],r.x,r.y),1);
+});
+
+test('flight and swim require every current; repeating one current cannot open the portal',()=>{
+ for(const [w,s,count] of [[8,3,3],[11,2,2],[14,3,3]]){
+  const plan=routePlan(w,s),seconds=plan.seconds;let progress=[];
+  progress=advanceRoutePractice(progress,count,0,seconds,10);
+  assert.equal(progress[0],seconds);assert.equal(routePracticeTime(progress,count),0);
+  assert.equal(routeReady(plan,0,3,0,routePracticeTime(progress,count)),false);
+  assert.equal(routePracticePercent(progress,count,seconds),Math.floor(100/count));
+  for(let i=1;i<count;i++)progress=advanceRoutePractice(progress,count,i,seconds,seconds);
+  assert.equal(routePracticePercent(progress,count,seconds),100);
+  assert.ok(routeReady(plan,0,3,0,routePracticeTime(progress,count)));
+ }
 });

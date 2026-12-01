@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {preview} from 'vite';
 import {chromium} from 'playwright-core';
 import {exerciseRouteObjective,activateRouteRelay} from './route-objective-fixtures.mjs';
+import {openChapterII,sceneReady,menuSnapshot} from './browser-menu-fixtures.mjs';
 const out='.debug/opal-play';
 fs.mkdirSync(out,{recursive:true});
 const report={scenario:'Opala authored journey smoke, fresh Part II save, real map selection and proximity/exit fixtures',steps:[],errors:[]};
@@ -12,31 +13,27 @@ const save=()=>fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2)
 const server=await preview({preview:{port:5203,strictPort:true},logLevel:'error'});
 let browser;
 try{
- browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'}),args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});
+ browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'}),args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});
  const page=await browser.newPage({viewport:{width:1280,height:720}});
- page.on('pageerror',e=>report.errors.push(String(e)));
+ let abortRuntime;const runtimeFailure=new Promise((_,reject)=>{abortRuntime=reject;});runtimeFailure.catch(()=>{});
+ page.on('pageerror',e=>{report.errors.push(e.stack??String(e));abortRuntime(e);});
  await page.addInitScript(()=>{
   localStorage.setItem('prisma-save-v1',JSON.stringify({finished:true,level:27}));
   localStorage.setItem('prisma-part2-v1',JSON.stringify({}));
  });
- const wait=(fn,arg)=>page.waitForFunction(fn,arg,{timeout:60000});
- const mark=(step,data={})=>{report.steps.push({step,...data});save();};
+ const wait=(fn,arg)=>Promise.race([page.waitForFunction(fn,arg,{timeout:60000}),runtimeFailure]);
+ const mark=(step,data={})=>{report.steps.push({step,...data});console.log('[opal-play]',step,JSON.stringify(data));save();};
  const state=()=>page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot'),p=s.player;return {stage:s.stage.id,x:p.hit.x,y:p.hit.y,feet:p.body.bottom,ground:p.onGround,hp:p.hp,zoom:s.cameras.main.zoom,gates:s.journeyGates.length,foes:s.foes.length,relays:s.relays.length,depth:s.stage.depth??720};});
  const ground=()=>wait(()=>{const s=window.game.scene.getScene('Part2Pilot'),p=s.player;return p&&!p.frozen&&p.onGround&&Math.abs(p.body.velocity.y)<5;});
  const groundAt=y=>wait(y=>{const p=window.game.scene.getScene('Part2Pilot').player;return p.onGround&&Math.abs(p.body.bottom-y)<8&&Math.abs(p.body.velocity.y)<5;},y);
  const active=id=>wait(id=>{const g=window.game,s=g.scene.getScene('Part2Pilot');return g.scene.isActive('Part2Pilot')&&g.scene.isActive('Hud')&&s.stage?.id===id&&!!s.player?.body;},id);
  await page.goto('http://localhost:5203/?debug');
- await wait(()=>window.game?.scene.isActive('Title'));
- await page.waitForTimeout(600);
- await page.keyboard.press('Enter');
- await wait(()=>{const hasText=o=>o.text?.includes('PRISMA II')||o.list?.some(hasText);return window.game.scene.getScene('Title').children.list.some(hasText);});
- mark('chapter selector displayed');
- await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
- await wait(()=>window.game.scene.isActive('Map')&&window.game.scene.getScene('Map').chapter===2);
+ await openChapterII(page,wait,mark,'pointer');
  await page.keyboard.press('Enter');
  await wait(()=>window.game.scene.isActive('WorldMap')&&window.game.scene.getScene('WorldMap').world===8);
  const points=await page.evaluate(()=>window.game.scene.getScene('WorldMap').pts.map(p=>[Math.round(p.x),Math.round(p.y)]));
  assert.deepEqual(points,[[215,521],[468,281],[723,461],[1063,236]]);
+ await sceneReady(wait,'WorldMap');
  await page.screenshot({path:out+'/map.png'});mark('real title to chapter II to regional map',{points});
  await page.keyboard.press('Enter');await active(1);await ground();
  const move=async(x,y)=>page.evaluate(({x,y})=>{const s=window.game.scene.getScene('Part2Pilot');s.player.respawn(x,y);s.player.invuln=120;},{x,y});
@@ -72,7 +69,7 @@ try{
   assert.ok(saved.opalPreviewCleared.includes(id));
   mark('exit portal and saved progression',{stage:id,saved:saved.opalPreviewCleared});
   await page.screenshot({path:out+'/8-'+id+'-complete.png'});
-  await page.waitForTimeout(1600);await page.keyboard.press('Enter');
+  await wait(()=>window.game.scene.getScene('Hud').resultReady===true);await page.keyboard.press('Enter');
   await active(id+1);
  }
  for(let n=0;n<12&&await page.evaluate(()=>window.game.scene.isActive('Dialogue'));n++){await page.keyboard.press('Enter');await page.waitForTimeout(200);}

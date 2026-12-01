@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {preview} from 'vite';
 import {chromium} from 'playwright-core';
+import {openChapterII,sceneReady} from './browser-menu-fixtures.mjs';
 const out='.debug/nexus-3d-play';fs.mkdirSync(out,{recursive:true});
 const report={scenario:'production bundle, seeded save, real navigation, 3D render, fallback and teardown',steps:[],errors:[]};
 const save=()=>fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));
@@ -33,26 +34,13 @@ try{
  });
  const clickGame=async(x,y)=>{const b=await page.locator('#game canvas').boundingBox();assert.ok(b,'Phaser canvas missing');await page.mouse.click(b.x+x*b.width/1280,b.y+y*b.height/720);};
  await page.goto('http://localhost:5206/?debug&nexus3d=1');
- await wait(()=>window.game?.scene.isActive('Title'));await page.waitForTimeout(600);
- await page.keyboard.press('Enter');
- await wait(()=>{const hasText=o=>o.text?.includes('PRISMA II')||o.list?.some(hasText);return window.game.scene.getScene('Title').children.list.some(hasText);});
- // Select the visible chapter button directly rather than depending on two rapid key events.
- await wait(()=>!window.game.scene.getScene('Title').cameras.main.fadeEffect.isRunning);
- mark('chapter menu ready',await snapshot());
- // Pointer focus and keyboard selection must share one visible focus owner.
- const canvas=await page.locator('#game canvas').boundingBox();assert.ok(canvas);
- await page.mouse.move(canvas.x+490*canvas.width/1280,canvas.y+500*canvas.height/720);
- await wait(()=>window.game.scene.getScene('Title').children.list.some(o=>o.y===500&&o.getData?.('menuFocused')===true));
- const focusState=await page.evaluate(()=>window.game.scene.getScene('Title').children.list.filter(o=>o.getData?.('menuFocused')===true).map(o=>o.y));
- assert.deepEqual(focusState,[500]);mark('shared visible menu focus',{focusState});
- await clickGame(490,500);
- await wait(()=>window.game.scene.isActive('Map')&&window.game.scene.getScene('Map').chapter===2);
+ await openChapterII(page,wait,mark,'keyboard');
  const map=await snapshot();mark('chapter II overview',map);
  assert.equal(map.cursor,55,'seeded save should unlock and focus 14-4');
  await wait(()=>!window.game.scene.getScene('Map').cameras.main.fadeEffect.isRunning);
  await clickGame(1030,628);await wait(()=>window.game.scene.isActive('WorldMap')&&window.game.scene.getScene('WorldMap').world===14);
  mark('Nexus world map',await snapshot());
- await wait(()=>!window.game.scene.getScene('WorldMap').cameras.main.fadeEffect.isRunning);
+ await sceneReady(wait,'WorldMap');
  await page.keyboard.press('Enter');
  await wait(()=>{const g=window.game,s=g.scene.getScene('Part2Pilot');return g.scene.isActive('Part2Pilot')&&s.worldId===14&&s.stage?.id===4&&s.nexusImage?.visible;});
  const state=await page.evaluate(()=>{
@@ -82,6 +70,22 @@ try{
  await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').leave());
  await wait(()=>window.game.scene.isActive('WorldMap'));
  assert.equal(await page.evaluate(()=>window.game.textures.exists('prisma-nexus-3d-runtime')),false);
+ // Reproduce two advances on the last line before Phaser processes scene.stop.
+ // Also reopen the same scene to verify shutdown cleanup and callback consumption.
+ for(let round=1;round<=2;round++){
+  await page.evaluate(()=>{
+   const map=window.game.scene.getScene('WorldMap');
+   map.scene.launch('Dialogue',{lines:[{who:'iris2',mood:'happy',text:'Luz.'}],onDone:()=>map.data.set('dialogueRegressionDone',(map.data.get('dialogueRegressionDone')??0)+1)});
+  });
+  await wait(()=>{const g=window.game,d=g.scene.getScene('Dialogue');return g.scene.isActive('Dialogue')&&d.bodyText?.text==='Luz.';});
+  await page.evaluate(()=>{
+   const d=window.game.scene.getScene('Dialogue');
+   d.advance();d.advance();d.advance();
+  });
+  await wait(()=>!window.game.scene.isActive('Dialogue'));
+  assert.equal(await page.evaluate(()=>window.game.scene.getScene('WorldMap').data.get('dialogueRegressionDone')),round,'dialogue completion must fire exactly once per launch');
+ }
+ mark('dialogue duplicate advance and relaunch safe',{rounds:2,callbacks:2});
  assert.deepEqual(report.errors,[]);report.passed=true;save();
 }catch(error){report.passed=false;report.failure=String(error);if(page){report.snapshot=await page.evaluate(()=>{const g=window.game;if(!g)return {game:false};const m=g.scene.getScene('Map'),s=g.scene.getScene('Part2Pilot');return {active:g.scene.getScenes(true).map(x=>x.sys.settings.key),chapter:m.chapter,cursor:m.cursor,world:s.worldId,stage:s.stage?.id,phase:s.bossState?.phase,model:!!s.nexus3D,save:localStorage.getItem('prisma-part2-v1')};}).catch(e=>({error:String(e)}));console.error('[nexus-3d] failure',JSON.stringify({snapshot:report.snapshot,errors:report.errors,warnings:report.warnings}));await page.screenshot({path:out+'/failure.png'}).catch(()=>{});}save();throw error;}
 finally{await browser?.close();await new Promise(resolve=>server.httpServer.close(resolve));}

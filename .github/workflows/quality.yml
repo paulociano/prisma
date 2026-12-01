@@ -51,7 +51,9 @@ jobs:
         with:
           name: opal-alpha-report
           path: .debug/opal-alpha-report.json
-      - run: npm run build
+      - name: Build game
+        id: build
+        run: npm run build
       - name: Nexus 3D focused browser smoke
         run: npm run test:nexus-3d-play
         timeout-minutes: 5
@@ -60,6 +62,16 @@ jobs:
         with:
           name: prisma-nexus-3d-play
           path: .debug/nexus-3d-play
+          if-no-files-found: warn
+      - name: Chapter II full integration gate before merge
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.build.outcome == 'success' }}
+        run: npm run test:part2-play
+        timeout-minutes: 20
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'pull_request'
+        with:
+          name: prisma-part2-play-pr
+          path: .debug/part2-play
           if-no-files-found: warn
       - run: npm run test:save
       - run: npm run test:input

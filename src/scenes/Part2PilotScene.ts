@@ -30,7 +30,7 @@ import {decorFits,surfaceArtHeight,oneWayLanding,restorationQuota,safeAnchor} fr
 import {paintPart2Land} from '../gfx/Part2Land';
 import {withMiddleJourney} from '../levels/middleJourney';
 import {middleShardAnchors} from '../levels/part2Collectibles';
-import {nextAct,activateJourney,journeyComplete,opalRestoredBridges,opalShardAnchors,restoredSector,opalRouteLook,routePlan,routeReady,relayActionLabel,relayWindFactor,type RelayAction,type RestoredBridge,type OpalAct} from '../levels/opalJourney';
+import {nextAct,activateJourney,journeyComplete,opalRestoredBridges,opalShardAnchors,restoredSector,opalRouteLook,routePlan,routeReady,advanceRoutePractice,routePracticeTime,routePracticePercent,relayActionLabel,relayWindFactor,type RelayAction,type RestoredBridge,type OpalAct} from '../levels/opalJourney';
 import {galleryAt,galleryGateOpen,galleryLinks,galleryLinkDestination,type GalleryLink,type GalleryRow,type GalleryCheckpoint} from '../levels/opalSwitchback';
 import {opalStage,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,surfaceCheckpointAt,opalSegmentBlocked,crownPattern,crownTargets,crownDangerAt,caveAt,caveHatch,cavePortalDestination,relayAvailable,type OpalCave,type OpalStage,type CrownState,type OpalHazard,type OpalPortal} from '../levels/opal';
 
@@ -150,6 +150,8 @@ export class Part2PilotScene extends Phaser.Scene{
  private crownEffect?:Phaser.GameObjects.Image;
  private crownFx?:Phaser.GameObjects.Graphics;
  private routeTime=0;
+ private routePractice:number[]=[];
+ private get practiceCount(){return this.routeRule?.mode==='flight'?this.stage.winds.length:this.routeRule?.mode==='swim'?this.waterZones.length:0;}
  private holdTime=0;
  private rescueMarkers:Phaser.GameObjects.Text[]=[];
  private get routeRule(){return this.stage?.journey?routePlan(this.worldId,this.stage.id):undefined;}
@@ -178,7 +180,7 @@ export class Part2PilotScene extends Phaser.Scene{
   this.branch=explorationBranch(this.worldId,stage.id);
   this.coreMarker=undefined;this.trailClock=0;this.routeCamera=undefined;this.fragment=undefined;this.fragmentFound=false;this.fragmentPreviouslyFound=!!this.branch&&loadPart2().explorationFragments.includes(this.branch.id);
   this.stage=stage;
-  this.routeTime=0;this.holdTime=0;this.rescueMarkers=[];this.bossVisualPhase='';this.bossVisualAge=0;this.bossVisualPose=neutralBossPose();this.bossOrbitBack=undefined;this.bossOrbitFront=undefined;this.nexusSession=undefined;this.nexus3D=undefined;this.nexusTexture=undefined;this.nexusImage=undefined;this.nexusLastRender=-Infinity;this.nexusRenderCost=0;this.nexusRenderedPhase='';
+  this.routeTime=0;this.routePractice=[];this.holdTime=0;this.rescueMarkers=[];this.bossVisualPhase='';this.bossVisualAge=0;this.bossVisualPose=neutralBossPose();this.bossOrbitBack=undefined;this.bossOrbitFront=undefined;this.nexusSession=undefined;this.nexus3D=undefined;this.nexusTexture=undefined;this.nexusImage=undefined;this.nexusLastRender=-Infinity;this.nexusRenderCost=0;this.nexusRenderedPhase='';
   ensureBlockTextures(this);
   this.respawnX=150;this.respawnY=594;this.journeyGates=[];this.restoredBridges=[];this.journeyBeacon=undefined;this.journeyReached.clear();this.galleryGates=[];this.galleryCheckpoints=[];this.galleryShortcuts=[];this.gallerySeen.clear();this.caveVisited.clear();this.caveCheckpoints.clear();this.caveReturns=[];this.caveHatches=[];this.checkpointArts=[];this.routePortals=[];this.exitPortal=undefined;this.iceHazards=[];this.portalCooldown=0;this.sectorsSeen.clear();
   applyColorblind(this);this.foes=[];this.shots=[];this.enemyShots=[];this.slabs=[];this.complete=false;this.checkpoint=false;this.saved=true;this.t=0;this.wasGliding=false;this.crown=undefined;this.crownView=undefined;this.crownDanger=undefined;this.crownDanger2=undefined;this.crownHit=false;this.crownRitualRound=0;this.mid=undefined;this.near=undefined;this.crownArt=undefined;this.crownEffect=undefined;this.crownFx=undefined;this.talking=false;this.finishing=false;this.earned=false;
@@ -954,8 +956,15 @@ export class Part2PilotScene extends Phaser.Scene{
   if(rule?.mode==='mechanism'){
    if(close&&rule.actions?.[this.lit.length]==='hold'){this.holdTime+=dt;if(this.holdTime>=1){this.activateNearby(p.hit.x,p.hit.y,82,'hold');this.holdTime=0;}}else this.holdTime=0;
   }else if(close)this.activateNearby(p.hit.x,p.hit.y,82);
-  if(rule?.mode==='flight'&&p.gliding&&this.stage.winds.some(w=>p.hit.x>=w.from&&p.hit.x<=w.to))this.routeTime=Math.min(rule.seconds??1,this.routeTime+dt);
-  if(rule?.mode==='swim'&&p.inWater&&(this.controls.left||this.controls.right||this.controls.jumpHeld||this.controls.down))this.routeTime=Math.min(rule.seconds??1,this.routeTime+dt);
+  if(rule?.mode==='flight'||rule?.mode==='swim'){
+   const zone=rule.mode==='flight'&&p.gliding?this.stage.winds.findIndex(w=>p.hit.x>=w.from&&p.hit.x<w.to&&p.hit.y>=(w.minY??0)&&p.hit.y<=(w.maxY??Infinity)):
+    rule.mode==='swim'&&p.inWater&&(this.controls.left||this.controls.right||this.controls.jumpHeld||this.controls.down)?this.waterZones.findIndex(w=>p.hit.x>=w.spec.from&&p.hit.x<w.spec.to):-1;
+   if(zone>=0&&(this.routePractice[zone]??0)<(rule.seconds??1)){
+    this.routePractice=advanceRoutePractice(this.routePractice,this.practiceCount,zone,rule.seconds??1,dt);
+    this.routeTime=routePracticeTime(this.routePractice,this.practiceCount);
+    if(this.routePractice[zone]>=(rule.seconds??1)){playSfx(this,'part2_portal',0);this.events.emit('toast',`Corrente dominada · ${this.routePractice.filter(v=>v>=(rule.seconds??1)).length}/${this.practiceCount}`);}
+   }
+  }
   this.rescueTargets.forEach((f,i)=>this.rescueMarkers[i]?.setPosition(f.view.x,this.foeY(f)-65).setVisible(!f.restored));
   const target=rule?.mode==='mechanism'?nextAct(acts,this.lit):undefined;
   const rescue=this.rescueTargets.find(f=>!f.restored);
@@ -992,7 +1001,7 @@ export class Part2PilotScene extends Phaser.Scene{
    const rule=this.routeRule;
    if(this.routeFinished)return objectiveDirection(p.hit.x,this.stage.exit)+' SAÍDA · '+Math.ceil(Math.abs(p.hit.x-this.stage.exit)/64)+' blocos';
    if(rule?.mode==='rescue'){const f=this.rescueTargets.find(f=>!f.restored);return this.rescued+'/'+this.rescueTargets.length+' resgates · '+(f?objectiveDirection(p.hit.x,f.view.x)+' criatura marcada':'');}
-   if(rule?.mode==='flight'||rule?.mode==='swim')return (rule.mode==='flight'?'Plane nas rajadas (segure pular)':'Nade e mova-se sob a água')+' · '+Math.min(100,Math.floor(this.routeTime/(rule.seconds??1)*100))+'%';
+   if(rule?.mode==='flight'||rule?.mode==='swim')return (rule.mode==='flight'?'Plane em cada rajada':'Nade em cada corrente')+' · '+this.routePractice.filter(v=>v>=(rule.seconds??1)).length+'/'+this.practiceCount+' · '+routePracticePercent(this.routePractice,this.practiceCount,rule.seconds??1)+'%';
    if(!a)return objectiveDirection(p.hit.x,this.stage.exit)+' SAÍDA';
    const n=this.stage.journey.indexOf(a)+1,dx=a.relay.x-p.hit.x,dy=a.relay.y-p.hit.y;
    const dir=Math.abs(dx)<120&&Math.abs(dy)>70?(dy<0?'↑':'↓'):objectiveDirection(p.hit.x,a.relay.x);
