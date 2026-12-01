@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {preview} from 'vite';
 import {chromium} from 'playwright-core';
 import {exerciseRouteObjective,activateRouteRelay} from './route-objective-fixtures.mjs';
+import {openChapterII,sceneReady,menuSnapshot} from './browser-menu-fixtures.mjs';
 const out='.debug/part2-play';fs.mkdirSync(out,{recursive:true});
 const report={scope:'28 stages, actual runtime progression with controlled positioning and boss-hit fixtures',steps:[],errors:[]};
 const save=()=>fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));
@@ -27,15 +28,14 @@ try{
  const dialogue=async()=>{for(let i=0;i<40&&await page.evaluate(()=>window.game.scene.isActive('Dialogue'));i++){await page.keyboard.press('Enter');await page.waitForTimeout(120);}await wait(()=>!window.game.scene.isActive('Dialogue'));};
  const clearedKeys=['opalPreviewCleared','amberPreviewCleared','grovePreviewCleared','jadePreviewCleared','mercuryPreviewCleared','obsidianCleared','nexusCleared'];
  await page.goto('http://localhost:5204/?debug');
- await wait(()=>window.game?.scene.isActive('Title'));
- await page.waitForTimeout(600);
- await page.keyboard.press('Enter');
- await wait(()=>{const hasText=o=>o.text?.includes('PRISMA II')||o.list?.some(hasText);return window.game.scene.getScene('Title').children.list.some(hasText);});
- await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
+ await openChapterII(page,wait,mark,'keyboard');
  for(let w=8;w<=14;w++){
   await wait(w=>{const g=window.game,m=g.scene.getScene('Map');return g.scene.isActive('Map')&&m.chapter===2&&m.cursor===(w-1)*4;},w);
+  await sceneReady(wait,'Map');
   await page.keyboard.press('Enter');
   await wait(w=>window.game.scene.isActive('WorldMap')&&window.game.scene.getScene('WorldMap').world===w,w);
+  await sceneReady(wait,'WorldMap');
+  mark('regional map '+w,await menuSnapshot(page));
   await page.keyboard.press('Enter');
   for(let n=1;n<=3;n++){
    await live(w,n);
@@ -59,6 +59,7 @@ try{
     await move(p.x,p.y);
     await wait(id=>JSON.parse(localStorage.getItem('prisma-part2-v1')??'{}').opalShards?.includes(id),p.id);
    }
+   mark('practice '+w+'-'+n,{mode:route.mode});
    await exerciseRouteObjective(page,wait,move,route.mode);
    assert.ok(await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').routeFinished),'route objective satisfied');
    await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').recoverCheckpoint());

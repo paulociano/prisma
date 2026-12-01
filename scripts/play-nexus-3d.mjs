@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {preview} from 'vite';
 import {chromium} from 'playwright-core';
+import {openChapterII,sceneReady} from './browser-menu-fixtures.mjs';
 const out='.debug/nexus-3d-play';fs.mkdirSync(out,{recursive:true});
 const report={scenario:'production bundle, seeded save, real navigation, 3D render, fallback and teardown',steps:[],errors:[]};
 const save=()=>fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));
@@ -33,26 +34,13 @@ try{
  });
  const clickGame=async(x,y)=>{const b=await page.locator('#game canvas').boundingBox();assert.ok(b,'Phaser canvas missing');await page.mouse.click(b.x+x*b.width/1280,b.y+y*b.height/720);};
  await page.goto('http://localhost:5206/?debug&nexus3d=1');
- await wait(()=>window.game?.scene.isActive('Title'));await page.waitForTimeout(600);
- await page.keyboard.press('Enter');
- await wait(()=>{const hasText=o=>o.text?.includes('PRISMA II')||o.list?.some(hasText);return window.game.scene.getScene('Title').children.list.some(hasText);});
- // Select the visible chapter button directly rather than depending on two rapid key events.
- await wait(()=>!window.game.scene.getScene('Title').cameras.main.fadeEffect.isRunning);
- mark('chapter menu ready',await snapshot());
- // Pointer focus and keyboard selection must share one visible focus owner.
- const canvas=await page.locator('#game canvas').boundingBox();assert.ok(canvas);
- await page.mouse.move(canvas.x+490*canvas.width/1280,canvas.y+500*canvas.height/720);
- await wait(()=>window.game.scene.getScene('Title').children.list.some(o=>o.y===500&&o.getData?.('menuFocused')===true));
- const focusState=await page.evaluate(()=>window.game.scene.getScene('Title').children.list.filter(o=>o.getData?.('menuFocused')===true).map(o=>o.y));
- assert.deepEqual(focusState,[500]);mark('shared visible menu focus',{focusState});
- await clickGame(490,500);
- await wait(()=>window.game.scene.isActive('Map')&&window.game.scene.getScene('Map').chapter===2);
+ await openChapterII(page,wait,mark,'pointer');
  const map=await snapshot();mark('chapter II overview',map);
  assert.equal(map.cursor,55,'seeded save should unlock and focus 14-4');
  await wait(()=>!window.game.scene.getScene('Map').cameras.main.fadeEffect.isRunning);
  await clickGame(1030,628);await wait(()=>window.game.scene.isActive('WorldMap')&&window.game.scene.getScene('WorldMap').world===14);
  mark('Nexus world map',await snapshot());
- await wait(()=>!window.game.scene.getScene('WorldMap').cameras.main.fadeEffect.isRunning);
+ await sceneReady(wait,'WorldMap');
  await page.keyboard.press('Enter');
  await wait(()=>{const g=window.game,s=g.scene.getScene('Part2Pilot');return g.scene.isActive('Part2Pilot')&&s.worldId===14&&s.stage?.id===4&&s.nexusImage?.visible;});
  const state=await page.evaluate(()=>{
