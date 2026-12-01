@@ -27,6 +27,7 @@ import {routeBalance,canWarn,checkpointHealth,nearestObjective,objectiveDirectio
 import type {Line} from './DialogueScene';
 import {decorFits,surfaceArtHeight,oneWayLanding,restorationQuota,safeAnchor} from '../levels/part2Geometry';
 import {paintPart2Land} from '../gfx/Part2Land';
+import {withMiddleJourney} from '../levels/middleJourney';
 import {middleShardAnchors} from '../levels/part2Collectibles';
 import {nextAct,activateJourney,journeyComplete,opalRestoredBridges,opalShardAnchors,restoredSector,type RestoredBridge,type OpalAct} from '../levels/opalJourney';
 import {galleryAt,galleryGateOpen,galleryLinks,galleryLinkDestination,type GalleryLink,type GalleryRow,type GalleryCheckpoint} from '../levels/opalSwitchback';
@@ -141,9 +142,10 @@ export class Part2PilotScene extends Phaser.Scene{
   const jade=this.worldId===11?jadeStage(data.stage??1):undefined;
   const grove=this.worldId===10?groveStage(data.stage??1):undefined;
   const amber=this.worldId===9?amberStage(data.stage??1):undefined;
-  const stage:OpalStage|undefined=this.worldId===13||this.worldId===14?finalStage(this.worldId,data.stage??1):this.worldId===12?(mercury?{...mercury,winds:[]}:undefined):this.worldId===11?(jade?{...jade,winds:[]}:undefined):this.worldId===10?(grove?{...grove,winds:[]}:undefined):this.worldId===9?(amber?{...amber,winds:[]}:undefined):opalStage(data.stage??1);
+  let stage:OpalStage|undefined=this.worldId===13||this.worldId===14?finalStage(this.worldId,data.stage??1):this.worldId===12?(mercury?{...mercury,winds:[]}:undefined):this.worldId===11?(jade?{...jade,winds:[]}:undefined):this.worldId===10?(grove?{...grove,winds:[]}:undefined):this.worldId===9?(amber?{...amber,winds:[]}:undefined):opalStage(data.stage??1);
   const unlocked=this.worldId===14?nexusUnlocked:this.worldId===13?obsidianUnlocked:this.worldId===12?mercuryPreviewUnlocked:this.worldId===11?jadePreviewUnlocked:this.worldId===10?grovePreviewUnlocked:this.worldId===9?amberPreviewUnlocked:opalPreviewUnlocked;
   if(!part2Unlocked(loadSave())||!pilotArtReady(this,this.worldId)||!stage||!unlocked(loadPart2(),stage.id)){this.scene.start('Map',{chapter:2});return;}
+  if(this.worldId>=9&&this.worldId<=12)stage=withMiddleJourney(this.worldId,stage);
   this.branch=explorationBranch(this.worldId,stage.id);
   this.coreMarker=undefined;this.trailClock=0;this.fragment=undefined;this.fragmentFound=false;this.fragmentPreviouslyFound=!!this.branch&&loadPart2().explorationFragments.includes(this.branch.id);
   this.stage=stage;
@@ -175,7 +177,7 @@ export class Part2PilotScene extends Phaser.Scene{
   this.terrain=this.physics.add.staticGroup();this.oneWays.clear();
   if(stage.journey){
    const tileKey=validFrames(this,this.tex('tiles'),12)?this.tex('tiles'):'pixel';
-   for(const spec of (this.worldId===13||this.worldId===14?finalRestoredBridges(this.worldId,stage.id):opalRestoredBridges(stage.id))){
+   for(const spec of (this.worldId===13||this.worldId===14?finalRestoredBridges(this.worldId,stage.id):this.worldId===8?opalRestoredBridges(stage.id):[])){
     const body=this.terrain.create(spec.x+spec.w/2,spec.y+12,'pixel') as Phaser.Physics.Arcade.Sprite;body.setDisplaySize(spec.w,24).setVisible(false).refreshBody();this.markOneWay(body);if(body.body)body.body.enable=false;
     const art=this.surfaceImage(spec.x+spec.w/2,spec.y,tileKey,tileKey==='pixel'?undefined:'5',spec.w,24).setDepth(2).setVisible(false);
     this.restoredBridges.push({spec,body,art,open:false});
@@ -337,7 +339,7 @@ export class Part2PilotScene extends Phaser.Scene{
     const art=this.surfaceImage(spec.x+spec.width/2,spec.y,key,key==='pixel'?undefined:'6',spec.width,24).setDepth(2);
     this.lightPlatforms.push({spec,body,art});
    }
-   for(const spec of grove.relays){
+   for(const spec of stage.journey?[]:grove.relays){
     const view=this.add.rectangle(spec.x,spec.y,26,40,0x514072).setAngle(45).setStrokeStyle(3,0xd5c4ff).setDepth(6);
     this.relays.push({spec,view});
    }
@@ -727,7 +729,7 @@ export class Part2PilotScene extends Phaser.Scene{
     this.events.emit('toast',sector.name+'\n'+sector.hint);
    }
    for(const h of this.iceHazards){
-    const phase=this.stage.journey&&restoredSector(this.stage.journey,this.lit,h.spec.x)?'quiet':opalHazardPhase(h.spec,this.t);h.view.setVisible(phase==='active');h.warning.setFillStyle(0xb6eaff,phase==='quiet'?0:phase==='warning'?.7:1);
+    const phase=this.stage.journey&&restoredSector(this.stage.journey,this.lit,h.spec.x)?'quiet':opalHazardPhase(h.spec,this.t);h.view.setVisible(phase==='active');h.warning.setFillStyle(this.worldId===13?0xffb46f:0xb6eaff,phase==='quiet'?0:phase==='warning'?.7:1);
     if(phase==='active'&&Math.abs(p.hit.x-h.spec.x)<h.spec.width/2+12&&p.body.bottom>(h.spec.y??640)-65&&p.hit.y<(h.spec.y??640)+10)p.hurt(h.spec.x);
    }
    const frame='blk_portal'+Math.floor(this.t*8)%PORTAL_FRAMES;
