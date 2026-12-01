@@ -38,7 +38,12 @@ try{
  await wait(()=>{const hasText=o=>o.text?.includes('PRISMA II')||o.list?.some(hasText);return window.game.scene.getScene('Title').children.list.some(hasText);});
  // Select the visible chapter button directly rather than depending on two rapid key events.
  await wait(()=>!window.game.scene.getScene('Title').cameras.main.fadeEffect.isRunning);
- mark('chapter menu ready',await snapshot());await clickGame(490,500);
+ mark('chapter menu ready',await snapshot());
+ // Pointer focus and keyboard selection must share one visible focus owner.
+ await page.mouse.move(490,500);
+ const focusState=await page.evaluate(()=>window.game.scene.getScene('Title').children.list.filter(o=>o.getData?.('menuFocused')===true).map(o=>o.y));
+ assert.deepEqual(focusState,[500]);mark('shared visible menu focus',{focusState});
+ await clickGame(490,500);
  await wait(()=>window.game.scene.isActive('Map')&&window.game.scene.getScene('Map').chapter===2);
  const map=await snapshot();mark('chapter II overview',map);
  assert.equal(map.cursor,55,'seeded save should unlock and focus 14-4');
@@ -62,14 +67,16 @@ try{
  await wait(()=>window.game.scene.getScene('Part2Pilot').bossState.phase==='exposed');
  await page.screenshot({path:out+'/exposed.png'});
  // Diagnostic browser intervals under software rendering, not a device benchmark.
- const frame=await page.evaluate(()=>new Promise(resolve=>{
+ const sampleFrames=()=>page.evaluate(()=>new Promise(resolve=>{
   const intervals=[];let last=performance.now();const tick=t=>{intervals.push(t-last);last=t;if(intervals.length<60)requestAnimationFrame(tick);else{intervals.sort((a,b)=>a-b);resolve({median:intervals[30],p95:intervals[56]});}};requestAnimationFrame(tick);
  }));
- mark('diagnostic frame intervals ms',frame);
+ const frame=await sampleFrames();mark('diagnostic frame intervals ms',frame);
  await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');s.nexus3D.renderer.forceContextLoss();});
  await wait(()=>{const s=window.game.scene.getScene('Part2Pilot');return !s.nexus3D&&s.crownArt.visible;});
  assert.equal(await page.evaluate(()=>window.game.textures.exists('prisma-nexus-3d-runtime')),false);
  await page.screenshot({path:out+'/fallback.png'});mark('context loss restores official sprite');
+ const fallbackFrame=await sampleFrames();mark('sprite fallback frame intervals ms',fallbackFrame);
+ report.comparison={three:frame,sprite:fallbackFrame,environment:'software rendering; diagnostic only'};
  await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').leave());
  await wait(()=>window.game.scene.isActive('WorldMap'));
  assert.equal(await page.evaluate(()=>window.game.textures.exists('prisma-nexus-3d-runtime')),false);

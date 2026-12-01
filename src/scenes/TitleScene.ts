@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { applyColorblind } from '../systems/Settings';
+import { applyColorblind, getSettings } from '../systems/Settings';
 import { GAME_H, GAME_W, RAINBOW } from '../config';
 import { has } from '../gfx/art';
 import { button, menuNav, textStyle } from '../gfx/ui';
@@ -22,7 +22,7 @@ export class TitleScene extends Phaser.Scene {
     else this.add.rectangle(0, 0, GAME_W, GAME_H, 0x4b2a7a).setOrigin(0);
 
     // faíscas subindo
-    this.add.particles(0, GAME_H + 10, 'dot', {
+    if(!getSettings().reduceMotion&&getSettings().quality!=='low')this.add.particles(0, GAME_H + 10, 'dot', {
       x: { min: 0, max: GAME_W },
       speedY: { min: -60, max: -20 },
       lifespan: 9000,
@@ -35,7 +35,7 @@ export class TitleScene extends Phaser.Scene {
     const logo = has(this, 'logo')
       ? this.add.image(GAME_W / 2 - 150, 150, 'logo').setScale(0.72)
       : this.add.text(GAME_W / 2 - 150, 150, 'PRISMA', textStyle(110)).setOrigin(0.5);
-    this.tweens.add({ targets: logo, y: logo.y + 10, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    if(!getSettings().reduceMotion)this.tweens.add({ targets: logo, y: logo.y + 10, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.add.text(GAME_W / 2 - 150, 285, 'Devolva as cores ao mundo', textStyle(28, '#fff3c4')).setOrigin(0.5);
 
     const saved = hasSave();
