@@ -13,9 +13,12 @@ let browser,page;
 try{
  browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'}),args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});
  page=await browser.newPage({viewport:{width:1280,height:720}});
- page.on('pageerror',e=>report.errors.push(String(e)));
+ let abortRuntime;
+ const runtimeFailure=new Promise((_,reject)=>{abortRuntime=reject;});
+ runtimeFailure.catch(()=>{});
+ page.on('pageerror',e=>{report.errors.push(e.stack??String(e));abortRuntime(e);});
  await page.addInitScript(()=>{localStorage.setItem('prisma-save-v1',JSON.stringify({finished:true,level:27}));localStorage.removeItem('prisma-part2-v1');});
- const wait=(fn,arg)=>page.waitForFunction(fn,arg,{timeout:90000});
+ const wait=(fn,arg)=>Promise.race([page.waitForFunction(fn,arg,{timeout:90000}),runtimeFailure]);
  const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('prisma-part2-v1')??'{}'));
  const live=(w,n)=>{mark('enter '+w+'-'+n);return wait(([w,n])=>{const g=window.game,s=g.scene.getScene('Part2Pilot');return g.scene.isActive('Part2Pilot')&&g.scene.isActive('Hud')&&s.worldId===w&&s.stage?.id===n&&!!s.player?.body;},[w,n]);};
  const continueResult=async()=>{await wait(()=>{const g=window.game,h=g.scene.getScene('Hud');return g.scene.isActive('Hud')&&h.resultReady===true;});await page.keyboard.press('Enter');};
@@ -73,6 +76,7 @@ try{
    await wait(()=>['exposed','open'].includes(window.game.scene.getScene('Part2Pilot').bossState.phase));
    const h=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');s.hitBoss('staff');return s.bossState.hp;});
    assert.equal(h,hp-i-1);
+   mark('boss hit '+w+'-4',{hp:h});
   }
   await wait(()=>window.game.scene.isActive('Dialogue')||window.game.scene.getScene('Part2Pilot').complete);
   await dialogue();await wait(()=>window.game.scene.getScene('Part2Pilot').complete);

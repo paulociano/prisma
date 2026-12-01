@@ -416,7 +416,8 @@ export class Part2PilotScene extends Phaser.Scene{
   });
   // Route transitions explicitly stop the HUD before restarting or leaving.
   // Do not queue a second HUD stop during shutdown of a restarting scene.
-  this.events.once('shutdown',()=>{this.stopLoops();if(this.talking)this.scene.stop('Dialogue');this.physics.world.resume();});
+  // Arcade Physics shuts down before this listener; the next create() resumes its new world.
+  this.events.once('shutdown',()=>{this.stopLoops();if(this.talking)this.scene.stop('Dialogue');});
   this.scene.launch('Hud',{part2:true});
   playMusic(this,stage.boss?'boss_w'+this.worldId:'w'+this.worldId);
   cam.fadeIn(400);
