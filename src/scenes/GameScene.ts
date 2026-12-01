@@ -150,6 +150,7 @@ export class GameScene extends Phaser.Scene implements EnemyHost {
   private coins = 0;
   private shards = [false, false, false];
   private finished = false;
+  private completionTransition = false;
   private swingHits = new Set<object>();
   private camOffsetX = 0;
   private cameraDirector?:CameraDirector;
@@ -239,6 +240,7 @@ export class GameScene extends Phaser.Scene implements EnemyHost {
     this.coins = 0;
     this.shards = [false, false, false];
     this.finished = false;
+    this.completionTransition = false;
 
     const worldW = this.level.cols * TILE;
     const worldH = this.level.rows * TILE;
@@ -2458,6 +2460,7 @@ export class GameScene extends Phaser.Scene implements EnemyHost {
   }
 
   private die() {
+    if (this.finished || this.player.dead) return;
     recordDeath(this.level.id, this.player.hit.x / TILE);
     this.sfx('death', 0);
     this.player.dead = true;
@@ -2480,10 +2483,13 @@ export class GameScene extends Phaser.Scene implements EnemyHost {
   }
 
   private finish() {
+    if (this.finished || this.player.dead) return;
     if (this.isSub) return this.finishSub();
     this.finished = true;
     this.player.frozen = true;
     this.player.victory = true;
+    this.player.invuln = Number.POSITIVE_INFINITY;
+    this.player.body.setVelocity(0, 0).setAllowGravity(false);
     playMusic(this, 'victory', false);
     this.color.complete();
     this.burst(this.player.hit.x, this.player.hit.y - 40, 60);
@@ -2497,7 +2503,7 @@ export class GameScene extends Phaser.Scene implements EnemyHost {
     const reward=this.boss?wardrobeReward(this.level.world,this.save.completed):undefined;
     if (!this.save.completed.includes(this.level.id)) this.save.completed.push(this.level.id);
     const next = this.levelIndex + 1;
-    this.save.level = next < LEVELS.length ? next : this.levelIndex;
+    this.save.level = Math.max(this.save.level, Math.min(next, LEVELS.length - 1));
     this.persistProgress();
 
     this.events.emit('level-complete', {
@@ -2510,14 +2516,29 @@ export class GameScene extends Phaser.Scene implements EnemyHost {
       wardrobeReward:reward,
       worldName: worldInfo(this.level.world).name,
       nextWorld: STORY[this.level.world]?.nextWorld ?? '',
+      nextLevel: !this.boss && next < LEVELS.length ? LEVELS[next]().id : undefined,
     });
-    this.time.delayedCall(1200, () => {
-      this.input.keyboard!.once('keydown', () => this.toMap());
+  }
+
+  /** Continue a completed regular stage directly, never through its original init data. */
+  continueCompleted() {
+    if (!this.finished || this.isSub || this.completionTransition) return;
+    if (this.boss || this.levelIndex + 1 >= LEVELS.length) { this.toMap(); return; }
+    this.completionTransition = true;
+    const next = this.levelIndex + 1;
+    this.cameras.main.fadeOut(300);
+    this.time.delayedCall(320, () => {
+      this.scene.stop('Hud');
+      this.scene.stop('Dialogue');
+      this.scene.restart({ level: next });
     });
   }
 
   /** Volta para o mapa-múndi com o cursor na próxima fase. */
   toMap() {
+    if (this.completionTransition) return;
+    this.completionTransition = true;
+    const focus = this.finished && !this.isSub ? Math.min(this.levelIndex + 1, LEVELS.length - 1) : this.levelIndex;
     this.cameras.main.fadeOut(300);
     this.time.delayedCall(320, () => {
       this.scene.stop('Hud');
@@ -2526,11 +2547,11 @@ export class GameScene extends Phaser.Scene implements EnemyHost {
         this.scene.start('Cutscene', {
           slides: worldEpilogueWithFallback(this.level.world, (tex) => has(this, tex)),
           next: 'Map',
-          nextData: { focus: this.save.level },
+          nextData: { focus },
           music: 'map',
         });
       }
-      else this.scene.start('WorldMap', { world: this.level.world, focus: this.save.level });
+      else this.scene.start('WorldMap', { world: this.level.world, focus });
     });
   }
 
@@ -2618,8 +2639,9 @@ export class GameScene extends Phaser.Scene implements EnemyHost {
   update(_time: number, deltaMs: number) {
     const dt = Math.min(deltaMs / 1000, 1 / 30);
     this.controls.update();
-    if (this.controls.restartPressed) this.restartLevel();
     if (this.controls.mutePressed) toggleMute(this);
+    if (this.finished) { this.player.update(dt, this.controls); this.color.update(dt); return; }
+    if (this.controls.restartPressed) { this.restartLevel(); return; }
     if (this.controls.pausePressed && !this.finished && !this.scene.isActive('Dialogue')) {
       this.scene.launch('Pause',{part2:false});
       this.scene.pause();

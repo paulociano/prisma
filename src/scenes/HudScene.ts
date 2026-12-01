@@ -3,7 +3,7 @@ import { applyColorblind } from '../systems/Settings';
 import { TouchControls } from '../systems/Touch';
 import { GAME_W, GAME_H } from '../config';
 import { F, has } from '../gfx/art';
-import type { HudState } from './GameScene';
+import type { HudState, GameScene } from './GameScene';
 import type { Part2PilotScene } from './Part2PilotScene';
 import type { LevelData } from '../levels/LevelBuilder';
 
@@ -19,6 +19,7 @@ interface Result {
   wardrobeReward?:string;
   worldName: string;
   nextWorld: string;
+  nextLevel?: string;
 }
 
 // Interface por cima do jogo: corações, faíscas, fragmentos e a tela de fase concluída.
@@ -210,15 +211,33 @@ export class HudScene extends Phaser.Scene {
   }
 
   private showComplete(r: Result) {
-    const bg = this.add.rectangle(GAME_W / 2, GAME_H / 2, 600, 300, 0x2a1840, 0.85).setStrokeStyle(4, 0xffffff, 0.8);
+    if(this.resultShown)return;
+    this.resultShown=true;
+    this.touch?.setVisible(false);
+    const bg = this.add.rectangle(GAME_W / 2, GAME_H / 2, 660, 300, 0x2a1840, 0.85).setStrokeStyle(4, 0xffffff, 0.8);
     const titleText = r.worldDone ? `Mundo ${r.worldDone} restaurado!` : 'A cor voltou!';
     const title = this.add.text(GAME_W / 2, GAME_H / 2 - 90, titleText, this.style(48)).setOrigin(0.5);
     const lines = r.boss
       ? [`A cor voltou ao ${r.worldName}!`, ...(r.wardrobeReward?['Item conquistado: '+r.wardrobeReward]:[]), `Próximo destino: ${r.nextWorld}`]
       : [`Faíscas: ${r.coins}`, `Fragmentos: ${r.shards} / 3`, `Desbotados restaurados: ${r.restored} / ${r.enemies}`];
     const body = this.add.text(GAME_W / 2, GAME_H / 2 + 5, lines.join('\n'), { ...this.style(26), align: 'center', lineSpacing: 8 }).setOrigin(0.5);
-    const hint = this.add.text(GAME_W / 2, GAME_H / 2 + 110, 'Pressione uma tecla para voltar ao mapa', this.style(22)).setOrigin(0.5);
-    this.overlay = this.add.container(0, 0, [bg, title, body, hint]).setAlpha(0);
-    this.tweens.add({ targets: this.overlay, alpha: 1, duration: 500, delay: 600 });
+    const game=this.scene.get('Game') as GameScene;
+    const primary=this.add.text(GAME_W/2+(r.nextLevel?-145:0),GAME_H/2+104,r.nextLevel?'Próxima fase · '+r.nextLevel+' ▶':r.boss?'Continuar história ▶':'Voltar ao mapa',this.style(22)).setOrigin(.5);
+    const secondary=r.nextLevel?this.add.text(GAME_W/2+175,GAME_H/2+104,'Mapa regional',this.style(22)).setOrigin(.5):undefined;
+    this.overlay=this.add.container(0,0,[bg,title,body,primary,...(secondary?[secondary]:[])]).setAlpha(0).setDepth(1000);
+    this.tweens.add({targets:this.overlay,alpha:1,duration:500,delay:600});
+    this.time.delayedCall(1100,()=>{
+      this.resultReady=true;
+      const act=(back:boolean)=>{if(!this.resultReady)return;this.resultReady=false;if(back)game.toMap();else game.continueCompleted();};
+      const next=()=>act(false),back=()=>act(true);
+      primary.setInteractive({useHandCursor:true}).on('pointerdown',next);
+      secondary?.setInteractive({useHandCursor:true}).on('pointerdown',back);
+      this.input.keyboard!.once('keydown-ENTER',next);
+      this.input.keyboard!.once('keydown-SPACE',next);
+      this.input.keyboard!.once('keydown-ESC',back);
+      const pad=(_p:Phaser.Input.Gamepad.Gamepad,b:Phaser.Input.Gamepad.Button)=>{if(b.index===0)next();else if(b.index===1)back();};
+      this.input.gamepad?.on('down',pad);
+      this.events.once('shutdown',()=>{this.input.keyboard?.off('keydown-ENTER',next);this.input.keyboard?.off('keydown-SPACE',next);this.input.keyboard?.off('keydown-ESC',back);this.input.gamepad?.off('down',pad);});
+    });
   }
 }

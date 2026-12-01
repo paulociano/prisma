@@ -132,6 +132,18 @@ try{
    },shard);
    assert.ok(persistence.memory&&persistence.stored,'shard save '+JSON.stringify(persistence));
    mark('shard-save',{fixture:shard,persistence,...await state()});
+   // Actual exit overlap; verify victory locks restart and both UI input paths advance.
+   const exit=await page.evaluate(()=>{const s=window.game.scene.getScene('Game'),z=s.props.getChildren().find(z=>z.getData('kind')==='exit');return z?{x:z.x,y:z.y}:null;});
+   assert.ok(exit,'Missing main exit');
+   await fixture(exit.x,exit.y);
+   await wait(()=>window.game.scene.getScene('Game').finished&&window.game.scene.getScene('Hud').resultReady);
+   await page.keyboard.press('r');
+   await page.waitForTimeout(400);
+   assert.ok(await page.evaluate(()=>window.game.scene.getScene('Game').finished&&window.game.scene.getScene('Game').level.id==='1-1'),'R must not restart completed stage');
+   if(organic)await page.mouse.click(495,464);else await page.keyboard.press('Enter');
+   await wait(()=>{const g=window.game,s=g.scene.getScene('Game');return g.scene.isActive('Game')&&s.level?.id==='1-2'&&g.scene.isActive('Hud')&&!s.finished;});
+   assert.ok(await page.evaluate(()=>{const p=JSON.parse(localStorage.getItem('prisma-save-v1'));return p.completed.includes('1-1')&&p.level>=1;}));
+   mark('advance-1-2',{input:organic?'click':'enter',...await state()});
    assert.deepEqual(result.errors,[]);
    result.passed=true;save();
   }catch(e){result.passed=false;result.error=String(e);save();await page.screenshot({path:out+'/'+name+'-failure.png'}).catch(()=>{});throw e;}
