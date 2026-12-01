@@ -52,6 +52,15 @@ jobs:
           name: opal-alpha-report
           path: .debug/opal-alpha-report.json
       - run: npm run build
+      - name: Nexus 3D focused browser smoke
+        run: npm run test:nexus-3d-play
+        timeout-minutes: 5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prisma-nexus-3d-play
+          path: .debug/nexus-3d-play
+          if-no-files-found: warn
       - run: npm run test:save
       - run: npm run test:input
       - run: npm run test:levels
