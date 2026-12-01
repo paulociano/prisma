@@ -8,6 +8,7 @@ import { WORLDS } from '../levels/worlds';
 import { playMusic, playSfx } from '../systems/Audio';
 import { isTouchDevice } from '../systems/Touch';
 import { PENNANTS } from '../story/pennants';
+import {stageShardCount} from '../levels/part2Collectibles';
 import { ensureWorld } from '../systems/Loader';
 import { loadSave, type SaveData } from '../systems/Save';
 import { Ambient } from '../systems/Ambient';
@@ -186,8 +187,8 @@ export class MapScene extends Phaser.Scene {
       }
       const items: Phaser.GameObjects.GameObject[] = [bg, icon, name];
       if (!l.boss && open) {
-        const got=this.chapter===2?Number(this.progress.explorationFragments.includes(l.id)):(this.save.shards[l.id]??[]).filter(Boolean).length;
-        items.push(this.add.text(x - cw / 2 + 76, y + 18, `◆ ${got}/${this.chapter===2?1:3}${this.chapter===1&&this.save.secrets[l.id] ? '  ✦' : ''}`, { ...textStyle(20, selected ? '#7a3cc0' : '#c9b6ff'), strokeThickness: selected ? 0 : 3 }));
+        const got=this.chapter===2?stageShardCount(this.progress.opalShards,l.world,l.stage):(this.save.shards[l.id]??[]).filter(Boolean).length;
+        items.push(this.add.text(x - cw / 2 + 76, y + 18, `◆ ${got}/3${this.chapter===1&&this.save.secrets[l.id] ? '  ✦' : ''}`, { ...textStyle(20, selected ? '#7a3cc0' : '#c9b6ff'), strokeThickness: selected ? 0 : 3 }));
       }
       if (open) bg.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.enterWorld(l.index));
       this.cards.add(items);
