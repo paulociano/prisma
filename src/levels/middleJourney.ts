@@ -11,7 +11,7 @@ const plans:Record<number,readonly (readonly Seed[])[]>={
  10:[
  [[0,150,700,578,'Trilha luminosa','Observe a mudança de brilho das plataformas.'],[960,1060,1710,578,'Bosque dos ecos','Use as luzes para encontrar a passagem segura.'],[1990,2100,3180,578,'Jardim dos vagalumes','Ilumine a última clareira.']],
  [[0,150,720,578,'Primeiras raízes','Aguarde a raiz móvel se aproximar.'],[1180,1290,1870,578,'Raízes vivas','Atravesse a copa e restaure a passagem.'],[2310,2420,3500,578,'Copa do despertar','Siga a trilha luminosa até o portal.']],
- [[0,150,590,410,'Primeira luz','Aproxime-se do cristal na plataforma elevada.'],[940,1040,1430,420,'Coração da clareira','Ilumine o segundo cristal com o bastão.'],[1910,2020,3330,410,'Clareira das sete luzes','Atravesse as plataformas luminosas até o último cristal.']]
+ [[0,150,590,403,'Primeira luz','Aproxime-se do cristal na plataforma elevada.'],[940,1040,1430,408,'Coração da clareira','Ilumine o segundo cristal com o bastão.'],[1910,2020,3330,403,'Clareira das sete luzes','Atravesse as plataformas luminosas até o último cristal.']]
  ],
  11:[
  [[0,150,720,578,'Costa das marés','Observe as mudanças de maré antes da primeira travessia.'],[1050,1160,1750,578,'Jardim das pérolas','Nade e use as plataformas flutuantes.'],[2150,2260,3180,578,'Praia livre','Ilumine a última passagem da costa.']],
