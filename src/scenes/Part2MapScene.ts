@@ -7,7 +7,7 @@ export class Part2MapScene extends Phaser.Scene{
  constructor(){super('Part2Map');}
  create(data:{opal?:boolean;world?:number}={}){
   if(!part2Unlocked(loadSave())){this.scene.start('Map');return;}
-  ensureWorld(this,8,()=>{if(data.world&&data.world>=8&&data.world<=11)ensureWorld(this,data.world,()=>this.scene.start('WorldMap',{chapter:2,world:data.world}));else this.scene.start('Map',{chapter:2});});
+  ensureWorld(this,8,()=>{if(data.world&&data.world>=8&&data.world<=14)ensureWorld(this,data.world,()=>this.scene.start('WorldMap',{chapter:2,world:data.world}));else this.scene.start('Map',{chapter:2});});
  }
 }
 export function enterPart2(scene:Phaser.Scene){
