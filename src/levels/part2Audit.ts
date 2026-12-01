@@ -5,7 +5,8 @@ import {GROVE_STAGES} from './grove';
 import {JADE_STAGES} from './jade';
 import {MERCURY_STAGES} from './mercury';
 import {hasFooting,overlaps,safeAnchor} from './part2Geometry';
-const packs=[OPAL_STAGES,AMBER_STAGES,GROVE_STAGES,JADE_STAGES,MERCURY_STAGES];
+import {OBSIDIAN_STAGES,NEXUS_STAGES} from './finalWorlds';
+const packs=[OPAL_STAGES,AMBER_STAGES,GROVE_STAGES,JADE_STAGES,MERCURY_STAGES,OBSIDIAN_STAGES,NEXUS_STAGES];
 export function auditPart2(){
  return packs.flatMap((pack,w)=>pack.map(stage=>{
   const issues:string[]=[];const slabs=stage.slabs;
