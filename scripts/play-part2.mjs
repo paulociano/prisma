@@ -1,0 +1,91 @@
+// Browser integration smoke for all 28 stages using production bundle.
+ // Position fixtures and direct boss hit calls intentionally do NOT prove manual traversal or combat difficulty.
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {preview} from 'vite';
+import {chromium} from 'playwright-core';
+const out='.debug/part2-play';fs.mkdirSync(out,{recursive:true});
+const report={scope:'28 stages, actual runtime progression with controlled positioning and boss-hit fixtures',steps:[],errors:[]};
+const save=()=>fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));
+const mark=(step,data={})=>{report.steps.push({step,...data});save();};
+const server=await preview({preview:{port:5204,strictPort:true},logLevel:'error'});
+let browser,page;
+try{
+ browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'}),args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});
+ page=await browser.newPage({viewport:{width:1280,height:720}});
+ page.on('pageerror',e=>report.errors.push(String(e)));
+ await page.addInitScript(()=>{localStorage.setItem('prisma-save-v1',JSON.stringify({finished:true,level:27}));localStorage.removeItem('prisma-part2-v1');});
+ const wait=(fn,arg)=>page.waitForFunction(fn,arg,{timeout:90000});
+ const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('prisma-part2-v1')??'{}'));
+ const live=(w,n)=>wait(([w,n])=>{const g=window.game,s=g.scene.getScene('Part2Pilot');return g.scene.isActive('Part2Pilot')&&g.scene.isActive('Hud')&&s.worldId===w&&s.stage?.id===n&&!!s.player?.body;},[w,n]);
+ const move=async(x,y)=>page.evaluate(({x,y})=>{const s=window.game.scene.getScene('Part2Pilot');s.player.respawn(x,y);s.player.invuln=120;},{x,y});
+ const dialogue=async()=>{for(let i=0;i<40&&await page.evaluate(()=>window.game.scene.isActive('Dialogue'));i++){await page.keyboard.press('Enter');await page.waitForTimeout(120);}await wait(()=>!window.game.scene.isActive('Dialogue'));};
+ const clearedKeys=['opalPreviewCleared','amberPreviewCleared','grovePreviewCleared','jadePreviewCleared','mercuryPreviewCleared','obsidianCleared','nexusCleared'];
+ await page.goto('http://localhost:5204/?debug');
+ await wait(()=>window.game?.scene.isActive('Title'));
+ await page.waitForTimeout(600);
+ await page.keyboard.press('Enter');
+ await wait(()=>{const hasText=o=>o.text?.includes('PRISMA II')||o.list?.some(hasText);return window.game.scene.getScene('Title').children.list.some(hasText);});
+ await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
+ for(let w=8;w<=14;w++){
+  await wait(w=>{const g=window.game,m=g.scene.getScene('Map');return g.scene.isActive('Map')&&m.chapter===2&&m.cursor===(w-1)*4;},w);
+  await page.keyboard.press('Enter');
+  await wait(w=>window.game.scene.isActive('WorldMap')&&window.game.scene.getScene('WorldMap').world===w,w);
+  await page.keyboard.press('Enter');
+  for(let n=1;n<=3;n++){
+   await live(w,n);
+   await wait(()=>window.game.scene.getScene('Part2Pilot').player.onGround);
+   const route=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');return {acts:s.stage.journey,exit:s.stage.exit,coins:s.status.coinTotal,shards:s.status.shardTotal,gates:s.journeyGates.length};});
+   assert.equal(route.acts.length,3);assert.equal(route.gates,2);assert.equal(route.shards,3);assert.ok(route.coins>0);
+   await move(route.exit,594);await page.waitForTimeout(180);
+   assert.equal(await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').complete),false,'premature exit');
+   await move(route.acts[2].relay.x,route.acts[2].relay.y+16);await page.waitForTimeout(180);
+   assert.equal(await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').lit.length),0,'future relay bypass');
+   const pickups=await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').opalPickups.filter(p=>!p.collected).map(({x,y,id,kind})=>({x,y,id,kind})));
+   const coin=pickups.find(p=>p.kind==='coin');assert.ok(coin);await move(coin.x,coin.y);
+   await wait(()=>window.game.scene.getScene('Part2Pilot').status.coins>0);
+   for(const [i,a] of route.acts.entries()){
+    await move(a.checkpoint.x,a.checkpoint.y-46);
+    await wait(()=>window.game.scene.getScene('Part2Pilot').player.onGround);
+    await move(a.relay.x,a.relay.y+16);
+    await wait(i=>window.game.scene.getScene('Part2Pilot').lit.length===i+1,i);
+    if(i<2)await wait(i=>window.game.scene.getScene('Part2Pilot').journeyGates[i].open,i);
+   }
+   for(const p of pickups.filter(p=>p.kind==='shard')){
+    await move(p.x,p.y);
+    await wait(id=>JSON.parse(localStorage.getItem('prisma-part2-v1')??'{}').opalShards?.includes(id),p.id);
+   }
+   await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').recoverCheckpoint());
+   assert.equal(await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').lit.length),3,'checkpoint lost restored relays');
+   await move(route.exit,594);await wait(()=>window.game.scene.getScene('Part2Pilot').complete);
+   assert.ok((await read())[clearedKeys[w-8]].includes(n));
+   mark('route '+w+'-'+n,{coins:route.coins,shards:route.shards});
+   await page.screenshot({path:out+'/'+w+'-'+n+'.png'});
+   await page.waitForTimeout(1450);await page.keyboard.press('Enter');
+  }
+  await live(w,4);await dialogue();
+  await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');s.player.invuln=120;});
+  const hp=await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').bossState.hp);
+  for(let i=0;i<hp;i++){
+   // Restore sanctuary relays using the actual activation function when required.
+   await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');for(const r of s.relays)s.activateNearby(r.spec.x,r.spec.y,5);});
+   await wait(()=>['exposed','open'].includes(window.game.scene.getScene('Part2Pilot').bossState.phase));
+   const h=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');s.hitBoss('staff');return s.bossState.hp;});
+   assert.equal(h,hp-i-1);
+  }
+  await wait(()=>window.game.scene.isActive('Dialogue')||window.game.scene.getScene('Part2Pilot').complete);
+  await dialogue();await wait(()=>window.game.scene.getScene('Part2Pilot').complete);
+  const p=await read();assert.ok(p.completedWorlds.includes(w));assert.ok(p[clearedKeys[w-8]].includes(4));
+  mark('boss '+w+'-4',{memory:p.completedWorlds.length});
+  await page.screenshot({path:out+'/'+w+'-4.png'});
+  await page.waitForTimeout(1450);await page.keyboard.press('Enter');
+  await wait(()=>window.game.scene.isActive('Cutscene'));
+  const slides=await page.evaluate(()=>window.game.scene.getScene('Cutscene').slides.map(s=>s.tex));
+  assert.deepEqual(slides,['cs_w'+w+'_outro','cs_w'+w+'_reward','cs_w'+w+'_transition']);
+  mark('cutscene '+w,{slides});
+  await page.keyboard.press('Escape');await wait(()=>window.game.scene.isActive('Map'));
+ }
+ const final=await read();assert.deepEqual(final.completedWorlds,[8,9,10,11,12,13,14]);assert.equal(final.opalShards.length,63);assert.deepEqual(report.errors,[]);
+ report.passed=true;report.final=final;save();
+}catch(e){report.passed=false;report.failure=String(e);save();if(page)await page.screenshot({path:out+'/failure.png'}).catch(()=>{});throw e;}
+finally{await browser?.close();await new Promise(resolve=>server.httpServer.close(resolve));}
