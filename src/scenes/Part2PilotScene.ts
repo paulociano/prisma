@@ -27,6 +27,7 @@ import {routeBalance,canWarn,checkpointHealth,nearestObjective,objectiveDirectio
 import type {Line} from './DialogueScene';
 import {decorFits,surfaceArtHeight,oneWayLanding,restorationQuota,safeAnchor} from '../levels/part2Geometry';
 import {paintPart2Land} from '../gfx/Part2Land';
+import {middleShardAnchors} from '../levels/part2Collectibles';
 import {nextAct,activateJourney,journeyComplete,opalRestoredBridges,opalShardAnchors,restoredSector,type RestoredBridge,type OpalAct} from '../levels/opalJourney';
 import {galleryAt,galleryGateOpen,galleryLinks,galleryLinkDestination,type GalleryLink,type GalleryRow,type GalleryCheckpoint} from '../levels/opalSwitchback';
 import {opalStage,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,surfaceCheckpointAt,opalSegmentBlocked,crownPattern,crownTargets,crownDangerAt,caveAt,caveHatch,cavePortalDestination,relayAvailable,type OpalCave,type OpalStage,type CrownState,type OpalHazard,type OpalPortal} from '../levels/opal';
@@ -285,9 +286,9 @@ export class Part2PilotScene extends Phaser.Scene{
    }else{
     this.add.rectangle(stage.checkpoint,565,16,150,0xebe8ff).setDepth(3);
     this.checkpointMark=this.add.text(stage.checkpoint,485,'✦',textStyle(30,'#c6f4ff')).setOrigin(.5);
-    this.exitGate=this.add.rectangle(stage.exit,565,76,150,0x817491,.55).setStrokeStyle(4,0xffffff);
+    this.exitPortal=this.add.image(stage.exit,640,'blk_portal').setOrigin(.5,1).setDisplaySize(96,145).setDepth(3).setTint(0x8591ae).setAlpha(.55);
    }
-   this.exitLabel=this.add.text(stage.exit,stage.journey?420:468,'PORTAL FECHADO',textStyle(16)).setOrigin(.5).setDepth(6);
+   this.exitLabel=this.add.text(stage.exit,420,'PORTAL FECHADO',textStyle(16)).setOrigin(.5).setDepth(6);
    for(const wind of stage.winds){
     const bottom=wind.maxY??640,top=wind.minY??50;
     if(!stage.journey)this.add.rectangle((wind.from+wind.to)/2,(top+bottom)/2,wind.to-wind.from,bottom-top,0xb5dffa,.075);
@@ -342,9 +343,9 @@ export class Part2PilotScene extends Phaser.Scene{
    }
   }
   for(const spec of (this.worldId===8||stage.journey)?(stage.relays??[]):[]){const view=this.add.rectangle(spec.x,spec.y,26,40,0x514072).setAngle(45).setStrokeStyle(3,0xd5c4ff).setDepth(6);this.relays.push({spec,view});}
-  if(stage.journey){
+  if(!stage.boss){
    const previousShards=new Set(loadPart2().opalShards??[]);
-   const anchors=this.worldId===13||this.worldId===14?finalShardAnchors(this.worldId,stage.id):opalShardAnchors(stage.id);
+   const anchors=this.worldId===13||this.worldId===14?finalShardAnchors(this.worldId,stage.id):this.worldId===8?opalShardAnchors(stage.id):middleShardAnchors(this.worldId,stage.id);
    const addPickup=(x:number,y:number,kind:'coin'|'shard',id?:string)=>{
     const frame=kind==='coin'?F.collectibles.coin[0]:F.collectibles.shard;
     const art=has(this,'collectibles')&&this.textures.get('collectibles').has(String(frame));
@@ -355,13 +356,13 @@ export class Part2PilotScene extends Phaser.Scene{
     if(collected){view.setVisible(false);this.shards++;}
     this.opalPickups.push({x,y,kind,id,view,collected});
    };
-   const blocked=(x:number,y:number)=>stage.slabs.some(s=>x>s.x-18&&x<s.x+s.w+18&&y>s.y-18&&y<s.y+s.h+18);
+   const blocked=(x:number,y:number)=>[...stage.slabs,...(this.branch?.slabs??[])].some(s=>x>s.x-18&&x<s.x+s.w+18&&y>s.y-18&&y<s.y+s.h+18);
    for(const slab of stage.slabs){
     if(slab.breakable)continue;
-    const count=Math.min(5,Math.max(1,Math.floor(slab.w/90)));
+    const count=Math.min(48,Math.max(1,Math.floor(slab.w/90)));
     for(let i=0;i<count;i++){
      const x=slab.x+slab.w*(i+1)/(count+1),y=slab.y-48;
-     if(x<250||anchors.some(a=>Math.hypot(x-a.x,y-a.y)<42)||Math.abs(x-stage.exit)<110||blocked(x,y)||stage.journey.some(a=>Math.abs(x-a.end)<85||Math.hypot(x-a.relay.x,y-a.relay.y)<90)||stage.hazards?.some(h=>Math.abs(x-h.x)<h.width/2+35&&Math.abs(y-(h.y??640))<100))continue;
+     if(x<250||anchors.some(a=>Math.hypot(x-a.x,y-a.y)<42)||Math.abs(x-stage.exit)<110||blocked(x,y)||stage.journey?.some(a=>Math.abs(x-a.end)<85)||this.relays.some(r=>Math.hypot(x-r.spec.x,y-r.spec.y)<90)||amber?.vents.some(v=>Math.abs(x-v.x)<v.width/2+25&&y>500)||stage.hazards?.some(h=>Math.abs(x-h.x)<h.width/2+35&&Math.abs(y-(h.y??640))<100))continue;
      addPickup(x,y,'coin');
     }
    }
@@ -790,8 +791,8 @@ export class Part2PilotScene extends Phaser.Scene{
   }
   const left=Math.max(0,this.requiredRestored-this.foes.filter(f=>f.restored).length),unlit=this.relays.filter(r=>!this.lit.includes(r.spec.id)).length;
   const ready=this.stage.journey?journeyComplete(this.stage.journey,this.lit):left===0&&relaysReady(this.relays.map(r=>r.spec),this.lit);
-  if(!this.stage.boss){this.exitGate?.setFillStyle(ready?0x9de7f5:0x817491,.55);this.exitLabel?.setText(ready?(this.stage.journey?'SAÍDA DA FASE ↓':'PORTAL ABERTO'):(this.stage.journey?'PORTAL FINAL · '+this.lit.length+'/'+this.stage.journey.length+' cristais':left?'Restaurar: '+left:'Cristais: '+unlit));if(this.exitPortal){const frame='blk_portal'+Math.floor(this.t*8)%PORTAL_FRAMES;if(ready&&has(this,frame))this.exitPortal.setTexture(frame).setDisplaySize(this.stage.journey?144:96,this.stage.journey?192:145);this.exitPortal.setAlpha(ready?1:.55);if(ready)this.exitPortal.clearTint();}}
-  if(this.bossState?.phase==='restored'||(!this.stage.boss&&ready&&(this.stage.journey?(Math.abs(p.hit.x-this.stage.exit)<85&&p.body.bottom>=500&&p.body.bottom<=665):(Math.abs(p.hit.x-this.stage.exit)<60&&p.onGround&&Math.abs(p.body.bottom-640)<25)))){if(!this.stage.boss)playSfx(this,'part2_portal',0);this.finishRoute();}
+  if(!this.stage.boss){this.exitGate?.setFillStyle(ready?0x9de7f5:0x817491,.55);this.exitLabel?.setText(ready?'SAÍDA DA FASE ↓':(this.stage.journey?'PORTAL FINAL · '+this.lit.length+'/'+this.stage.journey.length+' cristais':left?'Restaurar: '+left:'Cristais: '+unlit));if(this.exitPortal){const frame='blk_portal'+Math.floor(this.t*8)%PORTAL_FRAMES;if(ready&&has(this,frame))this.exitPortal.setTexture(frame).setDisplaySize(144,192);this.exitPortal.setAlpha(ready?1:.55);if(ready)this.exitPortal.clearTint();}}
+  if(this.bossState?.phase==='restored'||(!this.stage.boss&&ready&&(this.stage.journey?(Math.abs(p.hit.x-this.stage.exit)<85&&p.body.bottom>=500&&p.body.bottom<=665):(Math.abs(p.hit.x-this.stage.exit)<85&&p.body.bottom>=500&&p.body.bottom<=665)))){if(!this.stage.boss)playSfx(this,'part2_portal',0);this.finishRoute();}
   else this.syncLoops();
  }
  private updateJourney(){
