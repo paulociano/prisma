@@ -40,7 +40,9 @@ try{
  await wait(()=>!window.game.scene.getScene('Title').cameras.main.fadeEffect.isRunning);
  mark('chapter menu ready',await snapshot());
  // Pointer focus and keyboard selection must share one visible focus owner.
- await page.mouse.move(490,500);
+ const canvas=await page.locator('#game canvas').boundingBox();assert.ok(canvas);
+ await page.mouse.move(canvas.x+490*canvas.width/1280,canvas.y+500*canvas.height/720);
+ await wait(()=>window.game.scene.getScene('Title').children.list.some(o=>o.y===500&&o.getData?.('menuFocused')===true));
  const focusState=await page.evaluate(()=>window.game.scene.getScene('Title').children.list.filter(o=>o.getData?.('menuFocused')===true).map(o=>o.y));
  assert.deepEqual(focusState,[500]);mark('shared visible menu focus',{focusState});
  await clickGame(490,500);

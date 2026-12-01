@@ -76,7 +76,6 @@ export function menuNav(scene: Phaser.Scene, buttons: Button[], start = 0) {
   if(!buttons.length)return {focus:(_n:number)=>{}};
   let i = start;
   const focus = (n: number, quiet = false) => {
-    if(!scene.sys.isActive())return;
     if (!quiet&&n!==i) playSfx(scene, 'menu_move');
     i = (n + buttons.length) % buttons.length;
     buttons.forEach((b, k) => b.setFocus(k === i));
@@ -84,7 +83,7 @@ export function menuNav(scene: Phaser.Scene, buttons: Button[], start = 0) {
   buttons.forEach((b,k)=>{b.root.emit('menu-managed');b.root.on('pointerover',()=>focus(k,true));b.root.on('pointerdown',()=>focus(k,true));});
   focus(i, true);
   const kb = scene.input.keyboard!;
-  const navigate = (dir: number, event: KeyboardEvent) => { if (!event.repeat) focus(i + dir); };
+  const navigate = (dir: number, event: KeyboardEvent) => { if (!event.repeat&&scene.sys.isActive()) focus(i + dir); };
   kb.on('keydown-UP', (event: KeyboardEvent) => navigate(-1, event));
   kb.on('keydown-W', (event: KeyboardEvent) => navigate(-1, event));
   kb.on('keydown-DOWN', (event: KeyboardEvent) => navigate(1, event));

@@ -20,7 +20,7 @@ export class Nexus3D{
  constructor(size=384){
   this.disposed=false;this.resources=[];this.renderer=null;
   try{
-   const renderer=this.renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:true,powerPreference:'low-power'});
+   const renderer=this.renderer=new THREE.WebGLRenderer({alpha:true,antialias:size>=384,premultipliedAlpha:true,preserveDrawingBuffer:false,powerPreference:'low-power'});
    renderer.setPixelRatio(1);renderer.setSize(size,size,false);renderer.setClearColor(0x000000,0);
    renderer.outputColorSpace=THREE.SRGBColorSpace;
    const scene=this.scene=new THREE.Scene();
