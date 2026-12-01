@@ -108,6 +108,7 @@ const CPS = 45; // letras por segundo
 export class DialogueScene extends Phaser.Scene {
   private lines: Line[] = [];
   private index = 0;
+  private closing = false;
   private shown = 0;
   private onDone?: () => void;
   private portrait!: Phaser.GameObjects.Image;
@@ -123,10 +124,13 @@ export class DialogueScene extends Phaser.Scene {
     this.lines = data.lines;
     this.onDone = data.onDone;
     this.index = 0;
+    this.shown = 0;
+    this.closing = false;
     this.autoT=0;
   }
 
   create() {
+    if(!this.lines.length){this.finish();return;}
     applyColorblind(this);
     // caixa no topo: a cena (quem está falando) continua visível embaixo
     const boxW = 1120, boxH = getSettings().largeText?244:210, x = GAME_W / 2, y = boxH / 2 + 24;
@@ -152,11 +156,20 @@ export class DialogueScene extends Phaser.Scene {
     if(!getSettings().reduceMotion)this.tweens.add({ targets: this.arrow, y: this.arrow.y + 6, duration: 400, yoyo: true, repeat: -1 });
 
     const kb = this.input.keyboard!;
-    for (const k of ['SPACE', 'Z', 'X', 'J', 'K', 'C', 'ENTER', 'UP', 'W']) kb.on(`keydown-${k}`, () => this.advance());
-    this.input.on('pointerdown', () => this.advance());
-    const pad=(_p:Phaser.Input.Gamepad.Gamepad,b:Phaser.Input.Gamepad.Button)=>{if(b.index===0&&this.sys.isActive())this.advance();};
+    const keys=['SPACE','Z','X','J','K','C','ENTER','UP','W'];
+    const key=(event:KeyboardEvent)=>{if(!event.repeat)this.advance();};
+    const pointer=()=>this.advance();
+    for(const k of keys)kb.on(`keydown-${k}`,key);
+    this.input.on('pointerdown',pointer);
+    const pad=(_p:Phaser.Input.Gamepad.Gamepad,b:Phaser.Input.Gamepad.Button)=>{if(b.index===0)this.advance();};
     this.input.gamepad?.on('down',pad);
-    this.events.once('shutdown',()=>this.input.gamepad?.off('down',pad));
+    this.events.once('shutdown',()=>{
+      this.closing=true;
+      this.onDone=undefined;
+      for(const k of keys)kb.off(`keydown-${k}`,key);
+      this.input.off('pointerdown',pointer);
+      this.input.gamepad?.off('down',pad);
+    });
 
     this.showLine();
   }
@@ -177,24 +190,36 @@ export class DialogueScene extends Phaser.Scene {
 
   private autoT = 0;
 
+  private finish() {
+    // Phaser may defer scene.stop until the next scene-manager update.
+    // Consume completion before requesting stop; queued input must be harmless.
+    if(this.closing)return;
+    this.closing=true;
+    const done=this.onDone;
+    this.onDone=undefined;
+    this.scene.stop();
+    done?.();
+  }
+
   private advance() {
-    this.autoT = 0;
-    const line = this.lines[this.index];
-    if (this.shown < line.text.length) {
-      this.shown = line.text.length; // primeiro toque completa a frase
+    if(this.closing||!this.sys.isActive())return;
+    const line=this.lines[this.index];
+    if(!line){this.finish();return;}
+    this.autoT=0;
+    if(this.shown<line.text.length){
+      this.shown=line.text.length;
+      this.bodyText.setText(line.text);
+      this.arrow.setVisible(true);
       return;
     }
     this.index++;
-    playSfx(this, 'dialogue_blip', 120);
-    if (this.index >= this.lines.length) {
-      this.scene.stop();
-      this.onDone?.();
-      return;
-    }
+    playSfx(this,'dialogue_blip',120);
+    if(this.index>=this.lines.length){this.finish();return;}
     this.showLine();
   }
 
   update(_t: number, dtMs: number) {
+    if(this.closing)return;
     const line = this.lines[this.index];
     if (!line) return;
     if (this.shown < line.text.length) this.shown = Math.min(line.text.length, this.shown + (CPS * dtMs) / 1000);

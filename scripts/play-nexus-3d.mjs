@@ -82,6 +82,22 @@ try{
  await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').leave());
  await wait(()=>window.game.scene.isActive('WorldMap'));
  assert.equal(await page.evaluate(()=>window.game.textures.exists('prisma-nexus-3d-runtime')),false);
+ // Reproduce two advances on the last line before Phaser processes scene.stop.
+ // Also reopen the same scene to verify shutdown cleanup and callback consumption.
+ for(let round=1;round<=2;round++){
+  await page.evaluate(()=>{
+   const map=window.game.scene.getScene('WorldMap');
+   map.scene.launch('Dialogue',{lines:[{who:'iris2',mood:'happy',text:'Luz.'}],onDone:()=>map.data.set('dialogueRegressionDone',(map.data.get('dialogueRegressionDone')??0)+1)});
+  });
+  await wait(()=>{const g=window.game,d=g.scene.getScene('Dialogue');return g.scene.isActive('Dialogue')&&d.bodyText?.text==='Luz.';});
+  await page.evaluate(()=>{
+   const d=window.game.scene.getScene('Dialogue');
+   d.advance();d.advance();d.advance();
+  });
+  await wait(()=>!window.game.scene.isActive('Dialogue'));
+  assert.equal(await page.evaluate(()=>window.game.scene.getScene('WorldMap').data.get('dialogueRegressionDone')),round,'dialogue completion must fire exactly once per launch');
+ }
+ mark('dialogue duplicate advance and relaunch safe',{rounds:2,callbacks:2});
  assert.deepEqual(report.errors,[]);report.passed=true;save();
 }catch(error){report.passed=false;report.failure=String(error);if(page){report.snapshot=await page.evaluate(()=>{const g=window.game;if(!g)return {game:false};const m=g.scene.getScene('Map'),s=g.scene.getScene('Part2Pilot');return {active:g.scene.getScenes(true).map(x=>x.sys.settings.key),chapter:m.chapter,cursor:m.cursor,world:s.worldId,stage:s.stage?.id,phase:s.bossState?.phase,model:!!s.nexus3D,save:localStorage.getItem('prisma-part2-v1')};}).catch(e=>({error:String(e)}));console.error('[nexus-3d] failure',JSON.stringify({snapshot:report.snapshot,errors:report.errors,warnings:report.warnings}));await page.screenshot({path:out+'/failure.png'}).catch(()=>{});}save();throw error;}
 finally{await browser?.close();await new Promise(resolve=>server.httpServer.close(resolve));}
