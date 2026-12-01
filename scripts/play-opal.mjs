@@ -20,7 +20,7 @@ try{
  });
  const wait=(fn,arg)=>page.waitForFunction(fn,arg,{timeout:60000});
  const mark=(step,data={})=>{report.steps.push({step,...data});save();};
- const state=()=>page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot'),p=s.player;return {stage:s.stage.id,x:p.hit.x,y:p.hit.y,feet:p.body.bottom,ground:p.onGround,hp:p.hp,zoom:s.cameras.main.zoom,gates:s.galleryGates.length,foes:s.foes.length,relays:s.relays.length,depth:s.stage.depth??720};});
+ const state=()=>page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot'),p=s.player;return {stage:s.stage.id,x:p.hit.x,y:p.hit.y,feet:p.body.bottom,ground:p.onGround,hp:p.hp,zoom:s.cameras.main.zoom,gates:s.journeyGates.length,foes:s.foes.length,relays:s.relays.length,depth:s.stage.depth??720};});
  const ground=()=>wait(()=>{const s=window.game.scene.getScene('Part2Pilot'),p=s.player;return p&&!p.frozen&&p.onGround&&Math.abs(p.body.velocity.y)<5;});
  const groundAt=y=>wait(y=>{const p=window.game.scene.getScene('Part2Pilot').player;return p.onGround&&Math.abs(p.body.bottom-y)<8&&Math.abs(p.body.velocity.y)<5;},y);
  const active=id=>wait(id=>{const g=window.game,s=g.scene.getScene('Part2Pilot');return g.scene.isActive('Part2Pilot')&&g.scene.isActive('Hud')&&s.stage?.id===id&&!!s.player?.body;},id);
@@ -39,7 +39,7 @@ try{
  await page.screenshot({path:out+'/map.png'});mark('real title to chapter II to regional map',{points});
  await page.keyboard.press('Enter');await active(1);await ground();
  for(const id of [1,2,3]){
-  const initial=await state();assert.equal(initial.stage,id);assert.equal(initial.gates,0);mark('8-'+id+' initial',initial);
+  const initial=await state();assert.equal(initial.stage,id);assert.equal(initial.gates,2);mark('8-'+id+' initial',initial);
   const route=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');return {acts:s.stage.journey,exit:s.stage.exit};});
   assert.equal(route.acts.length,3);
   if(id===1){
@@ -68,8 +68,7 @@ try{
   mark('exit portal and saved progression',{stage:id,saved:saved.opalPreviewCleared});
   await page.screenshot({path:out+'/8-'+id+'-complete.png'});
   await page.waitForTimeout(1600);await page.keyboard.press('Enter');
-  await wait(()=>window.game.scene.isActive('WorldMap'));
-  await page.keyboard.press('Enter');await active(id+1);
+  await active(id+1);
  }
  for(let n=0;n<12&&await page.evaluate(()=>window.game.scene.isActive('Dialogue'));n++){await page.keyboard.press('Enter');await page.waitForTimeout(200);}
  await wait(()=>!window.game.scene.isActive('Dialogue'));
