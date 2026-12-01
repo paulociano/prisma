@@ -61,6 +61,16 @@ jobs:
           name: prisma-nexus-3d-play
           path: .debug/nexus-3d-play
           if-no-files-found: warn
+      - name: Chapter II full integration gate before merge
+        if: github.event_name == 'pull_request'
+        run: npm run test:part2-play
+        timeout-minutes: 20
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'pull_request'
+        with:
+          name: prisma-part2-play-pr
+          path: .debug/part2-play
+          if-no-files-found: warn
       - run: npm run test:save
       - run: npm run test:input
       - run: npm run test:levels

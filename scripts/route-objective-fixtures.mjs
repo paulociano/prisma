@@ -2,17 +2,23 @@
 // Rescue fixtures call the real restore() with its normal defense checks.
 export async function exerciseRouteObjective(page,wait,move,mode){
  if(mode==='flight'){
-  const wind=await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').stage.winds[0]);
-  await move(wind.from+100,110);
-  await page.keyboard.down('Space');
-  try{await wait(()=>window.game.scene.getScene('Part2Pilot').routeFinished);}
-  finally{await page.keyboard.up('Space');}
+  const winds=await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').stage.winds);
+  for(const [i,wind] of winds.entries()){
+   await move((wind.from+wind.to)/2,Math.max(110,(wind.minY??0)-30));
+   await page.keyboard.down('Space');
+   try{await wait(i=>{const s=window.game.scene.getScene('Part2Pilot');return (s.routePractice[i]??0)>=(s.routeRule.seconds??1);},i);}
+   finally{await page.keyboard.up('Space');}
+   if(i<winds.length-1&&await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').routeFinished))throw Error('Flight completed without every current');
+  }
  }else if(mode==='swim'){
-  const water=await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').waterZones[0].spec);
-  await move(water.from+170,510);
-  await page.keyboard.down('ArrowRight');
-  try{await wait(()=>window.game.scene.getScene('Part2Pilot').routeFinished);}
-  finally{await page.keyboard.up('ArrowRight');}
+  const waters=await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').waterZones.map(w=>w.spec));
+  for(const [i,water] of waters.entries()){
+   await move(water.from+170,510);
+   await page.keyboard.down('ArrowRight');
+   try{await wait(i=>{const s=window.game.scene.getScene('Part2Pilot');return (s.routePractice[i]??0)>=(s.routeRule.seconds??1);},i);}
+   finally{await page.keyboard.up('ArrowRight');}
+   if(i<waters.length-1&&await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').routeFinished))throw Error('Swim completed without every current');
+  }
  }else if(mode==='rescue'){
   const count=await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').rescueTargets.length);
   if(count!==3)throw Error('Expected three designated rescue targets');
