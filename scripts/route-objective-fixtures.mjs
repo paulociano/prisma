@@ -21,13 +21,13 @@ export async function exerciseRouteObjective(page,wait,move,mode){
    // Practice is cumulative across legitimate attempts. A landing or fall is not
    // a failed route; do not demand a single uninterrupted 0.8-second glide.
    await accumulatePractice(page,wait,move,i,launch.x,launch.y,'Space','jumpHeld',2.5,'Flight');
-   if(i<launches.length-1&&await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').routeFinished))throw Error('Flight completed without every current');
+   await assertCurrentProgress(page,'Flight',i);
   }
  }else if(mode==='swim'){
   const waters=await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').waterZones.map(w=>w.spec));
   for(const [i,water] of waters.entries()){
    await accumulatePractice(page,wait,move,i,(water.from+water.to)/2,510,'ArrowRight','right',2.5,'Swim');
-   if(i<waters.length-1&&await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').routeFinished))throw Error('Swim completed without every current');
+   await assertCurrentProgress(page,'Swim',i);
   }
  }else if(mode==='rescue'){
   const count=await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').rescueTargets.length);
@@ -58,6 +58,15 @@ export async function activateRouteRelay(page,wait,move,a,i,mode,keyboard=false)
  }
  try{await wait(i=>window.game.scene.getScene('Part2Pilot').lit.length===i+1,i);}
  catch(error){const state=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot'),p=s.player;return {world:s.worldId,stage:s.stage.id,action:s.routeRule?.actions?.[s.lit.length],holdTime:s.holdTime,wind:p.wind,x:p.hit.x,y:p.hit.y,velocity:{x:p.body.velocity.x,y:p.body.velocity.y},onGround:p.onGround,lit:s.lit};});throw new Error('Relay '+a.relay.id+' failed: '+JSON.stringify(state),{cause:error});}
+}
+
+// A held input can legitimately traverse multiple currents in one attempt.
+ // Assert the actual per-zone quotas, not the order of fixture visits.
+async function assertCurrentProgress(page,label,index){
+ const state=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');return {progress:Array.from({length:s.practiceCount},(_,i)=>s.routePractice[i]??0),goal:s.routeRule.seconds??1,finished:s.routeFinished};});
+ console.log('[practice quotas]',JSON.stringify({label,index,...state}));
+ if(!(state.progress[index]>=state.goal))throw Error(label+' current '+index+' incomplete: '+JSON.stringify(state));
+ if(state.finished&&(!state.progress.length||state.progress.some(v=>!(v>=state.goal))))throw Error(label+' completed without every current: '+JSON.stringify(state));
 }
 
 async function practiceSnapshot(page){
