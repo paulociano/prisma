@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OPAL_JOURNEY_STAGES,nextAct,activateJourney,journeyComplete,opalRestoredBridges,opalShardAnchors,restoredSector,opalRouteLook,routePlan,routeReady} from '../.debug/opalJourney.mjs';
+import {OPAL_JOURNEY_STAGES,nextAct,activateJourney,journeyComplete,opalRestoredBridges,opalShardAnchors,restoredSector,opalRouteLook,routePlan,routeReady,relayWindFactor} from '../.debug/opalJourney.mjs';
 import {OPAL_STAGES} from '../.debug/opal.mjs';
 test('active Opala routes have three sequential discoveries and no old gallery grind',()=>{
  assert.deepEqual(OPAL_STAGES.map(s=>s.id),[1,2,3,4]);
@@ -78,4 +78,15 @@ test('each world has three genuinely different completion modes; no universal th
    if(p.mode==='mechanism')assert.equal(p.actions.length,3);
   }
  }
+});
+
+test('hold relays shelter IRIS from wind without disabling traversal or later actions',()=>{
+ const acts=OPAL_JOURNEY_STAGES[0].journey,plan=routePlan(14,1),r=acts[0].relay;
+ assert.equal(relayWindFactor(plan,acts,[],r.x,r.y+16),0);
+ assert.equal(relayWindFactor(plan,acts,[],r.x+82,r.y),0);
+ assert.equal(relayWindFactor(plan,acts,[],r.x+140,r.y),.5);
+ assert.equal(relayWindFactor(plan,acts,[],r.x+200,r.y),1);
+ assert.equal(relayWindFactor(plan,acts,[r.id],r.x,r.y),1);
+ assert.equal(relayWindFactor(routePlan(14,3),acts,[],r.x,r.y),1);
+ assert.equal(relayWindFactor(undefined,acts,[],r.x,r.y),1);
 });

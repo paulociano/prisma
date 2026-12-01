@@ -32,3 +32,7 @@ Rotas ativas substituídas por três percursos autorais com três atos cada. O d
 Smoke reescrito para as rotas ativas: save II vazio, navegação real, rejeição de cristal futuro, ativação por proximidade com posicionamento controlado nas prateleiras, remoção de cada portão, portal final e progresso persistido, retorno ao mapa e entrada da próxima fase até o santuário. Não declara travessia integral; captura cada ato. Profundidade visual varia com a altura sem blocos de fundo retangulares novos. A execução ainda precisa ser confirmada.
 
 Consequências ambientais: pontes restauradas após cristais (1 em 8-1, 2 em 8-3), hazards de gelo cessam no setor restaurado, vento cai para 35% da força no setor concluído. Renderização mineral com contornos inferiores orgânicos e sombreamento suave, usando a textura aprovada e preservando o contato físico, com fallback. Não é uma nova arte de cenário nem teste visual aprovado.
+
+
+## 01/12 — bloqueio de integração no Nexus
+O smoke da main 10acef3b chegou a 14-1 com seis memórias e 54 cristais registrados; expirou em activateRouteRelay, lit vazio. O primeiro relay exige permanência por 1 s dentro de 82 px e está numa rajada. Implementado abrigo local com transição de força entre 100 e 180 px, apenas para o relay de permanência ativo; o vento de travessia continua intacto. Acrescentado teste de contrato e log de posição/velocidade/holdTime em caso de falha. Causa provável por inspeção, correção ainda depende de novo smoke; não declarar publicação ou percurso integral aprovados.

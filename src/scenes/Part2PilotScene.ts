@@ -29,7 +29,7 @@ import {decorFits,surfaceArtHeight,oneWayLanding,restorationQuota,safeAnchor} fr
 import {paintPart2Land} from '../gfx/Part2Land';
 import {withMiddleJourney} from '../levels/middleJourney';
 import {middleShardAnchors} from '../levels/part2Collectibles';
-import {nextAct,activateJourney,journeyComplete,opalRestoredBridges,opalShardAnchors,restoredSector,opalRouteLook,routePlan,routeReady,relayActionLabel,type RelayAction,type RestoredBridge,type OpalAct} from '../levels/opalJourney';
+import {nextAct,activateJourney,journeyComplete,opalRestoredBridges,opalShardAnchors,restoredSector,opalRouteLook,routePlan,routeReady,relayActionLabel,relayWindFactor,type RelayAction,type RestoredBridge,type OpalAct} from '../levels/opalJourney';
 import {galleryAt,galleryGateOpen,galleryLinks,galleryLinkDestination,type GalleryLink,type GalleryRow,type GalleryCheckpoint} from '../levels/opalSwitchback';
 import {opalStage,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,surfaceCheckpointAt,opalSegmentBlocked,crownPattern,crownTargets,crownDangerAt,caveAt,caveHatch,cavePortalDestination,relayAvailable,type OpalCave,type OpalStage,type CrownState,type OpalHazard,type OpalPortal} from '../levels/opal';
 
@@ -681,6 +681,7 @@ export class Part2PilotScene extends Phaser.Scene{
   this.controls.update();const c=this.controls;
   if(c.pausePressed){this.scene.launch('Pause',{part2:true});this.scene.pause();return;}if(c.restartPressed){if(this.stage.boss)this.restartRoute();else this.recoverCheckpoint();return;}if(c.mutePressed)toggleMute(this);
   p.wind=this.stage.winds.reduce((v,w)=>v+(p.hit.x>=w.from&&p.hit.x<=w.to&&p.hit.y>=(w.minY??0)&&p.hit.y<=(w.maxY??(this.stage.depth?720:1300))?w.force*(this.stage.journey&&restoredSector(this.stage.journey,this.lit,p.hit.x)?.35:1):0),0);
+  p.wind*=relayWindFactor(this.routeRule,this.stage.journey??[],this.lit,p.hit.x,p.hit.y);
   p.groundGrip=this.slabs.some(s=>s.ice&&s.body.active&&Math.abs(p.body.bottom-s.body.getBounds().top)<9&&p.hit.x>=s.body.getBounds().left&&p.hit.x<=s.body.getBounds().right)?.23:1;
   for(const w of this.waterZones){const y=tideY(w.spec.tide,this.t);w.view.setY(y).setDisplaySize(w.spec.to-w.spec.from,850-y);w.surface.setY(y);}
   const wasWet=p.inWater;

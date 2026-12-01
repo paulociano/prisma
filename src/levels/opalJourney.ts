@@ -97,3 +97,11 @@ export function routeReady(plan:RoutePlan,lit:number,total:number,rescued:number
  switch(plan.mode){case 'free':return true;case 'mechanism':return lit>=total;case 'rescue':return rescued>=(plan.count??3);case 'flight':case 'swim':return time>=(plan.seconds??1);}
 }
 export const relayActionLabel=(action:RelayAction)=>action==='shot'?'Dispare (C) no cristal':action==='staff'?'Golpeie (X) o cristal':action==='hold'?'Permaneça junto ao cristal':'Aproxime-se do cristal';
+
+/** A hold relay needs a stable refuge: fade wind back in outside its interaction zone. */
+export function relayWindFactor(plan:RoutePlan|undefined,acts:readonly OpalAct[],lit:readonly string[],x:number,y:number):number{
+ if(plan?.mode!=='mechanism'||plan.actions?.[lit.length]!=='hold')return 1;
+ const act=nextAct(acts,lit);if(!act)return 1;
+ const distance=Math.hypot(x-act.relay.x,y-act.relay.y);
+ return Math.max(0,Math.min(1,(distance-100)/80));
+}

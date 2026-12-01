@@ -68,3 +68,10 @@ Plano separado, em paralelo às etapas acima. Estado em 12/11/2026:
 Começar pela **etapa 19**, produzindo um relatório objetivo de execução real. Se o GitHub Pages não estiver publicado, corrigir a configuração/deploy antes de iniciar polimento visual. Em seguida executar **etapas 20–22** com evidência e abrir PRs de correção conforme os problemas encontrados.
 
 > Este é um plano de execução, não um registro de playtests já realizados.
+
+
+## Acompanhamento de produção — 01/12/2026
+
+| Etapa existente | Estado | Evidência / próximo gate |
+|---|---|---|
+| 19 / 21 / 26 | Em validação | Main `10acef3b`: [Quality](https://github.com/paulociano/prisma/actions/runs/46596293643) e [Organic](https://github.com/paulociano/prisma/actions/runs/46596293696) aprovados; [Pages](https://github.com/paulociano/prisma/actions/runs/46596293632) bloqueado no primeiro relay de 14-1 após concluir 24 fases de II por fixtures. Correção: abrigo local de vento para relay de permanência, teste determinístico e diagnóstico do smoke. Não retirar o gate. Pendente novo CI e playtest humano. |

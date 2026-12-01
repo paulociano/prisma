@@ -35,5 +35,6 @@ export async function activateRouteRelay(page,wait,move,a,i,mode,keyboard=false)
    }else await page.evaluate(({x,y,action})=>window.game.scene.getScene('Part2Pilot').activateNearby(x,y,5,action),{...a.relay,action});
   }
  }
- await wait(i=>window.game.scene.getScene('Part2Pilot').lit.length===i+1,i);
+ try{await wait(i=>window.game.scene.getScene('Part2Pilot').lit.length===i+1,i);}
+ catch(error){const state=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot'),p=s.player;return {world:s.worldId,stage:s.stage.id,action:s.routeRule?.actions?.[s.lit.length],holdTime:s.holdTime,wind:p.wind,x:p.hit.x,y:p.hit.y,velocity:{x:p.body.velocity.x,y:p.body.velocity.y},onGround:p.onGround,lit:s.lit};});throw new Error('Relay '+a.relay.id+' failed: '+JSON.stringify(state),{cause:error});}
 }
