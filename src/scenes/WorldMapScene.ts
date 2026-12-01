@@ -9,6 +9,7 @@ import {loadPart2,part2Unlocked,type Part2Progress} from '../world/Part2';
 import {pilotArtReady} from './Part2PilotScene';
 import { playMusic, playSfx } from '../systems/Audio';
 import { isTouchDevice } from '../systems/Touch';
+import {stageShardCount} from '../levels/part2Collectibles';
 import { ensureWorld } from '../systems/Loader';
 import { loadSave, type SaveData } from '../systems/Save';
 import { applyColorblind } from '../systems/Settings';
@@ -131,8 +132,8 @@ export class WorldMapScene extends Phaser.Scene {
       if (open && !done) this.tweens.add({ targets: node, scale: node.scale * 1.08, duration: 700, yoyo: true, repeat: -1 });
       if (open) node.setInteractive({ useHandCursor: true }).on('pointerdown', () => (i === this.cursor ? this.play() : this.select(i)));
 
-      const got=this.chapter===2?Number(this.progress.explorationFragments.includes(l.id)):(this.save.shards[l.id]??[]).filter(Boolean).length;
-      const label = l.boss ? `${l.id}  ♛` : `${l.id}  ◆ ${got}/${this.chapter===2?1:3}${this.chapter===1&&this.save.secrets[l.id] ? ' ✦' : ''}`;
+      const got=this.chapter===2?stageShardCount(this.progress.opalShards,l.world,l.stage):(this.save.shards[l.id]??[]).filter(Boolean).length;
+      const label = l.boss ? `${l.id}  ♛` : `${l.id}  ◆ ${got}/3${this.chapter===1&&this.save.secrets[l.id] ? ' ✦' : ''}`;
       this.markerLabels.push(this.add.text(p.x, p.y + (this.world===8?36:44), label, textStyle(20, open ? '#ffffff' : '#9a93a8')).setOrigin(0.5, 0));
     });
 
