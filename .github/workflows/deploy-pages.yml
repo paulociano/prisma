@@ -41,6 +41,14 @@ jobs:
           node scripts/check-opal-alpha.mjs
       - name: Build game
         run: npm run build
+      - name: Chapter II browser integration smoke
+        run: npm run test:part2-play
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prisma-part2-play-report
+          path: .debug/part2-play
+          if-no-files-found: warn
       - name: Check deployment artifacts
         run: |
           test -s dist/index.html
