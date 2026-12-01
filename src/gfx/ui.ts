@@ -74,6 +74,23 @@ export function button(scene: Phaser.Scene, x: number, y: number, w: number, lab
 // Native input may still be queued across a scene restart. Consume each DOM event once.
 const consumedMenuKeys=new WeakSet<KeyboardEvent>();
 
+export function acceptMenuKey(scene:Phaser.Scene,event:KeyboardEvent):boolean{
+  if(event.repeat||!scene.sys.isActive()||consumedMenuKeys.has(event))return false;
+  consumedMenuKeys.add(event);return true;
+}
+
+/** Bind only owned map handlers; shutdown never removes another scene's listeners. */
+export function bindMapKeys(scene:Phaser.Scene,actions:Record<string,()=>void>){
+  const kb=scene.input.keyboard!;
+  const handlers=Object.entries(actions).map(([key,action])=>{
+    const handler=(event:KeyboardEvent)=>{if(acceptMenuKey(scene,event))action();};
+    kb.on('keydown-'+key,handler);
+    return {key,handler};
+  });
+  scene.events.once('shutdown',()=>handlers.forEach(({key,handler})=>kb.off('keydown-'+key,handler)));
+}
+
+
 /** Navegação por teclado/gamepad numa lista vertical de botões. */
 export function menuNav(scene: Phaser.Scene, buttons: Button[], start = 0) {
   if(!buttons.length)return {focus:(_n:number)=>{}};
@@ -86,10 +103,7 @@ export function menuNav(scene: Phaser.Scene, buttons: Button[], start = 0) {
   buttons.forEach((b,k)=>{b.root.emit('menu-managed');b.root.on('pointerover',()=>focus(k,true));b.root.on('pointerdown',()=>focus(k,true));});
   focus(i, true);
   const kb = scene.input.keyboard!;
-  const accept=(event:KeyboardEvent)=>{
-    if(event.repeat||!scene.sys.isActive()||consumedMenuKeys.has(event))return false;
-    consumedMenuKeys.add(event);return true;
-  };
+  const accept=(event:KeyboardEvent)=>acceptMenuKey(scene,event);
   const trace=(action:string)=>{
     const history=(scene.data.get('menuTrace')??[]) as {action:string;y:number;label?:string}[];
     scene.data.set('menuTrace',[...history,{action,y:buttons[i].root.y,label:(buttons[i].root.list[1] as Phaser.GameObjects.Text)?.text}].slice(-12));
