@@ -36,3 +36,7 @@ Consequências ambientais: pontes restauradas após cristais (1 em 8-1, 2 em 8-3
 
 ## 01/12 — bloqueio de integração no Nexus
 O smoke da main 10acef3b chegou a 14-1 com seis memórias e 54 cristais registrados; expirou em activateRouteRelay, lit vazio. O primeiro relay exige permanência por 1 s dentro de 82 px e está numa rajada. Implementado abrigo local com transição de força entre 100 e 180 px, apenas para o relay de permanência ativo; o vento de travessia continua intacto. Acrescentado teste de contrato e log de posição/velocidade/holdTime em caso de falha. Causa provável por inspeção, correção ainda depende de novo smoke; não declarar publicação ou percurso integral aprovados.
+
+
+## 01/12 — motion dos chefões (etapas 22/27)
+Separada a apresentação em BossMotion, com clock de fase, transformação contínua amortecida, frames sem troca redundante e energia em perspectiva com ordenação de profundidade no Nexus. Sem substituir sprites/arte ou introduzir segundo renderer. A simulação permanece autoritativa; testes verificam limites de pose, frames e redução de movimento. A validação visual e jogável ainda está pendente.
