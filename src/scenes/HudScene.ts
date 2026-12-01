@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { applyColorblind } from '../systems/Settings';
+import { applyColorblind, getSettings, textBoost } from '../systems/Settings';
 import { TouchControls } from '../systems/Touch';
 import { GAME_W, GAME_H } from '../config';
 import { F, has } from '../gfx/art';
@@ -39,6 +39,7 @@ export class HudScene extends Phaser.Scene {
   private art = false;
   private part2=false;
   private routeText?:Phaser.GameObjects.Text;
+  private routePanel?:Phaser.GameObjects.Rectangle;
   private lastBoss='';
   private resultShown=false;
   private resultReady=false;
@@ -67,7 +68,7 @@ export class HudScene extends Phaser.Scene {
     this.overlay = undefined;
     this.bossUi = undefined;
     this.art = has(this, 'hud');
-    this.part2=!!data.part2;this.lastBoss='';this.resultShown=false;this.resultReady=false;this.routeText=undefined;
+    this.part2=!!data.part2;this.lastBoss='';this.resultShown=false;this.resultReady=false;this.routeText=undefined;this.routePanel=undefined;
     if (this.art) this.add.image(48, 56, 'hud', String(F.hud.iris)).setScale(0.7);
     const hx = this.art ? 96 : 40;
     for (let i = 0; i < 3; i++) this.hearts.push(this.icon(hx + i * 46, 40, F.hud.heart, 'heart'));
@@ -75,7 +76,8 @@ export class HudScene extends Phaser.Scene {
     if(this.part2){
       this.shardIcons.push(this.icon(GAME_W-84,44,F.hud.shardEmpty,'shard'));
       this.shardLabel=this.add.text(GAME_W-84,84,'Fragmento: 0/1',this.style(17)).setOrigin(.5);
-      this.routeText=this.add.text(GAME_W/2,105,'', {...this.style(19),align:'center',wordWrap:{width:760}}).setOrigin(.5,0);
+      this.routePanel=this.add.rectangle(GAME_W/2,110,720,52,0x171128,.84).setOrigin(.5,0).setStrokeStyle(1,0xc9b6ef,.45).setVisible(false);
+      this.routeText=this.add.text(GAME_W/2,120,'', {...this.style(Math.round(19*textBoost())),align:'center',wordWrap:{width:680,useAdvancedWrap:true},strokeThickness:3}).setOrigin(.5,0);
       const s=(this.scene.get('Part2Pilot') as Part2PilotScene).status;
       this.coinText=this.add.text(hx,88,'',this.style(22)).setOrigin(0,.5);
       this.showTitle({id:s.world+'-'+s.stage,name:s.name});
@@ -111,11 +113,14 @@ export class HudScene extends Phaser.Scene {
     this.bossUi?.destroy();
     this.bossUi = undefined;
     if (!b) return;
-    const items: Phaser.GameObjects.GameObject[] = [this.add.text(GAME_W / 2, 30, b.name, this.style(26)).setOrigin(0.5)];
+    const width=Math.min(440,Math.max(240,b.max*36+32));
+    const items: Phaser.GameObjects.GameObject[] = [this.add.rectangle(GAME_W/2,48,width,88,0x171128,.82).setStrokeStyle(1,0xc9b6ef,.5),this.add.text(GAME_W / 2, 25, b.name, {...this.style(24),wordWrap:{width:width-16},align:'center'}).setOrigin(0.5)];
+    const spacing=Math.min(36,(width-32)/Math.max(1,b.max));
     for (let i = 0; i < b.max; i++) {
-      const x = GAME_W / 2 + (i - (b.max - 1) / 2) * 44;
-      items.push(this.add.rectangle(x, 68, 34, 16, i < b.hp ? 0xc9c9d4 : 0x3a2f4a).setStrokeStyle(3, 0x24133a));
+      const x = GAME_W / 2 + (i - (b.max - 1) / 2) * spacing;
+      items.push(this.add.rectangle(x, 53, Math.max(8,spacing-5), 12, i < b.hp ? 0xd8c7f1 : 0x372841).setStrokeStyle(1, 0xeee4ff,.8));
     }
+    items.push(this.add.text(GAME_W/2,76,`${b.max-b.hp}/${b.max} restaurados`,this.style(15)).setOrigin(.5));
     this.bossUi = this.add.container(0, 0, items);
   }
 
@@ -124,12 +129,13 @@ export class HudScene extends Phaser.Scene {
   private toast(text: string) {
     this.lastToast?.destroy(); // um aviso por vez
     const isAbility = text.startsWith('Novo poder:') || text.startsWith('Escudo de Ás:');
-    const t =this.add.text(GAME_W / 2, GAME_H * 0.42, text, { ...this.style(34), align: 'center', color: '#ffd93d' }).setOrigin(0.5).setScale(0.6).setAlpha(0);
+    const reduced=getSettings().reduceMotion;
+    const t =this.add.text(GAME_W / 2, GAME_H * 0.42, text, { ...this.style(Math.round(30*textBoost())), align: 'center', color: '#fff2bd',wordWrap:{width:820,useAdvancedWrap:true},backgroundColor:'#211833',padding:{x:16,y:9} }).setOrigin(0.5).setScale(reduced?1:.92).setAlpha(0);
     this.tweens.chain({
       targets: t,
       tweens: [
-        { alpha: 1, scale: 1, duration: 350, ease: 'Back.Out' },
-        { alpha: 0, y: t.y - 30, duration: 500, delay: isAbility ? 4500 : 1800 },
+        { alpha: 1, scale: 1, duration: 180, ease: 'Sine.Out' },
+        { alpha: 0, y: reduced?t.y:t.y-12, duration: 280, delay: isAbility ? 4500 : 1800 },
       ],
       onComplete: () => t.destroy(),
     });
@@ -163,7 +169,7 @@ export class HudScene extends Phaser.Scene {
     this.tweens.chain({
       targets: t,
       tweens: [
-        { alpha: 1, y: GAME_H * 0.28, duration: 500 },
+        { alpha: 1, y: getSettings().reduceMotion?t.y:GAME_H * 0.28, duration: 400 },
         { alpha: 0, duration: 600, delay: 1600 },
       ],
       onComplete: () => t.destroy(),
@@ -181,7 +187,17 @@ export class HudScene extends Phaser.Scene {
     const bossName=s.world===14?'A Dissonância':s.world===13?'Devorador do Eclipse':s.world===8?'Coroa da Geada':s.world===9?'Coração da Fornalha':s.world===10?'Flor do Silêncio':s.world===11?'Leviatã das Correntes':'Soberano dos Reflexos';
     const key=s.crown?bossName+':'+s.crown.hp:'';
     if(key!==this.lastBoss){this.lastBoss=key;this.bossBar(s.crown?{name:bossName,hp:s.crown.hp,max:s.world===14?10:s.world===13||s.world===9||s.world===11||s.world===12?8:6}:null);}
-    this.routeText?.setText((s.relays&&(!s.routeMode||s.routeMode==='mechanism')?'Restauração '+s.lit+'/'+s.relays+' · ':'')+(s.requiredRestored?'Criaturas '+Math.min(s.restored,s.requiredRestored)+'/'+s.requiredRestored+' · ':'')+s.guidance+(s.heat===undefined?'':' · Calor '+Math.round(s.heat)+'%')).setVisible(!s.busy&&!s.complete);
+    const phase=s.crown?.phase;
+    const signal=s.world===8&&s.crown&&s.lit<s.relays?'RITUAL':phase==='warning'?'CUIDADO':phase==='open'||phase==='exposed'?'NÚCLEO ABERTO':phase&&['strike','venting','pulse','wave','reflect'].includes(phase)?'DEFENDA-SE':'';
+    const guidance=(signal?signal+' · ':'')+(s.relays&&(!s.routeMode||s.routeMode==='mechanism')?'Restauração '+s.lit+'/'+s.relays+' · ':'')+(s.requiredRestored?'Criaturas '+Math.min(s.restored,s.requiredRestored)+'/'+s.requiredRestored+' · ':'')+s.guidance+(s.heat===undefined?'':' · Calor '+Math.round(s.heat)+'%');
+    const show=!s.busy&&!s.complete&&!!guidance;
+    if(this.routeText){
+      const size=Math.round(19*textBoost())+'px';
+      if(this.routeText.style.fontSize!==size)this.routeText.setFontSize(size);
+      if(this.routeText.text!==guidance)this.routeText.setText(guidance);
+      this.routeText.setVisible(show);
+      this.routePanel?.setSize(720,Math.max(42,this.routeText.height+20)).setVisible(show);
+    }
     if(s.complete&&!this.resultShown){
       this.resultShown=true;this.touch?.setVisible(false);
       const bg=this.add.rectangle(GAME_W/2,GAME_H/2,600,300,0x2a1840,.85).setStrokeStyle(4,0xffffff,.8);
@@ -199,15 +215,33 @@ export class HudScene extends Phaser.Scene {
         let left=false;
         const back=()=>{if(left)return;left=true;this.resultReady=false;pilot.leave();};
         const next=()=>{if(left)return;left=true;this.resultReady=false;if(canContinue)pilot.nextStage();else pilot.leave();};
-        primary.setInteractive({useHandCursor:true}).once('pointerdown',next);
-        secondary?.setInteractive({useHandCursor:true}).once('pointerdown',back);
-        this.input.keyboard!.once('keydown-ENTER',next);
-        this.input.keyboard!.once('keydown-ESC',back);
-        this.input.keyboard!.once('keydown-SPACE',next);
-        this.input.gamepad?.once('down',next);
-        this.events.once('shutdown',()=>{this.input.keyboard?.off('keydown-ENTER',next);this.input.keyboard?.off('keydown-ESC',back);this.input.keyboard?.off('keydown-SPACE',next);this.input.gamepad?.off('down',next);});
+        this.bindResultActions(primary,secondary,next,back);
       });
     }
+  }
+
+  /** Shared horizontal result navigation. Direction changes focus; only confirm activates. */
+  private bindResultActions(primary:Phaser.GameObjects.Text,secondary:Phaser.GameObjects.Text|undefined,next:()=>void,back:()=>void){
+    let selected=0;
+    const focus=(index:number)=>{
+      selected=secondary?Math.max(0,Math.min(1,index)):0;
+      [primary,secondary].forEach((button,i)=>button?.setColor(i===selected?'#24183c':'#ffffff').setBackgroundColor(i===selected?'#e2d5fa':'#39294e').setStroke(i===selected?'#e2d5fa':'#39294e',2).setPadding(10,6,10,6));
+    };
+    const confirm=()=>selected===1?back():next();
+    const kb=this.input.keyboard;
+    const left=()=>focus(0),right=()=>focus(1);
+    primary.setInteractive({useHandCursor:true}).on('pointerover',left).once('pointerdown',next);
+    secondary?.setInteractive({useHandCursor:true}).on('pointerover',right).once('pointerdown',back);
+    focus(0);
+    kb?.on('keydown-LEFT',left);kb?.on('keydown-RIGHT',right);
+    kb?.on('keydown-ENTER',confirm);kb?.on('keydown-SPACE',confirm);kb?.on('keydown-ESC',back);
+    const pad=(_p:Phaser.Input.Gamepad.Gamepad,b:Phaser.Input.Gamepad.Button)=>{
+      if(b.index===14)left();else if(b.index===15)right();else if(b.index===0)confirm();else if(b.index===1)back();
+    };
+    this.input.gamepad?.on('down',pad);
+    this.events.once('shutdown',()=>{
+      kb?.off('keydown-LEFT',left);kb?.off('keydown-RIGHT',right);kb?.off('keydown-ENTER',confirm);kb?.off('keydown-SPACE',confirm);kb?.off('keydown-ESC',back);this.input.gamepad?.off('down',pad);
+    });
   }
 
   private showComplete(r: Result) {
@@ -222,7 +256,7 @@ export class HudScene extends Phaser.Scene {
       : [`Faíscas: ${r.coins}`, `Fragmentos: ${r.shards} / 3`, `Desbotados restaurados: ${r.restored} / ${r.enemies}`];
     const body = this.add.text(GAME_W / 2, GAME_H / 2 + 5, lines.join('\n'), { ...this.style(26), align: 'center', lineSpacing: 8 }).setOrigin(0.5);
     const game=this.scene.get('Game') as GameScene;
-    const primary=this.add.text(GAME_W/2+(r.nextLevel?-145:0),GAME_H/2+104,r.nextLevel?'Próxima fase · '+r.nextLevel+' ▶':r.boss?'Continuar história ▶':'Voltar ao mapa',this.style(22)).setOrigin(.5);
+    const primary=this.add.text(GAME_W/2+(r.nextLevel?-145:0),GAME_H/2+104,r.nextLevel?'Próxima fase ▶':r.boss?'Continuar história ▶':'Voltar ao mapa',this.style(22)).setOrigin(.5);
     const secondary=r.nextLevel?this.add.text(GAME_W/2+175,GAME_H/2+104,'Mapa regional',this.style(22)).setOrigin(.5):undefined;
     this.overlay=this.add.container(0,0,[bg,title,body,primary,...(secondary?[secondary]:[])]).setAlpha(0).setDepth(1000);
     this.tweens.add({targets:this.overlay,alpha:1,duration:500,delay:600});
@@ -230,14 +264,7 @@ export class HudScene extends Phaser.Scene {
       this.resultReady=true;
       const act=(back:boolean)=>{if(!this.resultReady)return;this.resultReady=false;if(back)game.toMap();else game.continueCompleted();};
       const next=()=>act(false),back=()=>act(true);
-      primary.setInteractive({useHandCursor:true}).on('pointerdown',next);
-      secondary?.setInteractive({useHandCursor:true}).on('pointerdown',back);
-      this.input.keyboard!.once('keydown-ENTER',next);
-      this.input.keyboard!.once('keydown-SPACE',next);
-      this.input.keyboard!.once('keydown-ESC',back);
-      const pad=(_p:Phaser.Input.Gamepad.Gamepad,b:Phaser.Input.Gamepad.Button)=>{if(b.index===0)next();else if(b.index===1)back();};
-      this.input.gamepad?.on('down',pad);
-      this.events.once('shutdown',()=>{this.input.keyboard?.off('keydown-ENTER',next);this.input.keyboard?.off('keydown-SPACE',next);this.input.keyboard?.off('keydown-ESC',back);this.input.gamepad?.off('down',pad);});
+      this.bindResultActions(primary,secondary,next,back);
     });
   }
 }

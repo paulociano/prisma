@@ -12,7 +12,7 @@ import { isTouchDevice } from '../systems/Touch';
 import {stageShardCount} from '../levels/part2Collectibles';
 import { ensureWorld } from '../systems/Loader';
 import { loadSave, type SaveData } from '../systems/Save';
-import { applyColorblind } from '../systems/Settings';
+import { applyColorblind, getSettings } from '../systems/Settings';
 import { Ambient } from '../systems/Ambient';
 import { mapFx } from '../systems/WorldFx';
 
@@ -129,7 +129,7 @@ export class WorldMapScene extends Phaser.Scene {
         ? this.add.image(p.x, p.y, 'map_icons', String(frame)).setScale(l.boss ? 0.7 : 0.55)
         : this.add.circle(p.x, p.y, 26, open ? 0xffe9a8 : 0x777777);
       this.markers.push(node);
-      if (open && !done) this.tweens.add({ targets: node, scale: node.scale * 1.08, duration: 700, yoyo: true, repeat: -1 });
+      if (open && !done && !getSettings().reduceMotion) this.tweens.add({ targets: node, scale: node.scale * 1.08, duration: 700, yoyo: true, repeat: -1 });
       if (open) node.setInteractive({ useHandCursor: true }).on('pointerdown', () => (i === this.cursor ? this.play() : this.select(i)));
 
       const got=this.chapter===2?stageShardCount(this.progress.opalShards,l.world,l.stage):(this.save.shards[l.id]??[]).filter(Boolean).length;
@@ -180,7 +180,7 @@ export class WorldMapScene extends Phaser.Scene {
   }
 
   private bob() {
-    this.tweens.add({ targets: this.token, y: '-=8', duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    if(!getSettings().reduceMotion)this.tweens.add({ targets: this.token, y: '-=8', duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
 
   private select(i: number, instant = false) {
@@ -195,7 +195,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.info.setFontSize(this.info.height > 56 ? 19 : 24);
     const p = this.pts[i];
     this.tweens.killTweensOf(this.token);
-    this.tweens.add({ targets: this.token, x: p.x, y: p.y - 34, duration: instant ? 0 : 400, ease: 'Sine.InOut', onComplete: () => this.bob() });
+    this.tweens.add({ targets: this.token, x: p.x, y: p.y - 34, duration: instant || getSettings().reduceMotion ? 0 : 400, ease: 'Sine.InOut', onComplete: () => this.bob() });
   }
 
   private play() {

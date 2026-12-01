@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { applyColorblind } from '../systems/Settings';
+import { applyColorblind, getSettings } from '../systems/Settings';
 import { GAME_H, GAME_W } from '../config';
 import { has } from '../gfx/art';
 import { panel, textStyle } from '../gfx/ui';
@@ -70,7 +70,7 @@ export class MapScene extends Phaser.Scene {
       const icon = this.icon(w.map.x, w.map.y, frame, 0.55);
       if (open) {
         icon.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.enterWorld(this.firstOpenOf(w.id)));
-        if (!done) this.tweens.add({ targets: icon, scale: icon.scale * 1.08, duration: 700, yoyo: true, repeat: -1 });
+        if (!done && !getSettings().reduceMotion) this.tweens.add({ targets: icon, scale: icon.scale * 1.08, duration: 700, yoyo: true, repeat: -1 });
       }
     }
 
@@ -78,7 +78,7 @@ export class MapScene extends Phaser.Scene {
     this.token = this.chapter===2&&has(this,'part2_iris_idle')?this.add.image(start.x,start.y-30,'part2_iris_idle','0').setOrigin(.5,1).setDisplaySize(65*this.textures.getFrame('part2_iris_idle','0').width/this.textures.getFrame('part2_iris_idle','0').height,65):has(this, 'map_icons')
       ? this.add.image(start.x, start.y - 30, 'map_icons', String(ICON.iris)).setOrigin(0.5, 1).setScale(0.6)
       : this.add.circle(start.x, start.y - 30, 16, 0xb06cf0);
-    this.tweens.add({ targets: this.token, y: '-=8', duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    if(!getSettings().reduceMotion)this.tweens.add({ targets: this.token, y: '-=8', duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
     panel(this, GAME_W / 2, GAME_H - 105, 1100, 190);
     this.title = this.add.text(GAME_W / 2, GAME_H - 178, '', textStyle(30)).setOrigin(0.5);
@@ -151,7 +151,7 @@ export class MapScene extends Phaser.Scene {
       y: w.map.y - 30,
       duration: instant ? 0 : 450,
       ease: 'Sine.InOut',
-      onComplete: () => this.tweens.add({ targets: this.token, y: '-=8', duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' }),
+      onComplete: () => {if(!getSettings().reduceMotion)this.tweens.add({ targets: this.token, y: '-=8', duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });},
     });
     this.drawCards(meta.world);
   }
