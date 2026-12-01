@@ -108,7 +108,7 @@ export class Part2PilotScene extends Phaser.Scene{
  private checkpointMark?:Phaser.GameObjects.Text;
  private bloom?:BloomState;
  private lightPlatforms:{spec:LightPlatform;body:Phaser.Physics.Arcade.Sprite;art:Phaser.GameObjects.Image}[]=[];
- private relays:{spec:LightRelay & {requires?:string};view:Phaser.GameObjects.Rectangle}[]=[];
+ private relays:{spec:LightRelay & {requires?:string};view:Phaser.GameObjects.Rectangle;crystal?:Phaser.GameObjects.Image}[]=[];
  private lit:string[]=[];
  private opalPickups:{x:number;y:number;kind:'coin'|'shard';id?:string;view:Phaser.GameObjects.Sprite;collected:boolean}[]=[];
  private coins=0;
@@ -265,10 +265,10 @@ export class Part2PilotScene extends Phaser.Scene{
   }
   if(!stage.boss){
    if(this.worldId===8||stage.journey){
-    for(const x of stage.checkpoints??[stage.checkpoint]){
+    for(const {x,y} of (stage.journey?stage.journey.map(a=>a.checkpoint):(stage.checkpoints??[stage.checkpoint]).map(x=>({x,y:640})))){
      const key=validFrames(this,'level_objects',2)?'level_objects':'blk_portal';
-     const view=this.add.image(x,640,key,key==='level_objects'?String(F.objects.checkpointOff):undefined).setOrigin(.5,1).setDisplaySize(68,118).setDepth(3);
-     const mark=this.add.text(x,500,'✦',textStyle(22,'#c6f4ff')).setOrigin(.5).setDepth(6);
+     const view=this.add.image(x,y,key,key==='level_objects'?String(F.objects.checkpointOff):undefined).setOrigin(.5,1).setDisplaySize(68,118).setDepth(3);
+     const mark=this.add.text(x,y-140,'✦',textStyle(22,'#c6f4ff')).setOrigin(.5).setDepth(6);
      this.checkpointArts.push({x,view,mark,active:false});
     }
     this.exitPortal=this.add.image(stage.exit,640,'blk_portal').setOrigin(.5,1).setDisplaySize(96,145).setDepth(3).setTint(0x8591ae).setAlpha(.55);
@@ -343,6 +343,9 @@ export class Part2PilotScene extends Phaser.Scene{
    }
   }
   for(const spec of (this.worldId===8||stage.journey)?(stage.relays??[]):[]){const view=this.add.rectangle(spec.x,spec.y,26,40,0x514072).setAngle(45).setStrokeStyle(3,0xd5c4ff).setDepth(6);this.relays.push({spec,view});}
+  for(const r of this.relays){
+   if(validFrames(this,'collectibles',4)){r.crystal=this.add.image(r.spec.x,r.spec.y,'collectibles',String(F.collectibles.shard)).setDisplaySize(46,60).setDepth(7);r.view.setVisible(false);}
+  }
   if(!stage.boss){
    const previousShards=new Set(loadPart2().opalShards??[]);
    const anchors=this.worldId===13||this.worldId===14?finalShardAnchors(this.worldId,stage.id):this.worldId===8?opalShardAnchors(stage.id):middleShardAnchors(this.worldId,stage.id);
@@ -661,7 +664,7 @@ export class Part2PilotScene extends Phaser.Scene{
    if(m.body.body)m.body.body.enable=phase!=='echo'||standing;
    m.art.setAlpha(phase==='solid'?1:phase==='warning'?.65:.23);
   }
-  for(const r of this.relays){const active=(this.bloom?.lit??this.lit).includes(r.spec.id)||this.bloom?.phase==='restored';const unlocked=relayAvailable(r.spec,this.lit);r.view.setFillStyle(active?0x8bf5eb:unlocked?0x514072:0x39354c).setStrokeStyle(3,active?0xe4fff8:unlocked?0xd5c4ff:0x8e849d);}
+  for(const r of this.relays){const active=(this.bloom?.lit??this.lit).includes(r.spec.id)||this.bloom?.phase==='restored';const unlocked=relayAvailable(r.spec,this.lit);r.view.setFillStyle(active?0x8bf5eb:unlocked?0x514072:0x39354c).setStrokeStyle(3,active?0xe4fff8:unlocked?0xd5c4ff:0x8e849d);if(r.crystal){r.crystal.setTint(active?0xa8fff1:unlocked?0xb9a2ec:0x625779).setAlpha(active||unlocked?1:.6);}}
   p.update(dt,c);
   if(this.stage.journey)this.updateJourney();
   for(const item of this.opalPickups){
@@ -792,7 +795,7 @@ export class Part2PilotScene extends Phaser.Scene{
   const left=Math.max(0,this.requiredRestored-this.foes.filter(f=>f.restored).length),unlit=this.relays.filter(r=>!this.lit.includes(r.spec.id)).length;
   const ready=this.stage.journey?journeyComplete(this.stage.journey,this.lit):left===0&&relaysReady(this.relays.map(r=>r.spec),this.lit);
   if(!this.stage.boss){this.exitGate?.setFillStyle(ready?0x9de7f5:0x817491,.55);this.exitLabel?.setText(ready?'SAÍDA DA FASE ↓':(this.stage.journey?'PORTAL FINAL · '+this.lit.length+'/'+this.stage.journey.length+' cristais':left?'Restaurar: '+left:'Cristais: '+unlit));if(this.exitPortal){const frame='blk_portal'+Math.floor(this.t*8)%PORTAL_FRAMES;if(ready&&has(this,frame))this.exitPortal.setTexture(frame).setDisplaySize(144,192);this.exitPortal.setAlpha(ready?1:.55);if(ready)this.exitPortal.clearTint();}}
-  if(this.bossState?.phase==='restored'||(!this.stage.boss&&ready&&(this.stage.journey?(Math.abs(p.hit.x-this.stage.exit)<85&&p.body.bottom>=500&&p.body.bottom<=665):(Math.abs(p.hit.x-this.stage.exit)<85&&p.body.bottom>=500&&p.body.bottom<=665)))){if(!this.stage.boss)playSfx(this,'part2_portal',0);this.finishRoute();}
+  if(this.bossState?.phase==='restored'||(!this.stage.boss&&ready&&Math.abs(p.hit.x-this.stage.exit)<85&&p.body.bottom>=500&&p.body.bottom<=665)){if(!this.stage.boss)playSfx(this,'part2_portal',0);this.finishRoute();}
   else this.syncLoops();
  }
  private updateJourney(){
@@ -812,6 +815,7 @@ export class Part2PilotScene extends Phaser.Scene{
   if(act&&p.onGround&&!this.journeyReached.has(act.relay.id)&&(!act.relay.requires||this.lit.includes(act.relay.requires))){
    for(const reached of acts){if(reached.start<=act.start)this.journeyReached.add(reached.relay.id);}
    this.respawnX=act.checkpoint.x;this.respawnY=act.checkpoint.y-46;this.checkpoint=true;
+   const marker=this.checkpointArts.find(m=>m.x===act.checkpoint.x);if(marker){marker.active=true;marker.mark.setColor('#90f4b7');if(marker.view.texture.key==='level_objects')marker.view.setFrame(String(F.objects.checkpointOn));}
    p.hp=checkpointHealth(p.hp,p.maxHp,routeBalance(this.stage.id));playSfx(this,'checkpoint',0);
    this.events.emit('toast',act.name+'\n'+act.hint);
   }
