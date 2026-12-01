@@ -12,7 +12,7 @@ const mark=(step,data={})=>{report.steps.push({step,...data});console.log('[part
 const server=await preview({preview:{port:5204,strictPort:true},logLevel:'error'});
 let browser,page;
 try{
- browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'}),args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});
+ browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'}),args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});
  page=await browser.newPage({viewport:{width:1280,height:720}});
  let abortRuntime;
  const runtimeFailure=new Promise((_,reject)=>{abortRuntime=reject;});
@@ -94,5 +94,5 @@ try{
  }
  const final=await read();assert.deepEqual(final.completedWorlds,[8,9,10,11,12,13,14]);assert.equal(final.opalShards.length,63);assert.deepEqual(report.errors,[]);
  report.passed=true;report.final=final;save();
-}catch(e){report.passed=false;report.failure=String(e);if(page){report.snapshot=await page.evaluate(()=>{const g=window.game;if(!g)return {game:false};const s=g.scene.getScene('Part2Pilot'),h=g.scene.getScene('Hud');return {active:g.scene.getScenes(true).map(x=>x.sys.settings.key),world:s.worldId,stage:s.stage?.id,complete:s.complete,saved:s.saved,talking:s.talking,finishing:s.finishing,lit:s.lit,boss:s.bossState,hudReady:h.resultReady,hudShown:h.resultShown,save:localStorage.getItem('prisma-part2-v1')};}).catch(e=>({error:String(e)}));console.error('[part2-play] failure',JSON.stringify(report.snapshot),report.errors);await page.screenshot({path:out+'/failure.png'}).catch(()=>{});}save();throw e;}
+}catch(e){report.passed=false;report.failure=String(e);if(page){report.snapshot=await page.evaluate(()=>{const g=window.game;if(!g)return {game:false};const s=g.scene.getScene('Part2Pilot'),h=g.scene.getScene('Hud');return {active:g.scene.getScenes(true).map(x=>x.sys.settings.key),world:s?.worldId,stage:s?.stage?.id,complete:s?.complete,saved:s?.saved,talking:s?.talking,finishing:s?.finishing,lit:s?.lit,boss:s?.bossState,practice:s?.routePractice,hudReady:h?.resultReady,hudShown:h?.resultShown,save:localStorage.getItem('prisma-part2-v1')};}).catch(e=>({error:String(e)}));console.error('[part2-play] failure',JSON.stringify(report.snapshot),report.errors);await page.screenshot({path:out+'/failure.png'}).catch(()=>{});}save();throw e;}
 finally{await browser?.close();await new Promise(resolve=>server.httpServer.close(resolve));}

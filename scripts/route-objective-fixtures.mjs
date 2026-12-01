@@ -2,21 +2,44 @@
 // Rescue fixtures call the real restore() with its normal defense checks.
 export async function exerciseRouteObjective(page,wait,move,mode){
  if(mode==='flight'){
-  const winds=await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').stage.winds);
-  for(const [i,wind] of winds.entries()){
-   await move((wind.from+wind.to)/2,Math.max(110,(wind.minY??0)-30));
+  const launches=await page.evaluate(()=>{
+   const s=window.game.scene.getScene('Part2Pilot'),obstacles=[...s.stage.slabs,...(s.branch?.slabs??[])];
+   return s.stage.winds.map((w,index)=>{
+    const y=Math.max(60,(w.minY??0)+16),bottom=w.maxY??720,margin=100,candidates=[];
+    for(let x=w.from+margin;x<=w.to-margin;x+=40){
+     const nearby=obstacles.filter(b=>x+margin>b.x&&x-margin<b.x+b.w&&b.y+b.h>y-46);
+     if(nearby.some(b=>b.y<y+46))continue;
+     candidates.push({index,x,y,clearance:Math.min(bottom-y,...nearby.map(b=>b.y-y-46))});
+    }
+    candidates.sort((a,b)=>b.clearance-a.clearance||Math.abs(a.x-(w.from+w.to)/2)-Math.abs(b.x-(w.from+w.to)/2));
+    if(!candidates.length||candidates[0].clearance<180)throw Error('No safe airborne fixture for current '+index);
+    return candidates[0];
+   });
+  });
+  for(const launch of launches){
+   const i=launch.index;
+   // Hold input before positioning: no unintended double jump on the launch frame.
    await page.keyboard.down('Space');
-   try{await wait(i=>{const s=window.game.scene.getScene('Part2Pilot');return (s.routePractice[i]??0)>=(s.routeRule.seconds??1);},i);}
+   try{
+    await wait(()=>window.game.scene.getScene('Part2Pilot').controls.jumpHeld);
+    await move(launch.x,launch.y);
+    await wait(i=>{const s=window.game.scene.getScene('Part2Pilot');return (s.routePractice[i]??0)>=(s.routeRule.seconds??1);},i);
+   }catch(error){throw new Error('Flight current '+i+' at '+JSON.stringify(launch)+' failed: '+JSON.stringify(await practiceSnapshot(page)),{cause:error});}
    finally{await page.keyboard.up('Space');}
-   if(i<winds.length-1&&await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').routeFinished))throw Error('Flight completed without every current');
+   await wait(()=>!window.game.scene.getScene('Part2Pilot').controls.jumpHeld);
+   if(i<launches.length-1&&await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').routeFinished))throw Error('Flight completed without every current');
   }
  }else if(mode==='swim'){
   const waters=await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').waterZones.map(w=>w.spec));
   for(const [i,water] of waters.entries()){
-   await move(water.from+170,510);
    await page.keyboard.down('ArrowRight');
-   try{await wait(i=>{const s=window.game.scene.getScene('Part2Pilot');return (s.routePractice[i]??0)>=(s.routeRule.seconds??1);},i);}
+   try{
+    await wait(()=>window.game.scene.getScene('Part2Pilot').controls.right);
+    await move(water.from+170,510);
+    await wait(i=>{const s=window.game.scene.getScene('Part2Pilot');return (s.routePractice[i]??0)>=(s.routeRule.seconds??1);},i);
+   }catch(error){throw new Error('Swim current '+i+' failed: '+JSON.stringify(await practiceSnapshot(page)),{cause:error});}
    finally{await page.keyboard.up('ArrowRight');}
+   await wait(()=>!window.game.scene.getScene('Part2Pilot').controls.right);
    if(i<waters.length-1&&await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').routeFinished))throw Error('Swim completed without every current');
   }
  }else if(mode==='rescue'){
@@ -37,10 +60,19 @@ export async function activateRouteRelay(page,wait,move,a,i,mode,keyboard=false)
    if(keyboard){
     await move(a.relay.x-55,a.relay.y+16);
     await page.evaluate(()=>{window.game.scene.getScene('Part2Pilot').player.facing=1;});
-    await page.keyboard.press(action==='shot'?'c':'x');
+    const key=action==='shot'?'c':'x';
+    await wait(action=>{const s=window.game.scene.getScene('Part2Pilot');return action==='shot'?s.player.shotCd<=0&&!s.controls.prevShoot:s.player.attackCd<=0&&!s.controls.prevAttack;},action);
+    await page.keyboard.down(key);
+    try{await wait(action=>{const c=window.game.scene.getScene('Part2Pilot').controls;return action==='shot'?c.prevShoot:c.prevAttack;},action);}
+    finally{await page.keyboard.up(key);}
+    await wait(action=>{const c=window.game.scene.getScene('Part2Pilot').controls;return action==='shot'?!c.prevShoot:!c.prevAttack;},action);
    }else await page.evaluate(({x,y,action})=>window.game.scene.getScene('Part2Pilot').activateNearby(x,y,5,action),{...a.relay,action});
   }
  }
  try{await wait(i=>window.game.scene.getScene('Part2Pilot').lit.length===i+1,i);}
  catch(error){const state=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot'),p=s.player;return {world:s.worldId,stage:s.stage.id,action:s.routeRule?.actions?.[s.lit.length],holdTime:s.holdTime,wind:p.wind,x:p.hit.x,y:p.hit.y,velocity:{x:p.body.velocity.x,y:p.body.velocity.y},onGround:p.onGround,lit:s.lit};});throw new Error('Relay '+a.relay.id+' failed: '+JSON.stringify(state),{cause:error});}
+}
+
+async function practiceSnapshot(page){
+ return page.evaluate(()=>{const s=window.game?.scene.getScene('Part2Pilot'),p=s?.player;if(!p)return {scene:false};return {world:s.worldId,stage:s.stage.id,practice:s.routePractice,time:s.routeTime,count:s.practiceCount,x:p.hit.x,y:p.hit.y,feet:p.body.bottom,ground:p.onGround,gliding:p.gliding,water:p.inWater,jumpHeld:s.controls.jumpHeld,right:s.controls.right,wind:p.wind,velocity:{x:p.body.velocity.x,y:p.body.velocity.y},simulationTime:s.t};}).catch(error=>({error:String(error)}));
 }

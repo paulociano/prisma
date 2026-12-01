@@ -12,7 +12,7 @@ const save=()=>fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2)
 const server=await preview({preview:{port:5203,strictPort:true},logLevel:'error'});
 let browser;
 try{
- browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'}),args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});
+ browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'}),args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});
  const page=await browser.newPage({viewport:{width:1280,height:720}});
  page.on('pageerror',e=>report.errors.push(String(e)));
  await page.addInitScript(()=>{
