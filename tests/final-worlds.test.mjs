@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OBSIDIAN_STAGES,NEXUS_STAGES,finalShardAnchors,finalRestoredBridges,newFinalBoss,advanceFinalBoss,hitFinalBoss,finalDanger} from '../.debug/finalWorlds.mjs';
+import {OBSIDIAN_STAGES,NEXUS_STAGES,finalShardAnchors,finalRestoredBridges,finalRouteProfile,newFinalBoss,advanceFinalBoss,hitFinalBoss,finalDanger} from '../.debug/finalWorlds.mjs';
 import {normalizePart2,finalStageUnlocked,finishFinalStage,finishFinalWorld,recordOpalShard} from '../.debug/part2.mjs';
 import {part2StageOpen,part2StageDone} from '../.debug/chapterNavigation.mjs';
 import {nextAct,activateJourney,journeyComplete} from '../.debug/opalJourney.mjs';
@@ -63,4 +63,18 @@ test('Obsidiana and Nexus unlock strictly after previous worlds and award exactl
  assert.deepEqual(p.completedWorlds,[8,9,10,11,12,13,14]);
  const shard=recordOpalShard(p,'w14-3-shard-2');assert.ok(shard.opalShards.includes('w14-3-shard-2'));
  assert.deepEqual(recordOpalShard(shard,'w14-3-shard-2'),shard);
+});
+
+test('the final worlds have six authored traversal profiles, not one scaled platform layout',()=>{
+ const profiles=new Set(),signatures=new Set();
+ for(const [w,pack] of [[13,OBSIDIAN_STAGES],[14,NEXUS_STAGES]])for(const s of pack.slice(0,3)){
+  profiles.add(finalRouteProfile(w,s.id));const span=s.width/3;
+  const first=s.slabs.filter(b=>b.x<span);
+  signatures.add(JSON.stringify(first.map(b=>[Math.round(b.x/span*100),Math.round(b.w/span*100),b.y,b.h])));
+  for(const a of s.journey){assert.ok(hasFooting(s.slabs,{...a.checkpoint,halfWidth:24,height:96}));assert.ok(hasFooting(s.slabs,{x:a.relay.x,y:a.relay.y+62,halfWidth:24,height:60}));}
+  for(const b of s.slabs)assert.ok(b.x>=0&&b.x+b.w<=s.width&&b.w>0);
+ }
+ assert.equal(profiles.size,6);assert.equal(signatures.size,6);
+ assert.ok(OBSIDIAN_STAGES[1].slabs.some(s=>s.y>900),'canyon has a deep lower route');
+ assert.ok(NEXUS_STAGES[2].slabs.some(s=>s.y===255),'sky has an elevated route');
 });

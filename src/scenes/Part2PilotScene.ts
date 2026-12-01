@@ -8,6 +8,7 @@ import {textStyle} from '../gfx/ui';
 import {playMusic,playSfx,isMuted,toggleMute} from '../systems/Audio';
 import {applyColorblind,getSettings} from '../systems/Settings';
 import {closeCameraZoom} from '../world/CloseCamera';
+import {CameraDirector} from '../world/CameraDirector';
 import {loadSave} from '../systems/Save';
 import {loadPart2,writePart2,completePart2Stage,part2CompletionRecorded,grovePreviewUnlocked,jadePreviewUnlocked,mercuryPreviewUnlocked,recordExplorationFragment,recordOpalShard,obsidianUnlocked,nexusUnlocked,hasInsignia,opalPreviewUnlocked,amberPreviewUnlocked,part2Unlocked} from '../world/Part2';
 import {OPAL_BEFORE,OPAL_AFTER,OPAL_FINALE} from '../story/opalStory';
@@ -34,6 +35,10 @@ import {galleryAt,galleryGateOpen,galleryLinks,galleryLinkDestination,type Galle
 import {opalStage,newCrown,advanceCrown,hitCrown,opalHazardPhase,opalPortalDestination,surfaceCheckpointAt,opalSegmentBlocked,crownPattern,crownTargets,crownDangerAt,caveAt,caveHatch,cavePortalDestination,relayAvailable,type OpalCave,type OpalStage,type CrownState,type OpalHazard,type OpalPortal} from '../levels/opal';
 
 import {bossFrame,bossPose,easeBossPose,neutralBossPose,bossOrbit,type BossPose} from '../world/BossMotion';
+
+import {dangerStrands,effectBudget} from '../world/BossEffects';
+
+import type {Nexus3D} from '../world/Nexus3D.js';
 
 const REQUIRED:Record<string,number>={idle:4,run:6,jump:6,attack:6,hurt_win:6,doublejump:6,dash:6,glide:6,wall:6,swim:6,shoot:6,pound_air:4,pound_land:2};
 const validFrames=(scene:Phaser.Scene,key:string,count:number)=>has(scene,key)&&Array.from({length:count},(_,i)=>String(i)).every(f=>scene.textures.get(key).has(f));
@@ -99,6 +104,7 @@ export class Part2PilotScene extends Phaser.Scene{
  private fragmentPreviouslyFound=false;
  private coreMarker?:Phaser.GameObjects.Arc;
  private trailClock=0;
+ private routeCamera?:CameraDirector;
  private worldId:8|9|10|11|12|13|14=8;
  private finalBoss?:FinalBoss;
  private sovereign?:SovereignState;
@@ -129,6 +135,11 @@ export class Part2PilotScene extends Phaser.Scene{
  private crownDanger2?:Phaser.GameObjects.Rectangle;
  private crownArt?:Phaser.GameObjects.Sprite;
  private finalBossScale=1;
+ private nexus3D?:Nexus3D;
+ private nexusTexture?:Phaser.Textures.CanvasTexture;
+ private nexusImage?:Phaser.GameObjects.Image;
+ private nexusSession?:object;
+ private nexusRenderClock=0;
  private bossVisualPhase='';
  private bossVisualAge=0;
  private bossVisualPose:BossPose=neutralBossPose();
@@ -163,9 +174,9 @@ export class Part2PilotScene extends Phaser.Scene{
   if(!part2Unlocked(loadSave())||!pilotArtReady(this,this.worldId)||!rawStage||!unlocked(loadPart2(),rawStage.id)){this.scene.start('Map',{chapter:2});return;}
   const stage=this.worldId>=9&&this.worldId<=12?withMiddleJourney(this.worldId,rawStage):rawStage;
   this.branch=explorationBranch(this.worldId,stage.id);
-  this.coreMarker=undefined;this.trailClock=0;this.fragment=undefined;this.fragmentFound=false;this.fragmentPreviouslyFound=!!this.branch&&loadPart2().explorationFragments.includes(this.branch.id);
+  this.coreMarker=undefined;this.trailClock=0;this.routeCamera=undefined;this.fragment=undefined;this.fragmentFound=false;this.fragmentPreviouslyFound=!!this.branch&&loadPart2().explorationFragments.includes(this.branch.id);
   this.stage=stage;
-  this.routeTime=0;this.holdTime=0;this.rescueMarkers=[];this.bossVisualPhase='';this.bossVisualAge=0;this.bossVisualPose=neutralBossPose();this.bossOrbitBack=undefined;this.bossOrbitFront=undefined;
+  this.routeTime=0;this.holdTime=0;this.rescueMarkers=[];this.bossVisualPhase='';this.bossVisualAge=0;this.bossVisualPose=neutralBossPose();this.bossOrbitBack=undefined;this.bossOrbitFront=undefined;this.nexusSession=undefined;this.nexus3D=undefined;this.nexusTexture=undefined;this.nexusImage=undefined;this.nexusRenderClock=0;
   ensureBlockTextures(this);
   this.respawnX=150;this.respawnY=594;this.journeyGates=[];this.restoredBridges=[];this.journeyBeacon=undefined;this.journeyReached.clear();this.galleryGates=[];this.galleryCheckpoints=[];this.galleryShortcuts=[];this.gallerySeen.clear();this.caveVisited.clear();this.caveCheckpoints.clear();this.caveReturns=[];this.caveHatches=[];this.checkpointArts=[];this.routePortals=[];this.exitPortal=undefined;this.iceHazards=[];this.portalCooldown=0;this.sectorsSeen.clear();
   applyColorblind(this);this.foes=[];this.shots=[];this.enemyShots=[];this.slabs=[];this.complete=false;this.checkpoint=false;this.saved=true;this.t=0;this.wasGliding=false;this.crown=undefined;this.crownView=undefined;this.crownDanger=undefined;this.crownDanger2=undefined;this.crownHit=false;this.crownRitualRound=0;this.mid=undefined;this.near=undefined;this.crownArt=undefined;this.crownEffect=undefined;this.crownFx=undefined;this.talking=false;this.finishing=false;this.earned=false;
@@ -412,7 +423,7 @@ export class Part2PilotScene extends Phaser.Scene{
    const body=q.body;if(!body)return false;
    return oneWayLanding(p.body.prev.y+p.body.height,body.y,p.body.velocity.y,p.dropTime);
   });
-  if(!stage.boss)cam.startFollow(p.hit,true,.10,.10,0,35);
+  if(!stage.boss){this.routeCamera=new CameraDirector([],zoom);const pose=this.routeCamera.reset(p.hit.x,getSettings().reduceMotion);cam.startFollow(p.hit,true,.10,.10,pose.x,pose.y);}
   else cam.centerOn(GAME_W/2,GAME_H/2);
   this.controls=new Controls(this);
   const spawn=(x:number,y:number,air:boolean,range:number)=>{
@@ -425,8 +436,9 @@ export class Part2PilotScene extends Phaser.Scene{
   stage.foes.forEach(f=>spawn(f.x,f.y,f.air,f.range));
   this.rescueMarkers=this.rescueTargets.map(f=>this.add.text(f.view.x,this.foeY(f)-65,'✦ RESGATE',textStyle(15,'#ffdf9e')).setOrigin(.5).setDepth(8));
   const on=(event:string,fn:()=>void)=>{this.events.on(event,fn);this.events.once('shutdown',()=>this.events.off(event,fn));};
-  on('player-jump',()=>playSfx(this,'jump'));on('player-doublejump',()=>playSfx(this,'double_jump'));
-  on('player-land',()=>playSfx(this,'land'));
+  on('player-jump',()=>playSfx(this,'jump'));on('player-doublejump',()=>{playSfx(this,'double_jump');this.prismPulse(p.hit.x,p.body.bottom,12,52,true);});
+  on('player-walljump',()=>this.prismPulse(p.hit.x,p.hit.y,10,42));
+  on('player-land',()=>{playSfx(this,'land');if(!p.inWater)this.prismPulse(p.hit.x,p.body.bottom,10,46,true);});
   on('player-swim',()=>{if(this.worldId===11)this.waterRipple(p.hit.x,p.hit.y);});on('player-dash',()=>{playSfx(this,'staff_dash');this.prismPulse(p.hit.x,p.hit.y,23,95);});
   on('player-hurt',()=>playSfx(this,'hurt',0));
   on('player-attack',()=>{this.staffSweep(p.hit.x,p.hit.y,p.facing);this.activateNearby(this.worldId===8?p.hit.x:p.hit.x+50*p.facing,p.hit.y,this.worldId===8?145:100,'staff');playSfx(this,'staff_extend',0);playSfx(this,'staff_attack',0);for(const f of this.foes)if((f.view.x-p.hit.x)*p.facing>-25&&Math.abs(f.view.x-p.hit.x)<145&&Math.abs(this.foeY(f)-p.hit.y)<90&&!this.opalBlocked(p.hit.x,p.hit.y,f.view.x,this.foeY(f)))this.restore(f,'staff');if(this.bossState&&Math.abs(p.hit.x-925)<155&&Math.abs(p.hit.y-510)<125)this.hitBoss();this.time.delayedCall(260,()=>playSfx(this,'staff_retract',0));});
@@ -438,7 +450,7 @@ export class Part2PilotScene extends Phaser.Scene{
   // Route transitions explicitly stop the HUD before restarting or leaving.
   // Do not queue a second HUD stop during shutdown of a restarting scene.
   // Arcade Physics shuts down before this listener; the next create() resumes its new world.
-  this.events.once('shutdown',()=>{this.stopLoops();if(this.talking)this.scene.stop('Dialogue');});
+  this.events.once('shutdown',()=>{this.disposeNexus3D();this.stopLoops();if(this.talking)this.scene.stop('Dialogue');});
   this.scene.launch('Hud',{part2:true});
   playMusic(this,stage.boss?'boss_w'+this.worldId:'w'+this.worldId);
   cam.fadeIn(400);
@@ -459,20 +471,22 @@ export class Part2PilotScene extends Phaser.Scene{
   this.scene.launch('Dialogue',{lines,onDone:()=>{this.talking=false;this.player.frozen=this.complete||this.finishing;this.physics.world.resume();done();}});
  }
  private prismPulse(x:number,y:number,start=12,end=65,flat=false){
-  const colors=[0xf4a4bf,0xffd58b,0xa4eacb,0x9ed9f5,0xd4b8fa];
+  const settings=getSettings(),reduced=settings.reduceMotion||settings.reduceFlashes;
+  const colors=[0xf4a4bf,0xffd58b,0xa4eacb,0x9ed9f5,0xd4b8fa].slice(0,Math.max(1,effectBudget(settings.quality,reduced)));
   for(const [i,color] of colors.entries()){
    const ring=this.add.ellipse(x,y,start+i*3,flat?(start+i*3)*.36:start+i*3,color,0).setStrokeStyle(2,color,.72).setDepth(8);
-   this.tweens.add({targets:ring,scaleX:end/start,scaleY:end/start,alpha:0,duration:250+i*25,onComplete:()=>ring.destroy()});
+   this.tweens.add({targets:ring,scaleX:reduced?1:end/start,scaleY:reduced?1:end/start,alpha:0,duration:250+i*25,onComplete:()=>ring.destroy()});
   }
  }
  private staffSweep(x:number,y:number,dir:number){
   const g=this.add.graphics().setPosition(x,y).setDepth(9);
-  for(const [i,color] of [0xd4b8fa,0xa9eff1,0xffe4a8].entries()){
+  const settings=getSettings(),reduced=settings.reduceMotion||settings.reduceFlashes;
+  for(const [i,color] of [0xd4b8fa,0xa9eff1,0xffe4a8].slice(0,Math.max(1,effectBudget(settings.quality,reduced))).entries()){
    g.lineStyle(3,color,.8-i*.12);g.beginPath();
    const center=dir===1?0:Math.PI;
    g.arc(0,0,62+i*9,center-1.1,center+1.1,false);g.strokePath();
   }
-  this.tweens.add({targets:g,alpha:0,scaleX:1.2,scaleY:1.2,duration:190,onComplete:()=>g.destroy()});
+  this.tweens.add({targets:g,alpha:0,scaleX:reduced?1:1.2,scaleY:reduced?1:1.2,duration:190,onComplete:()=>g.destroy()});
  }
  private waterRipple(x:number,y:number){
   const ring=this.add.ellipse(x,y,22,12,0xbdf5f0,0).setStrokeStyle(2,0xc7fff4,.7).setDepth(9);
@@ -548,18 +562,58 @@ export class Part2PilotScene extends Phaser.Scene{
    this.crownArt.setScale(260/this.crownArt.height);
    if(this.worldId===14){const frames=this.textures.get(this.tex('boss_idle'));const maxH=Math.max(...frames.getFrameNames().filter(n=>/^\d+$/.test(n)).map(n=>frames.get(n).realHeight));this.finalBossScale=300/Math.max(1,maxH);this.crownArt.setPosition(925,510);this.setBossFrame('boss_idle',0);}
   }
+  if(this.worldId===14&&this.crownArt&&new URLSearchParams(location.search).get('nexus3d')==='1'&&getSettings().quality!=='low')this.startNexus3D();
   // Known opaque source frames in W13/W14: use transparent procedural FX until approved sheets are repaired.
   if(this.worldId<13&&validFrames(this,this.tex('boss_projectiles'),6))this.crownEffect=this.add.image(280,640,this.tex('boss_projectiles'),'0').setOrigin(.5,1).setDepth(4).setVisible(false);
  }
+ private startNexus3D(){
+  const session={};this.nexusSession=session;
+  void import('../world/Nexus3D.js').then(({Nexus3D})=>{
+   if(this.nexusSession!==session||!this.sys.isActive()||this.complete||this.finishing)return;
+   try{
+    const size=getSettings().quality==='high'?384:256;
+    this.nexus3D=new Nexus3D(size);
+    this.nexusTexture=this.textures.createCanvas('prisma-nexus-3d-runtime',size,size)??undefined;
+    if(!this.nexusTexture)throw Error('Nexus canvas texture unavailable');
+    this.nexusImage=this.add.image(925,510,this.nexusTexture.key).setDisplaySize(350,350).setDepth(5).setVisible(false);
+    this.renderNexus3D('guard',0,0,0);
+   }catch(error){console.warn('Nexus 3D fallback',error);this.disposeNexus3D();}
+  }).catch(error=>{if(this.nexusSession===session){console.warn('Nexus 3D unavailable',error);this.disposeNexus3D();}});
+ }
+ private renderNexus3D(phase:string,age:number,time:number,restoration=0){
+  const model=this.nexus3D,texture=this.nexusTexture,view=this.nexusImage;
+  if(!model||!texture||!view)return;
+  try{
+   const settings=getSettings();
+   if(settings.quality==='low'||!model.render(phase,age,time,settings.reduceMotion||settings.reduceFlashes,restoration)){this.disposeNexus3D();return;}
+   const ctx=texture.getContext();ctx.clearRect(0,0,texture.width,texture.height);ctx.drawImage(model.canvas,0,0);texture.refresh();
+   view.setVisible(true);this.crownArt?.setVisible(false);this.bossOrbitBack?.clear();this.bossOrbitFront?.clear();
+  }catch(error){console.warn('Nexus 3D render fallback',error);this.disposeNexus3D();}
+ }
+ private disposeNexus3D(){
+  this.nexusSession=undefined;this.nexus3D?.dispose();this.nexus3D=undefined;
+  this.nexusImage?.destroy();this.nexusImage=undefined;
+  if(this.nexusTexture){this.textures.remove(this.nexusTexture.key);this.nexusTexture=undefined;}
+  if(this.crownArt?.active)this.crownArt.setVisible(true);
+ }
  private drawBossDanger(strike:boolean){
   const g=this.crownFx;if(!g)return;g.clear();
+  const settings=getSettings(),still=settings.reduceMotion||settings.reduceFlashes;
   const color=[0xb8eaff,0xffbd72,0xd2b2fa,0x80efdf,0xd8d9ff,0xc7a0ed,0xe2b3ff][this.worldId-8];
   for(const z of [this.crownDanger,this.crownDanger2]){
-   if(!z?.visible)continue;const x=z.x,bottom=z.y+z.height/2,w=z.width,h=z.height;
-   g.lineStyle(3,color,strike?.65:.9).strokeEllipse(x,bottom-4,w,Math.min(26,h));
-   if(!strike){g.lineStyle(1,0xffffff,.65).strokeEllipse(x,bottom-4,w*.82,Math.min(18,h));continue;}
-   if(h<=100||w>h*2){const n=Math.ceil(w/48);for(let i=0;i<n;i++){const cx=x-w/2+(i+.5)*w/n;g.fillStyle(color,.50).fillTriangle(cx-20,bottom,cx+8,bottom-h*.85,cx+22,bottom);g.lineStyle(2,0xffffff,.62).strokeLineShape(new Phaser.Geom.Line(cx,bottom,cx+8,bottom-h*.85));}}
-   else {for(let i=0;i<5;i++){const cx=x+(i-2)*w/6,peak=bottom-h*(.55+.43*Math.sin((i+1)*Math.PI/6));g.fillStyle(color,.24).fillTriangle(cx-w*.16,bottom,cx,peak,cx+w*.16,bottom);g.lineStyle(2,0xffffff,.50).strokeLineShape(new Phaser.Geom.Line(cx,bottom,cx,peak));}}
+   if(!z?.visible)continue;
+   const x=z.x,y=z.y,w=z.width,h=z.height,bottom=y+h/2,top=y-h/2,left=x-w/2,right=x+w/2;
+   // Exact footprint, vertical extent and redundant boundary marks; never a filled opaque rectangle.
+   g.lineStyle(2,color,.9).strokeEllipse(x,bottom-3,w,Math.min(24,h));
+   g.lineStyle(2,0xffffff,.8);
+   for(const edge of [left,right]){g.beginPath();g.moveTo(edge,bottom);g.lineTo(edge,top);g.strokePath();}
+   g.lineStyle(2,color,.7);g.beginPath();g.moveTo(left,top);g.lineTo(right,top);g.strokePath();
+   if(!strike){g.lineStyle(1,0xffffff,.7).strokeEllipse(x,bottom-3,w*.8,Math.min(14,h));continue;}
+   if(still){g.lineStyle(4,color,.8);g.beginPath();g.moveTo(left,y);g.lineTo(right,y);g.strokePath();continue;}
+   for(const strand of dangerStrands({x,y,w,h},this.t,this.worldId,settings.quality,false)){
+    const draw=(width:number,c:number,alpha:number)=>{g.lineStyle(width,c,alpha);g.beginPath();g.moveTo(strand.points[0].x,strand.points[0].y);for(const point of strand.points.slice(1))g.lineTo(point.x,point.y);g.strokePath();};
+    draw(12,color,.15);draw(4,color,strand.alpha);draw(1,0xffffff,.7);
+   }
   }
  }
  private fitBossEffect(frame:string,w:number,h:number){const fx=this.crownEffect;if(!fx)return;fx.setFrame(frame);fx.setScale(Math.min(w/Math.max(1,fx.frame.realWidth),h/Math.max(1,fx.frame.realHeight)));}
@@ -580,6 +634,7 @@ export class Part2PilotScene extends Phaser.Scene{
   this.bossVisualPose=reduced?neutralBossPose():easeBossPose(this.bossVisualPose,target,dt);
   const pose=this.bossVisualPose,base=art.scaleX;
   art.setPosition(925+pose.x,(this.worldId===14?510:640)+pose.y).setScale(base*pose.scaleX,base*pose.scaleY).setAngle(pose.angle);
+  if(this.nexus3D){this.nexusRenderClock+=dt;if(this.nexusRenderClock>=1/30){this.nexusRenderClock=0;this.renderNexus3D(phase,this.bossVisualAge,this.t);}if(this.nexus3D)return;}
   const back=this.bossOrbitBack,front=this.bossOrbitFront;
   if(back&&front){
    back.clear();front.clear();
@@ -629,7 +684,7 @@ export class Part2PilotScene extends Phaser.Scene{
   const old=this.bossState;if(!old||!this.crownView||!this.crownDanger)return;
   if(this.crown&&!relaysReady(this.relays.map(r=>r.spec),this.lit)){this.crownDanger.setVisible(false);this.crownDanger2?.setVisible(false);this.crownEffect?.setVisible(false);this.crownFx?.clear();this.coreMarker?.setVisible(false);this.presentBoss('bound',dt);this.crownTarget=this.player.hit.x;return;}
   if(this.finalBoss)this.finalBoss=advanceFinalBoss(this.finalBoss,dt);else if(this.sovereign)this.sovereign=advanceSovereign(this.sovereign,dt);else if(this.leviathan)this.leviathan=advanceLeviathan(this.leviathan,dt);else if(this.bloom)this.bloom=advanceBloom(this.bloom,dt);else if(this.furnace)this.furnace=advanceFurnace(this.furnace,dt);else if(this.crown)this.crown=advanceCrown(this.crown,dt);
-  const s=this.bossState!;this.coreMarker?.setVisible(exposedCore(s.phase)).setAlpha(.65+.25*Math.sin(this.t*9));const strike=s.phase==='strike'||s.phase==='venting'||s.phase==='pulse'||s.phase==='wave';
+  const s=this.bossState!;this.coreMarker?.setVisible(exposedCore(s.phase)) .setAlpha((getSettings().reduceFlashes||getSettings().reduceMotion)? .85 : .65+.25*Math.sin(this.t*9));const strike=s.phase==='strike'||s.phase==='venting'||s.phase==='pulse'||s.phase==='wave';
   if(s.phase==='warning'&&old.phase!=='warning'){this.crownTarget=this.player.hit.x;this.crownHit=false;}
   if(this.finalBoss){
    const active=s.phase==='warning'||s.phase==='strike',zones=finalDanger(this.finalBoss,this.crownTarget);
@@ -653,7 +708,7 @@ export class Part2PilotScene extends Phaser.Scene{
    const pattern=crownPattern(this.crown.cycle),active=this.crown.phase==='warning'||this.crown.phase==='strike',wave=pattern==='groundWave';
    const targets=crownTargets(this.crown.cycle,this.crownTarget);
    this.crownDanger.setPosition(targets[0],wave?605:480).setSize(wave?1280:146,wave?70:320).setVisible(active).setFillStyle(0xa7dfff,strike?.65:.16);
-   this.crownDanger2?.setPosition(targets[1]??0,480).setVisible(active&&targets.length===2).setFillStyle(0xa7dfff,strike?.65:.16);
+   this.crownDanger2?.setPosition(targets[1]??0,480).setSize(146,320).setVisible(active&&targets.length===2).setFillStyle(0xa7dfff,strike?.65:.16);
    if(strike&&!this.crownHit&&crownDangerAt(this.crown.cycle,this.crownTarget,this.player.hit.x,this.player.body.bottom,this.player.hit.y))this.crownHit=this.player.hurt(this.crownTarget);
    if(this.crownEffect){this.crownEffect.setVisible(active&&!wave).setPosition(targets[0],640);if(active&&!wave)this.fitBossEffect(strike?'1':'0',146,strike?320:36);}
   }else if(s.phase==='warning'||strike){
@@ -682,6 +737,10 @@ export class Part2PilotScene extends Phaser.Scene{
   if(!this.stage.boss){finish();return;}
   this.crownFx?.clear();this.bossOrbitBack?.clear();this.bossOrbitFront?.clear();this.crownEffect?.setVisible(false);this.crownDanger?.setVisible(false);this.crownDanger2?.setVisible(false);this.coreMarker?.setVisible(false);
   this.crownArt?.setPosition(925,this.worldId===14?510:640).setAngle(0);
+  if(this.nexus3D){
+   const clock={v:0};this.tweens.add({targets:clock,v:1,duration:1100,onUpdate:()=>this.renderNexus3D('restored',clock.v,this.t+clock.v,clock.v)});
+   this.time.delayedCall(1250,()=>{this.disposeNexus3D();if(this.crownArt&&validFrames(this,this.tex('boss_end'),4))this.setBossFrame('boss_end',3);});
+  }
   const after=()=>validFrames(this,this.tex('guardian'),8)?this.talk(this.worldId===14?NEXUS_AFTER:this.worldId===13?OBSIDIAN_AFTER:this.worldId===12?MERCURY_AFTER:this.worldId===11?JADE_AFTER:this.worldId===10?GROVE_AFTER:this.worldId===9?AMBER_AFTER:OPAL_AFTER,finish):finish();
   if(this.crownArt&&validFrames(this,this.tex('boss_end'),4)){
    for(let i=0;i<4;i++)this.time.delayedCall(i*320,()=>{if(this.crownArt){this.setBossFrame('boss_end',i);}});
@@ -741,6 +800,7 @@ export class Part2PilotScene extends Phaser.Scene{
   }
   for(const r of this.relays){const active=(this.bloom?.lit??this.lit).includes(r.spec.id)||this.bloom?.phase==='restored';const unlocked=relayAvailable(r.spec,this.lit);r.view.setFillStyle(active?0x8bf5eb:unlocked?0x514072:0x39354c).setStrokeStyle(3,active?0xe4fff8:unlocked?0xd5c4ff:0x8e849d);if(r.crystal){r.crystal.setTint(active?0xa8fff1:unlocked?0xb9a2ec:0x625779).setAlpha(active||unlocked?1:.6);}}
   p.update(dt,c);
+  if(this.routeCamera){const pose=this.routeCamera.step({x:p.hit.x,vx:p.body.velocity.x,vy:p.body.velocity.y,grounded:p.onGround,frozen:p.frozen,reduced:getSettings().reduceMotion,dt});this.cameras.main.setFollowOffset(pose.x,pose.y);}
   if(this.stage.journey)this.updateJourney(dt);
   for(const item of this.opalPickups){
    if(item.collected)continue;
@@ -753,7 +813,13 @@ export class Part2PilotScene extends Phaser.Scene{
   }
   if(this.worldId===12){this.motionHistory.push({t:this.t,vx:p.body.velocity.x});while(this.motionHistory.length>1&&this.motionHistory[1].t<this.t-.65)this.motionHistory.shift();}
   this.trailClock-=dt;
-  if(p.gliding&&this.trailClock<=0){this.trailClock=.11;const mote=this.add.circle(p.hit.x-24*p.facing,p.hit.y-20,5,0xc6b6fa,.7).setDepth(8);this.tweens.add({targets:mote,alpha:0,scaleX:2,scaleY:2,duration:260,onComplete:()=>mote.destroy()});}
+  const fxSettings=getSettings();
+  if((p.gliding||Math.abs(p.body.velocity.x)>650)&&this.trailClock<=0&&!fxSettings.reduceMotion&&!fxSettings.reduceFlashes){
+   this.trailClock=fxSettings.quality==='low'?.16:.065;
+   const fast=Math.abs(p.body.velocity.x)>650;
+   const mote=this.add.ellipse(p.hit.x-24*p.facing,p.hit.y-20,fast?34:15,fast?6:9,0xc6b6fa,.55).setDepth(8);
+   this.tweens.add({targets:mote,alpha:0,x:mote.x-24*p.facing,scaleX:1.8,scaleY:.5,duration:220,onComplete:()=>mote.destroy()});
+  }
   if(this.fragment&&this.branch&&!this.fragmentFound&&!this.fragmentPreviouslyFound&&Math.hypot(p.hit.x-this.fragment.x,p.hit.y-this.fragment.y)<64){
    this.fragmentFound=true;this.fragment.setVisible(false);playSfx(this,'insignia_collect',0);
    const msg=this.add.text(p.hit.x,p.hit.y-65,'Fragmento de luz!',textStyle(18,'#e9d6ff')).setOrigin(.5).setDepth(12);
@@ -964,7 +1030,7 @@ export class Part2PilotScene extends Phaser.Scene{
   const journey=this.worldId===8||!!this.stage.journey;const x=journey?this.respawnX:this.checkpoint?this.stage.checkpoint:150,y=journey?this.respawnY:594;
   const anchor=safeAnchor(this.stage.slabs,x,y+46)??{x:150,y:594};
   for(const shot of [...this.shots,...this.enemyShots])shot.view.destroy();this.shots=[];this.enemyShots=[];
-  this.player.respawn(anchor.x,anchor.y);this.player.hp=this.player.maxHp;this.cameras.main.centerOn(anchor.x,anchor.y);this.events.emit('toast','Retorno ao checkpoint · progresso da fase preservado');
+  this.player.respawn(anchor.x,anchor.y);this.player.hp=this.player.maxHp;this.cameras.main.centerOn(anchor.x,anchor.y);if(this.routeCamera){const pose=this.routeCamera.reset(anchor.x,getSettings().reduceMotion);this.cameras.main.setFollowOffset(pose.x,pose.y);}this.events.emit('toast','Retorno ao checkpoint · progresso da fase preservado');
  }
  restartRoute(){this.scene.stop('Hud');this.scene.restart({stage:this.stage.id,world:this.worldId});}
  nextStage(){
