@@ -26,7 +26,7 @@ function makeRoute(world:FinalWorld,id:1|2|3,seed:Seed):OpalStage{
     ledge(x+span-800,Math.min(610,high+125),195),ledge(relayX-105,high,210),
     ledge(end-240,Math.min(520,high+130),180));
   if(middle>=790)slabs.push(ledge(x+span-660,Math.min(755,middle-115),160));
-  foes.push({x:x+170,y:640,air:false,range:38},{x:x+span-640,y:middle,air:false,range:45},{x:relayX+155,y:high-85,air:true,range:28});
+  foes.push({x:x+170,y:640,air:false,range:38},{x:x+720,y:middle,air:false,range:45},{x:relayX+155,y:high-85,air:true,range:28});
   const relay={id:'w'+world+'-'+id+'-act-'+i,x:relayX,y:high-62,requires:i?'w'+world+'-'+id+'-act-'+(i-1):undefined};
   journey.push({name,hint,start:x,end,floor:640,checkpoint:{x:x+110,y:640},relay,gate:i<2?{x:end-22,y:0,w:44,h:depth}:undefined});
   if(world===13)hazards.push({x:x+span-565,y:middle,width:60,period:5.2+i*.35,offset:i*1.4});
