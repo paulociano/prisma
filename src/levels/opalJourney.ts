@@ -23,7 +23,7 @@ export const OPAL_JOURNEY_STAGES:OpalStage[]=[
   {name:'Mirante da transformação',hint:'Cruze o último desnível, ilumine o mirante e siga ao portal.',start:3520,end:5440,floor:640,checkpoint:{x:3690,y:760},crystal:{x:4750,y:333}}
  ],5100,5290,[],[],[{x:2790,y:880,width:70,period:5.5,offset:1}]),
  route(2,'Grutas de Opala',6040,[
-  land(0,640,700),land(700,760,340),land(1040,900,430,true),land(1470,1040,590,true),shelf(825,615,155),shelf(1160,750,170,true),shelf(1680,875,200,true),
+  land(0,640,520),land(520,700,180,true),land(700,760,340),land(1040,900,430,true),land(1470,1040,590,true),shelf(825,615,155),shelf(1160,750,170,true),shelf(1680,875,200,true),
   land(2060,1040,600),land(2660,940,340,true),land(3000,820,350),land(3350,940,420,true),shelf(2380,865,190),shelf(2780,775,150,true),shelf(3470,775,180,true),
   land(3770,940,450),land(4220,800,350,true),land(4570,680,330,true),land(4900,550,470),land(5370,640,670),shelf(3990,785,170),shelf(4340,710,150),shelf(4630,520,180),shelf(5100,390,190,true)
  ],[foe(410,640),foe(865,760),foe(1320,900),fly(1810,800),foe(2300,1040),fly(2880,705),foe(3160,820),foe(3650,940),foe(4090,940),foe(4400,800),fly(4770,455),foe(5620,640)],[
@@ -32,14 +32,14 @@ export const OPAL_JOURNEY_STAGES:OpalStage[]=[
   {name:'Catedral de opala',hint:'Escale a saída natural da caverna e ilumine a última câmara.',start:3770,end:6040,floor:640,checkpoint:{x:3880,y:940},crystal:{x:5195,y:328}}
  ],5530,5880,[],[],[{x:2540,y:1040,width:80,period:5.2,offset:2},{x:4020,y:940,width:72,period:5.8,offset:0}]),
  route(3,'Ponte das Rajadas',6520,[
-  land(0,640,650),land(800,570,440,true),land(1390,460,410,true),land(1800,580,300),land(2100,640,220),shelf(890,410,170),shelf(1500,300,180,true),
+  land(0,640,480),shelf(575,565,120,true),land(800,570,440,true),land(1390,460,410,true),land(1800,580,300),land(2100,640,220),shelf(890,410,170),shelf(1500,300,180,true),
   land(2320,640,410),land(2910,570,340,true),land(3460,470,410,true),land(3870,590,370),shelf(2440,480,150),shelf(3570,305,180,true),
   land(4240,590,400),land(4810,480,350,true),land(5360,570,380,true),land(5740,640,780),shelf(4940,315,170,true),shelf(5960,460,220)
  ],[foe(420,640),foe(1090,570),fly(1610,235),foe(1950,580),foe(2510,640),fly(3110,435),foe(3660,470),foe(4050,590),foe(4450,590),fly(5100,235),foe(5560,570),foe(6310,640)],[
   {name:'Crista da aurora',hint:'Combine salto duplo e planar. A primeira luz está no alto da crista.',start:0,end:2320,floor:640,checkpoint:{x:150,y:640},crystal:{x:1590,y:238}},
   {name:'Travessia suspensa',hint:'Observe a direção do vento e use as plataformas móveis para atravessar.',start:2320,end:4240,floor:590,checkpoint:{x:2410,y:640},crystal:{x:3660,y:243}},
   {name:'Caminho do santuário',hint:'Atravesse a última corrente de vento, restaure a luz e alcance o santuário.',start:4240,end:6520,floor:640,checkpoint:{x:4350,y:590},crystal:{x:6070,y:398}}
- ],6200,6350,[{from:650,to:1800,force:100,maxY:720},{from:2730,to:3870,force:-115,maxY:720},{from:4640,to:5740,force:95,maxY:720}],[
+ ],6200,6350,[{from:480,to:1800,force:100,maxY:720},{from:2730,to:3870,force:-115,maxY:720},{from:4640,to:5740,force:95,maxY:720}],[
  {fromX:2750,toX:2900,y:555,width:130,period:4.8},{fromX:3260,toX:3460,y:465,width:140,period:5.2},{fromX:4640,toX:4810,y:490,width:135,period:4.7},{fromX:5160,toX:5360,y:510,width:135,period:5.1}
  ])
 ];
@@ -66,3 +66,11 @@ export function opalShardAnchors(stage:number):{id:string;x:number;y:number}[]{
  stage===3?[[970,352],[2515,422],[5025,257]]:[];
  return points.map(([x,y],i)=>({id:'opal-'+stage+'-shard-'+(i+1),x,y}));
 }
+
+// Distinct compositions with approved Opala layers.
+export const OPAL_ROUTE_LOOK={
+ 1:{far:[255,249,238],mid:[248,251,255],near:0xe8f3ff,ground:0xf0fbff,farRate:.16,midRate:.32,nearRate:.60,nearY:160,propOffset:0},
+ 2:{far:[169,186,225],mid:[155,181,228],near:0x9ab6e5,ground:0xaec9e8,farRate:.08,midRate:.20,nearRate:.44,nearY:55,propOffset:3},
+ 3:{far:[221,231,255],mid:[210,231,255],near:0xcbdcf8,ground:0xe0e8ff,farRate:.24,midRate:.46,nearRate:.76,nearY:215,propOffset:6},
+} as const;
+export function opalRouteLook(stage:number){return stage===1||stage===2||stage===3?OPAL_ROUTE_LOOK[stage]:undefined;}

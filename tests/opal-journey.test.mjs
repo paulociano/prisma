@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OPAL_JOURNEY_STAGES,nextAct,activateJourney,journeyComplete,opalRestoredBridges,opalShardAnchors,restoredSector} from '../.debug/opalJourney.mjs';
+import {OPAL_JOURNEY_STAGES,nextAct,activateJourney,journeyComplete,opalRestoredBridges,opalShardAnchors,restoredSector,opalRouteLook} from '../.debug/opalJourney.mjs';
 import {OPAL_STAGES} from '../.debug/opal.mjs';
 test('active Opala routes have three sequential discoveries and no old gallery grind',()=>{
  assert.deepEqual(OPAL_STAGES.map(s=>s.id),[1,2,3,4]);
@@ -53,4 +53,14 @@ test('each Opala act has one unique optional crystal on a permanent shelf with c
   }
  }
  assert.equal(ids.size,9);
+});
+
+test('Opala openings and environmental compositions are distinct, with a descent and a suspended crossing',()=>{
+ const [trail,cave,bridge]=OPAL_JOURNEY_STAGES;
+ assert.equal(new Set(OPAL_JOURNEY_STAGES.map(s=>JSON.stringify(s.slabs.filter(q=>q.x<800)))).size,3);
+ assert.ok(cave.slabs.some(s=>s.x===520&&s.y===700));
+ assert.ok(bridge.slabs.some(s=>s.x===575&&s.h===24));
+ assert.equal(trail.winds.length,0);assert.ok(bridge.winds.length>0);
+ assert.equal(new Set([1,2,3].map(s=>JSON.stringify(opalRouteLook(s)))).size,3);
+ assert.equal(opalRouteLook(4),undefined);
 });

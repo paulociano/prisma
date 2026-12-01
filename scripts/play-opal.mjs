@@ -38,10 +38,12 @@ try{
  assert.deepEqual(points,[[215,521],[468,281],[723,461],[1063,236]]);
  await page.screenshot({path:out+'/map.png'});mark('real title to chapter II to regional map',{points});
  await page.keyboard.press('Enter');await active(1);await ground();
+ const openings=[];
  for(const id of [1,2,3]){
   const initial=await state();assert.equal(initial.stage,id);assert.equal(initial.gates,2);mark('8-'+id+' initial',initial);
   const route=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');return {acts:s.stage.journey,exit:s.stage.exit};});
   assert.equal(route.acts.length,3);
+  const opening=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');return {slabs:s.stage.slabs.filter(q=>q.x<800),tint:s.bg.tintTopLeft};});openings.push(JSON.stringify(opening));
   if(id===1){
    await page.keyboard.down('ArrowRight');try{await wait(x=>window.game.scene.getScene('Part2Pilot').player.hit.x>=x,initial.x+65);}finally{await page.keyboard.up('ArrowRight');}
    mark('real walking',await state());
@@ -72,6 +74,10 @@ try{
  }
  for(let n=0;n<12&&await page.evaluate(()=>window.game.scene.isActive('Dialogue'));n++){await page.keyboard.press('Enter');await page.waitForTimeout(200);}
  await wait(()=>!window.game.scene.isActive('Dialogue'));
+ assert.equal(new Set(openings).size,3,'distinct stage openings');
+ const arena=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');return {floor:s.slabs.filter(q=>q.body.displayHeight>36).every(q=>!q.body.visible&&!q.top.visible),bgOffset:s.bg.tilePositionX,hitboxAlpha:s.crownDanger.alpha};});
+ assert.ok(arena.floor,'arena floor must be collision only');assert.equal(arena.bgOffset,0);assert.equal(arena.hitboxAlpha,0);
+ mark('arena visual contract',arena);
  const locked=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');return {hp:s.crown.hp,remaining:s.crown.remaining,relays:s.relays.length,lit:s.lit.length};});
  assert.equal(locked.hp,6);assert.equal(locked.relays,2);assert.equal(locked.lit,0);
  mark('8-4 sanctuary loads after real save progression',locked);
