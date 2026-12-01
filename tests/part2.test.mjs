@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {recordOpalShard,normalizePart2,finishPilot,grantWorldInsignia,hasInsignia,part2Unlocked,REGIONS,loadPart2,writePart2,PART2_KEY,opalPreviewUnlocked,finishOpalPreview,finishOpalWorld,amberPreviewUnlocked,finishAmberPreview,finishAmberWorld,grovePreviewUnlocked,finishGrovePreview,finishGroveWorld,jadePreviewUnlocked,finishJadePreview,finishJadeWorld,mercuryPreviewUnlocked,finishMercuryPreview,finishMercuryWorld} from '../.debug/part2.mjs';
+import {completePart2Stage,part2CompletionRecorded,recordOpalShard,normalizePart2,finishPilot,grantWorldInsignia,hasInsignia,part2Unlocked,REGIONS,loadPart2,writePart2,PART2_KEY,opalPreviewUnlocked,finishOpalPreview,finishOpalWorld,amberPreviewUnlocked,finishAmberPreview,finishAmberWorld,grovePreviewUnlocked,finishGrovePreview,finishGroveWorld,jadePreviewUnlocked,finishJadePreview,finishJadeWorld,mercuryPreviewUnlocked,finishMercuryPreview,finishMercuryWorld} from '../.debug/part2.mjs';
 test('Chapter II requires the original ending and retains all seven world identities',()=>{
  assert.equal(part2Unlocked({finished:false}),false);assert.equal(part2Unlocked({finished:true}),true);
  assert.deepEqual(REGIONS.map(r=>r.id),[8,9,10,11,12,13,14]);
@@ -118,4 +118,19 @@ test('Opala collectible crystals persist independently of stage completion and r
  globalThis.localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
  assert.equal(writePart2(one),true);
  assert.deepEqual(loadPart2().opalShards,one.opalShards);
+});
+
+test('actual gameplay completion cannot mark any boss stage without its restored world and finale',()=>{
+ let p=normalizePart2(null);
+ for(let w=8;w<=14;w++){
+  assert.equal(part2CompletionRecorded(p,w,4),false);
+  for(let n=1;n<=3;n++){p=completePart2Stage(p,w,n);assert.ok(part2CompletionRecorded(p,w,n));}
+  assert.deepEqual(completePart2Stage(p,w,4,true,false),p);
+  assert.deepEqual(completePart2Stage(p,w,4,false,true),p);
+  assert.equal(part2CompletionRecorded(p,w,4),false);
+  p=completePart2Stage(p,w,4,true,true);
+  assert.ok(part2CompletionRecorded(p,w,4));
+  assert.deepEqual(completePart2Stage(p,w,4,true,true),p);
+ }
+ assert.deepEqual(p.completedWorlds,[8,9,10,11,12,13,14]);
 });

@@ -9,7 +9,7 @@ import {playMusic,playSfx,isMuted,toggleMute} from '../systems/Audio';
 import {applyColorblind,getSettings} from '../systems/Settings';
 import {closeCameraZoom} from '../world/CloseCamera';
 import {loadSave} from '../systems/Save';
-import {loadPart2,writePart2,finishOpalPreview,finishOpalWorld,finishAmberPreview,finishAmberWorld,finishGrovePreview,finishGroveWorld,grovePreviewUnlocked,finishJadePreview,finishJadeWorld,jadePreviewUnlocked,mercuryPreviewUnlocked,finishMercuryPreview,finishMercuryWorld,recordExplorationFragment,recordOpalShard,finishFinalStage,finishFinalWorld,obsidianUnlocked,nexusUnlocked,hasInsignia,opalPreviewUnlocked,amberPreviewUnlocked,part2Unlocked} from '../world/Part2';
+import {loadPart2,writePart2,completePart2Stage,part2CompletionRecorded,grovePreviewUnlocked,jadePreviewUnlocked,mercuryPreviewUnlocked,recordExplorationFragment,recordOpalShard,obsidianUnlocked,nexusUnlocked,hasInsignia,opalPreviewUnlocked,amberPreviewUnlocked,part2Unlocked} from '../world/Part2';
 import {OPAL_BEFORE,OPAL_AFTER,OPAL_FINALE} from '../story/opalStory';
 import {AMBER_BEFORE,AMBER_AFTER,AMBER_FINALE} from '../story/amberStory';
 import {amberStage,newFurnace,advanceFurnace,hitFurnace,ventPhase,shuttleX,type FurnaceState,type ThermalVent,type Shuttle} from '../levels/amber';
@@ -609,11 +609,12 @@ export class Part2PilotScene extends Phaser.Scene{
   if(this.finishing||this.complete)return;
   this.finishing=true;for(const s of [...this.enemyShots,...this.shots])s.view.destroy();this.enemyShots=[];this.shots=[];const p=this.player;p.frozen=true;p.victory=true;p.body.setVelocity(0,0);p.body.setAllowGravity(false);this.stopLoops();
   const finish=()=>{
-   const old=loadPart2();let next=this.worldId===13||this.worldId===14?finishFinalStage(old,this.worldId,this.stage.id):this.worldId===12?finishMercuryPreview(old,this.stage.id):this.worldId===11?finishJadePreview(old,this.stage.id):this.worldId===10?finishGrovePreview(old,this.stage.id):this.worldId===9?finishAmberPreview(old,this.stage.id):finishOpalPreview(old,this.stage.id);
-   if(this.stage.boss&&(this.worldId===13||this.worldId===14))next=finishFinalWorld(old,this.worldId,this.bossState?.phase==='restored',this.finaleReady);
-   else if(this.stage.boss)next=(this.worldId===12?finishMercuryWorld:this.worldId===11?finishJadeWorld:this.worldId===10?finishGroveWorld:this.worldId===9?finishAmberWorld:finishOpalWorld)(next,this.bossState?.phase==='restored',this.finaleReady);
+   const old=loadPart2();
+   let next=completePart2Stage(old,this.worldId,this.stage.id,this.bossState?.phase==='restored',this.finaleReady);
+   for(const item of this.opalPickups)if(item.kind==='shard'&&item.collected&&item.id)next=recordOpalShard(next,item.id);
    if(this.branch&&this.fragmentFound)next=recordExplorationFragment(next,this.branch.id);
-   this.saved=writePart2(next);this.earned=this.saved&&!hasInsignia(old,this.worldId)&&hasInsignia(next,this.worldId);
+   this.saved=writePart2(next)&&part2CompletionRecorded(loadPart2(),this.worldId,this.stage.id)&&(!this.stage.boss||this.finaleReady);
+   this.earned=this.saved&&!hasInsignia(old,this.worldId)&&hasInsignia(next,this.worldId);
    if(this.earned)playSfx(this,'insignia_collect',0);
    this.complete=true;this.finishing=false;playMusic(this,'victory_part2',false);
   };
@@ -684,7 +685,7 @@ export class Part2PilotScene extends Phaser.Scene{
    if(Math.hypot(p.hit.x-item.x,p.hit.y-item.view.y)>40)continue;
    item.collected=true;item.view.destroy();
    if(item.kind==='coin'){this.coins++;playSfx(this,'coin',0);if(this.coins%50===0){p.hp=Math.min(p.maxHp,p.hp+1);playSfx(this,'heart',0);this.events.emit('toast','50 faíscas: +1 coração');}}
-   else{this.shards++;if(item.id)writePart2(recordOpalShard(loadPart2(),item.id));playSfx(this,'shard',0);this.events.emit('toast','Cristal de luz '+this.shards+'/'+this.opalPickups.filter(q=>q.kind==='shard').length);}
+   else{this.shards++;if(item.id&&!writePart2(recordOpalShard(loadPart2(),item.id)))this.events.emit('toast','Cristal coletado · salvamento será tentado novamente na saída');playSfx(this,'shard',0);this.events.emit('toast','Cristal de luz '+this.shards+'/'+this.opalPickups.filter(q=>q.kind==='shard').length);}
    this.prismPulse(item.x,item.y,8,item.kind==='coin'?28:65);
   }
   if(this.worldId===12){this.motionHistory.push({t:this.t,vx:p.body.velocity.x});while(this.motionHistory.length>1&&this.motionHistory[1].t<this.t-.65)this.motionHistory.shift();}

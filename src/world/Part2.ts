@@ -167,3 +167,18 @@ export function finishFinalWorld(p:Part2Progress,world:13|14,restored:boolean,fi
 }
 export const obsidianUnlocked=(p:Part2Progress,s:number)=>finalStageUnlocked(p,13,s);
 export const nexusUnlocked=(p:Part2Progress,s:number)=>finalStageUnlocked(p,14,s);
+
+/** Gameplay completion is transactional: a boss is not a cleared stage without its restored world and finale. */
+export function completePart2Stage(p:Part2Progress,world:number,stage:number,restored=false,finaleReady=false):Part2Progress{
+ const n=normalizePart2(p);
+ if(!Number.isInteger(world)||world<8||world>14||!Number.isInteger(stage)||stage<1||stage>4)return n;
+ if(world===13||world===14)return stage===4?finishFinalWorld(n,world,restored,finaleReady):finishFinalStage(n,world,stage);
+ const routes=[finishOpalPreview,finishAmberPreview,finishGrovePreview,finishJadePreview,finishMercuryPreview];
+ const bosses=[finishOpalWorld,finishAmberWorld,finishGroveWorld,finishJadeWorld,finishMercuryWorld];
+ return stage===4?bosses[world-8](n,restored,finaleReady):routes[world-8](n,stage);
+}
+export function part2CompletionRecorded(p:Part2Progress,world:number,stage:number):boolean{
+ const n=normalizePart2(p);
+ const stages=[n.opalPreviewCleared,n.amberPreviewCleared,n.grovePreviewCleared,n.jadePreviewCleared,n.mercuryPreviewCleared,n.obsidianCleared,n.nexusCleared][world-8];
+ return !!stages?.includes(stage)&&(stage!==4||hasInsignia(n,world));
+}
