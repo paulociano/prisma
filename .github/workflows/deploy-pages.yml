@@ -32,6 +32,7 @@ jobs:
           npm run test:part2
           npm run test:boss-motion
           npm run test:boss-effects
+          npm run test:nexus-3d
           npm run test:cutscenes
           npm run check-levels
       - name: Process game assets

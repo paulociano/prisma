@@ -37,6 +37,8 @@ import {bossFrame,bossPose,easeBossPose,neutralBossPose,bossOrbit,type BossPose}
 
 import {dangerStrands,effectBudget} from '../world/BossEffects';
 
+import type {Nexus3D} from '../world/Nexus3D.js';
+
 const REQUIRED:Record<string,number>={idle:4,run:6,jump:6,attack:6,hurt_win:6,doublejump:6,dash:6,glide:6,wall:6,swim:6,shoot:6,pound_air:4,pound_land:2};
 const validFrames=(scene:Phaser.Scene,key:string,count:number)=>has(scene,key)&&Array.from({length:count},(_,i)=>String(i)).every(f=>scene.textures.get(key).has(f));
 export function opalBossArtReady(scene:Phaser.Scene){return validFrames(scene,'w8_boss_idle',4)&&validFrames(scene,'w8_boss_attack',6)&&validFrames(scene,'w8_boss_end',4);}
@@ -131,6 +133,11 @@ export class Part2PilotScene extends Phaser.Scene{
  private crownDanger2?:Phaser.GameObjects.Rectangle;
  private crownArt?:Phaser.GameObjects.Sprite;
  private finalBossScale=1;
+ private nexus3D?:Nexus3D;
+ private nexusTexture?:Phaser.Textures.CanvasTexture;
+ private nexusImage?:Phaser.GameObjects.Image;
+ private nexusSession?:object;
+ private nexusRenderClock=0;
  private bossVisualPhase='';
  private bossVisualAge=0;
  private bossVisualPose:BossPose=neutralBossPose();
@@ -167,7 +174,7 @@ export class Part2PilotScene extends Phaser.Scene{
   this.branch=explorationBranch(this.worldId,stage.id);
   this.coreMarker=undefined;this.trailClock=0;this.fragment=undefined;this.fragmentFound=false;this.fragmentPreviouslyFound=!!this.branch&&loadPart2().explorationFragments.includes(this.branch.id);
   this.stage=stage;
-  this.routeTime=0;this.holdTime=0;this.rescueMarkers=[];this.bossVisualPhase='';this.bossVisualAge=0;this.bossVisualPose=neutralBossPose();this.bossOrbitBack=undefined;this.bossOrbitFront=undefined;
+  this.routeTime=0;this.holdTime=0;this.rescueMarkers=[];this.bossVisualPhase='';this.bossVisualAge=0;this.bossVisualPose=neutralBossPose();this.bossOrbitBack=undefined;this.bossOrbitFront=undefined;this.nexusSession=undefined;this.nexus3D=undefined;this.nexusTexture=undefined;this.nexusImage=undefined;this.nexusRenderClock=0;
   ensureBlockTextures(this);
   this.respawnX=150;this.respawnY=594;this.journeyGates=[];this.restoredBridges=[];this.journeyBeacon=undefined;this.journeyReached.clear();this.galleryGates=[];this.galleryCheckpoints=[];this.galleryShortcuts=[];this.gallerySeen.clear();this.caveVisited.clear();this.caveCheckpoints.clear();this.caveReturns=[];this.caveHatches=[];this.checkpointArts=[];this.routePortals=[];this.exitPortal=undefined;this.iceHazards=[];this.portalCooldown=0;this.sectorsSeen.clear();
   applyColorblind(this);this.foes=[];this.shots=[];this.enemyShots=[];this.slabs=[];this.complete=false;this.checkpoint=false;this.saved=true;this.t=0;this.wasGliding=false;this.crown=undefined;this.crownView=undefined;this.crownDanger=undefined;this.crownDanger2=undefined;this.crownHit=false;this.crownRitualRound=0;this.mid=undefined;this.near=undefined;this.crownArt=undefined;this.crownEffect=undefined;this.crownFx=undefined;this.talking=false;this.finishing=false;this.earned=false;
@@ -441,7 +448,7 @@ export class Part2PilotScene extends Phaser.Scene{
   // Route transitions explicitly stop the HUD before restarting or leaving.
   // Do not queue a second HUD stop during shutdown of a restarting scene.
   // Arcade Physics shuts down before this listener; the next create() resumes its new world.
-  this.events.once('shutdown',()=>{this.stopLoops();if(this.talking)this.scene.stop('Dialogue');});
+  this.events.once('shutdown',()=>{this.disposeNexus3D();this.stopLoops();if(this.talking)this.scene.stop('Dialogue');});
   this.scene.launch('Hud',{part2:true});
   playMusic(this,stage.boss?'boss_w'+this.worldId:'w'+this.worldId);
   cam.fadeIn(400);
@@ -553,8 +560,39 @@ export class Part2PilotScene extends Phaser.Scene{
    this.crownArt.setScale(260/this.crownArt.height);
    if(this.worldId===14){const frames=this.textures.get(this.tex('boss_idle'));const maxH=Math.max(...frames.getFrameNames().filter(n=>/^\d+$/.test(n)).map(n=>frames.get(n).realHeight));this.finalBossScale=300/Math.max(1,maxH);this.crownArt.setPosition(925,510);this.setBossFrame('boss_idle',0);}
   }
+  if(this.worldId===14&&this.crownArt&&new URLSearchParams(location.search).get('nexus3d')==='1'&&getSettings().quality!=='low')this.startNexus3D();
   // Known opaque source frames in W13/W14: use transparent procedural FX until approved sheets are repaired.
   if(this.worldId<13&&validFrames(this,this.tex('boss_projectiles'),6))this.crownEffect=this.add.image(280,640,this.tex('boss_projectiles'),'0').setOrigin(.5,1).setDepth(4).setVisible(false);
+ }
+ private startNexus3D(){
+  const session={};this.nexusSession=session;
+  void import('../world/Nexus3D.js').then(({Nexus3D})=>{
+   if(this.nexusSession!==session||!this.sys.isActive()||this.complete||this.finishing)return;
+   try{
+    const size=getSettings().quality==='high'?384:256;
+    this.nexus3D=new Nexus3D(size);
+    this.nexusTexture=this.textures.createCanvas('prisma-nexus-3d-runtime',size,size)??undefined;
+    if(!this.nexusTexture)throw Error('Nexus canvas texture unavailable');
+    this.nexusImage=this.add.image(925,510,this.nexusTexture.key).setDisplaySize(350,350).setDepth(5).setVisible(false);
+    this.renderNexus3D('guard',0,0,0);
+   }catch(error){console.warn('Nexus 3D fallback',error);this.disposeNexus3D();}
+  }).catch(error=>{if(this.nexusSession===session){console.warn('Nexus 3D unavailable',error);this.disposeNexus3D();}});
+ }
+ private renderNexus3D(phase:string,age:number,time:number,restoration=0){
+  const model=this.nexus3D,texture=this.nexusTexture,view=this.nexusImage;
+  if(!model||!texture||!view)return;
+  try{
+   const settings=getSettings();
+   if(settings.quality==='low'||!model.render(phase,age,time,settings.reduceMotion||settings.reduceFlashes,restoration)){this.disposeNexus3D();return;}
+   const ctx=texture.getContext();ctx.clearRect(0,0,texture.width,texture.height);ctx.drawImage(model.canvas,0,0);texture.refresh();
+   view.setVisible(true);this.crownArt?.setVisible(false);this.bossOrbitBack?.clear();this.bossOrbitFront?.clear();
+  }catch(error){console.warn('Nexus 3D render fallback',error);this.disposeNexus3D();}
+ }
+ private disposeNexus3D(){
+  this.nexusSession=undefined;this.nexus3D?.dispose();this.nexus3D=undefined;
+  this.nexusImage?.destroy();this.nexusImage=undefined;
+  if(this.nexusTexture){this.textures.remove(this.nexusTexture.key);this.nexusTexture=undefined;}
+  if(this.crownArt?.active)this.crownArt.setVisible(true);
  }
  private drawBossDanger(strike:boolean){
   const g=this.crownFx;if(!g)return;g.clear();
@@ -594,6 +632,7 @@ export class Part2PilotScene extends Phaser.Scene{
   this.bossVisualPose=reduced?neutralBossPose():easeBossPose(this.bossVisualPose,target,dt);
   const pose=this.bossVisualPose,base=art.scaleX;
   art.setPosition(925+pose.x,(this.worldId===14?510:640)+pose.y).setScale(base*pose.scaleX,base*pose.scaleY).setAngle(pose.angle);
+  if(this.nexus3D){this.nexusRenderClock+=dt;if(this.nexusRenderClock>=1/30){this.nexusRenderClock=0;this.renderNexus3D(phase,this.bossVisualAge,this.t);}if(this.nexus3D)return;}
   const back=this.bossOrbitBack,front=this.bossOrbitFront;
   if(back&&front){
    back.clear();front.clear();
@@ -696,6 +735,10 @@ export class Part2PilotScene extends Phaser.Scene{
   if(!this.stage.boss){finish();return;}
   this.crownFx?.clear();this.bossOrbitBack?.clear();this.bossOrbitFront?.clear();this.crownEffect?.setVisible(false);this.crownDanger?.setVisible(false);this.crownDanger2?.setVisible(false);this.coreMarker?.setVisible(false);
   this.crownArt?.setPosition(925,this.worldId===14?510:640).setAngle(0);
+  if(this.nexus3D){
+   const clock={v:0};this.tweens.add({targets:clock,v:1,duration:1100,onUpdate:()=>this.renderNexus3D('restored',clock.v,this.t+clock.v,clock.v)});
+   this.time.delayedCall(1250,()=>{this.disposeNexus3D();if(this.crownArt&&validFrames(this,this.tex('boss_end'),4))this.setBossFrame('boss_end',3);});
+  }
   const after=()=>validFrames(this,this.tex('guardian'),8)?this.talk(this.worldId===14?NEXUS_AFTER:this.worldId===13?OBSIDIAN_AFTER:this.worldId===12?MERCURY_AFTER:this.worldId===11?JADE_AFTER:this.worldId===10?GROVE_AFTER:this.worldId===9?AMBER_AFTER:OPAL_AFTER,finish):finish();
   if(this.crownArt&&validFrames(this,this.tex('boss_end'),4)){
    for(let i=0;i<4;i++)this.time.delayedCall(i*320,()=>{if(this.crownArt){this.setBossFrame('boss_end',i);}});

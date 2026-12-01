@@ -31,3 +31,6 @@ Estado: implementado — validação pendente. Branch improve/premium-experience
 - Ondas de energia com camadas e movimento, redução de flashes/movimento e limite de custo por qualidade.
 - Dash, salto duplo, wall jump, aterrissagem, golpe e planar ganham resposta visual localizada; física intacta.
 - Teste determinístico de envelope, limites e opções. Gate: novo CI, capturas nas 7 arenas II e playtest humano. Não é renderização Three.js nem arte 3D aprovada.
+
+### Entrega: piloto 3D da Dissonância (22/26/27)
+Estado: implementado — validação pendente; experimento opt-in `?nexus3d=1` na fase 14-4 (qualidade média/alta). Three.js 0.180.0 fixado em package e lock, sem dependências de CDN em runtime. Núcleo e sete fragmentos 3D com materiais, luz e órbitas independentes, estados de preparo/ataque/exposição, sete cores liberadas no final. Render em canvas transparente de 256/384 px, copiado para textura Phaser a até 30 Hz durante combate; física e saves continuam no Phaser. Carregamento lazy, fallback oficial por padrão e em falha, descarte na saída. Testes de pose e paleta no CI. Protótipo procedural não substitui concept aprovado; faltam captura, teste WebGL real, comparação visual e benchmark antes de habilitar por padrão ou expandir. Dependência fixada a partir de metadados públicos do lock; npm ci confirma integridade.

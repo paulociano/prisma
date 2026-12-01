@@ -33,6 +33,7 @@ jobs:
       - run: npm run test:part2
       - run: npm run test:boss-motion
       - run: npm run test:boss-effects
+      - run: npm run test:nexus-3d
       - run: npx tsc --noEmit
       - run: npm run audit:part2
       - uses: actions/upload-artifact@v4
