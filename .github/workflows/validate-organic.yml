@@ -16,6 +16,9 @@ on:
       - '.github/workflows/validate-organic.yml'
 permissions:
   contents: read
+concurrency:
+  group: organic-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   checks:
     runs-on: ubuntu-latest
