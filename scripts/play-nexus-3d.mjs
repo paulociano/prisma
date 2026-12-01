@@ -34,7 +34,7 @@ try{
  });
  const clickGame=async(x,y)=>{const b=await page.locator('#game canvas').boundingBox();assert.ok(b,'Phaser canvas missing');await page.mouse.click(b.x+x*b.width/1280,b.y+y*b.height/720);};
  await page.goto('http://localhost:5206/?debug&nexus3d=1');
- await openChapterII(page,wait,mark,'pointer');
+ await openChapterII(page,wait,mark,'keyboard');
  const map=await snapshot();mark('chapter II overview',map);
  assert.equal(map.cursor,55,'seeded save should unlock and focus 14-4');
  await wait(()=>!window.game.scene.getScene('Map').cameras.main.fadeEffect.isRunning);

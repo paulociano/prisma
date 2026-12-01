@@ -7,7 +7,7 @@ export async function menuSnapshot(page){
  return page.evaluate(()=>{
   const g=window.game;if(!g)return {game:false};
   const title=g.scene.getScene('Title'),map=g.scene.getScene('Map'),world=g.scene.getScene('WorldMap');
-  return {active:g.scene.getScenes(true).map(s=>s.sys.settings.key),titleButtons:title?.children?.list.filter(o=>o.getData?.('menuFocused')!==undefined).map(o=>({y:o.y,focused:o.getData('menuFocused'),label:o.list?.[1]?.text})),entering:title?.data?.get('part2Entering'),loading:title?.load?.isLoading(),chapter:map?.chapter,cursor:map?.cursor,world:world?.world};
+  return {active:g.scene.getScenes(true).map(s=>s.sys.settings.key),titleButtons:title?.children?.list.filter(o=>o.getData?.('menuFocused')!==undefined).map(o=>({y:o.y,focused:o.getData('menuFocused'),label:o.list?.[1]?.text})),entering:title?.data?.get('part2Entering'),transitioning:title?.transitioning,menuTrace:title?.data?.get('menuTrace'),loading:title?.load?.isLoading(),chapter:map?.chapter,cursor:map?.cursor,world:world?.world};
  }).catch(error=>({error:String(error)}));
 }
 export async function openChapterII(page,wait,mark,method='keyboard'){

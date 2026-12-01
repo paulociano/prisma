@@ -71,6 +71,9 @@ export function button(scene: Phaser.Scene, x: number, y: number, w: number, lab
   return b;
 }
 
+// Native input may still be queued across a scene restart. Consume each DOM event once.
+const consumedMenuKeys=new WeakSet<KeyboardEvent>();
+
 /** Navegação por teclado/gamepad numa lista vertical de botões. */
 export function menuNav(scene: Phaser.Scene, buttons: Button[], start = 0) {
   if(!buttons.length)return {focus:(_n:number)=>{}};
@@ -83,10 +86,18 @@ export function menuNav(scene: Phaser.Scene, buttons: Button[], start = 0) {
   buttons.forEach((b,k)=>{b.root.emit('menu-managed');b.root.on('pointerover',()=>focus(k,true));b.root.on('pointerdown',()=>focus(k,true));});
   focus(i, true);
   const kb = scene.input.keyboard!;
-  const navigate = (dir: number, event: KeyboardEvent) => { if (!event.repeat&&scene.sys.isActive()) focus(i + dir); };
+  const accept=(event:KeyboardEvent)=>{
+    if(event.repeat||!scene.sys.isActive()||consumedMenuKeys.has(event))return false;
+    consumedMenuKeys.add(event);return true;
+  };
+  const trace=(action:string)=>{
+    const history=(scene.data.get('menuTrace')??[]) as {action:string;y:number;label?:string}[];
+    scene.data.set('menuTrace',[...history,{action,y:buttons[i].root.y,label:(buttons[i].root.list[1] as Phaser.GameObjects.Text)?.text}].slice(-12));
+  };
+  const navigate=(dir:number,event:KeyboardEvent)=>{if(accept(event)){focus(i+dir);trace('navigate');}};
   const up=(event:KeyboardEvent)=>navigate(-1,event);
   const down=(event:KeyboardEvent)=>navigate(1,event);
-  const confirm=(event:KeyboardEvent)=>{if(!event.repeat&&scene.sys.isActive())buttons[i].press();};
+  const confirm=(event:KeyboardEvent)=>{if(accept(event)){trace('confirm');buttons[i].press();}};
   const confirmKeys=['ENTER','SPACE','Z','X','J'];
   for(const k of ['UP','W'])kb.on(`keydown-${k}`,up);
   for(const k of ['DOWN','S'])kb.on(`keydown-${k}`,down);

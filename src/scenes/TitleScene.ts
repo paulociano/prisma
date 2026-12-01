@@ -12,11 +12,13 @@ import { clearSave, hasSave, loadSave } from '../systems/Save';
 
 // Tela título: fundo ilustrado, logo flutuando e o menu inicial.
 export class TitleScene extends Phaser.Scene {
+  private transitioning=false;
   constructor() {
     super('Title');
   }
 
   create(data: { chapters?: boolean } = {}) {
+    this.transitioning=false;
     applyColorblind(this);
     if (has(this, 'title_bg')) this.add.image(GAME_W / 2, GAME_H / 2, 'title_bg').setDisplaySize(GAME_W, (GAME_W / 1536) * 1024);
     else this.add.rectangle(0, 0, GAME_W, GAME_H, 0x4b2a7a).setOrigin(0);
@@ -43,11 +45,11 @@ export class TitleScene extends Phaser.Scene {
     if(data.chapters&&saved){
       const unlocked=loadSave().finished;
       const choices=[button(this,x,420,430,'PRISMA I · Mundos 1–7',()=>this.go(false,true))];
-      if(unlocked)choices.push(button(this,x,500,430,'PRISMA II · Mundos 8–14',()=>enterPart2(this)));
+      if(unlocked)choices.push(button(this,x,500,430,'PRISMA II · Mundos 8–14',()=>{if(this.transitioning)return;this.transitioning=true;enterPart2(this);}));
       else this.add.text(x,500,'PRISMA II · Conclua a Parte I',textStyle(22,'#ddd1ef')).setOrigin(.5);
-      choices.push(button(this,x,580,360,'Voltar',()=>this.scene.restart({chapters:false})));
+      choices.push(button(this,x,580,360,'Voltar',()=>this.backToTitle()));
       menuNav(this,choices);
-      this.input.keyboard!.once('keydown-ESC',()=>this.scene.restart({chapters:false}));
+      this.input.keyboard!.once('keydown-ESC',()=>this.backToTitle());
       this.cameras.main.fadeIn(300);playMusic(this,'title');return;
     }
     const buttons = [button(this, x, 420, 360, saved ? 'Continuar jogo' : 'Começar', () => this.go(!saved))];
@@ -73,8 +75,12 @@ export class TitleScene extends Phaser.Scene {
     playMusic(this, 'title');
   }
 
+  private backToTitle(){if(this.transitioning)return;this.transitioning=true;this.scene.restart({chapters:false});}
+
   /** Jogo novo começa pela abertura; continuar vai direto ao mapa. */
   private go(intro = false, selected=false) {
+    if(this.transitioning)return;
+    this.transitioning=true;
     this.cameras.main.fadeOut(300);
     this.time.delayedCall(320, () =>
       intro ? this.scene.start('Cutscene', { slides: INTRO, next: 'Map' }) : selected ? this.scene.start('Map',{chapter:1}) : this.scene.restart({chapters:true}),

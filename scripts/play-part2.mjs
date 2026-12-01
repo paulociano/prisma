@@ -28,7 +28,7 @@ try{
  const dialogue=async()=>{for(let i=0;i<40&&await page.evaluate(()=>window.game.scene.isActive('Dialogue'));i++){await page.keyboard.press('Enter');await page.waitForTimeout(120);}await wait(()=>!window.game.scene.isActive('Dialogue'));};
  const clearedKeys=['opalPreviewCleared','amberPreviewCleared','grovePreviewCleared','jadePreviewCleared','mercuryPreviewCleared','obsidianCleared','nexusCleared'];
  await page.goto('http://localhost:5204/?debug');
- await openChapterII(page,wait,mark,'keyboard');
+ await openChapterII(page,wait,mark,'pointer');
  for(let w=8;w<=14;w++){
   await wait(w=>{const g=window.game,m=g.scene.getScene('Map');return g.scene.isActive('Map')&&m.chapter===2&&m.cursor===(w-1)*4;},w);
   await sceneReady(wait,'Map');

@@ -18,28 +18,15 @@ export async function exerciseRouteObjective(page,wait,move,mode){
   });
   for(const launch of launches){
    const i=launch.index;
-   // Hold input before positioning: no unintended double jump on the launch frame.
-   await page.keyboard.down('Space');
-   try{
-    await wait(()=>window.game.scene.getScene('Part2Pilot').controls.jumpHeld);
-    await move(launch.x,launch.y);
-    await wait(i=>{const s=window.game.scene.getScene('Part2Pilot');return (s.routePractice[i]??0)>=(s.routeRule.seconds??1);},i);
-   }catch(error){throw new Error('Flight current '+i+' at '+JSON.stringify(launch)+' failed: '+JSON.stringify(await practiceSnapshot(page)),{cause:error});}
-   finally{await page.keyboard.up('Space');}
-   await wait(()=>!window.game.scene.getScene('Part2Pilot').controls.jumpHeld);
+   // Practice is cumulative across legitimate attempts. A landing or fall is not
+   // a failed route; do not demand a single uninterrupted 0.8-second glide.
+   await accumulatePractice(page,wait,move,i,launch.x,launch.y,'Space','jumpHeld',2.5,'Flight');
    if(i<launches.length-1&&await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').routeFinished))throw Error('Flight completed without every current');
   }
  }else if(mode==='swim'){
   const waters=await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').waterZones.map(w=>w.spec));
   for(const [i,water] of waters.entries()){
-   await page.keyboard.down('ArrowRight');
-   try{
-    await wait(()=>window.game.scene.getScene('Part2Pilot').controls.right);
-    await move(water.from+170,510);
-    await wait(i=>{const s=window.game.scene.getScene('Part2Pilot');return (s.routePractice[i]??0)>=(s.routeRule.seconds??1);},i);
-   }catch(error){throw new Error('Swim current '+i+' failed: '+JSON.stringify(await practiceSnapshot(page)),{cause:error});}
-   finally{await page.keyboard.up('ArrowRight');}
-   await wait(()=>!window.game.scene.getScene('Part2Pilot').controls.right);
+   await accumulatePractice(page,wait,move,i,(water.from+water.to)/2,510,'ArrowRight','right',2.5,'Swim');
    if(i<waters.length-1&&await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').routeFinished))throw Error('Swim completed without every current');
   }
  }else if(mode==='rescue'){
@@ -75,4 +62,26 @@ export async function activateRouteRelay(page,wait,move,a,i,mode,keyboard=false)
 
 async function practiceSnapshot(page){
  return page.evaluate(()=>{const s=window.game?.scene.getScene('Part2Pilot'),p=s?.player;if(!p)return {scene:false};return {world:s.worldId,stage:s.stage.id,practice:s.routePractice,time:s.routeTime,count:s.practiceCount,x:p.hit.x,y:p.hit.y,feet:p.body.bottom,ground:p.onGround,gliding:p.gliding,water:p.inWater,jumpHeld:s.controls.jumpHeld,right:s.controls.right,wind:p.wind,velocity:{x:p.body.velocity.x,y:p.body.velocity.y},simulationTime:s.t};}).catch(error=>({error:String(error)}));
+}
+
+// Position fixtures only: progress must come from the actual simulation and held
+// controls. Bound attempts and require positive progress, not a blind timeout retry.
+async function accumulatePractice(page,wait,move,index,x,y,key,control,windowSeconds,label){
+ const read=()=>page.evaluate(index=>{const s=window.game.scene.getScene('Part2Pilot');return {value:s.routePractice[index]??0,goal:s.routeRule.seconds??1,t:s.t};},index);
+ for(let attempt=1;attempt<=4;attempt++){
+  const before=await read();if(before.value>=before.goal)return;
+  await page.keyboard.down(key);
+  try{
+   await wait(control=>window.game.scene.getScene('Part2Pilot').controls[control],control);
+   await move(x,y);
+   const start=(await read()).t;
+   await wait(({index,start,windowSeconds})=>{const s=window.game.scene.getScene('Part2Pilot');return (s.routePractice[index]??0)>=(s.routeRule.seconds??1)||s.t>=start+windowSeconds;},{index,start,windowSeconds});
+  }finally{await page.keyboard.up(key);}
+  await wait(control=>!window.game.scene.getScene('Part2Pilot').controls[control],control);
+  const after=await read();
+  console.log('[practice]',JSON.stringify({label,index,attempt,before:before.value,after:after.value,goal:after.goal,x,y}));
+  if(after.value>=after.goal)return;
+  if(after.value<=before.value)throw Error(label+' current '+index+' made no progress: '+JSON.stringify(await practiceSnapshot(page)));
+ }
+ throw Error(label+' current '+index+' still incomplete after four attempts: '+JSON.stringify(await practiceSnapshot(page)));
 }
