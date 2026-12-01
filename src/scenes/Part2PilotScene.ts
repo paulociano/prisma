@@ -126,6 +126,7 @@ export class Part2PilotScene extends Phaser.Scene{
  private crownDanger?:Phaser.GameObjects.Rectangle;
  private crownDanger2?:Phaser.GameObjects.Rectangle;
  private crownArt?:Phaser.GameObjects.Sprite;
+ private finalBossScale=1;
  private crownEffect?:Phaser.GameObjects.Image;
  private talking=false;
  private finishing=false;
@@ -518,10 +519,18 @@ export class Part2PilotScene extends Phaser.Scene{
   if(this.worldId>=13?finalBossArtReady(this,this.worldId):this.worldId===12?mercuryBossArtReady(this):this.worldId===11?(validFrames(this,this.tex('boss_idle'),4)&&validFrames(this,this.tex('boss_attack'),6)):this.worldId===10?groveBossArtReady(this):this.worldId===9?amberBossArtReady(this):opalBossArtReady(this)){
    this.crownView.setVisible(false);
    this.crownArt=this.add.sprite(925,640,this.tex('boss_idle'),'0').setOrigin(.5,1).setDepth(5);
-   this.crownArt.setScale((this.worldId===14?300:260)/this.crownArt.height);
+   this.crownArt.setScale(260/this.crownArt.height);
+   if(this.worldId===14){const frames=this.textures.get(this.tex('boss_idle'));const maxH=Math.max(...frames.getFrameNames().filter(n=>/^\d+$/.test(n)).map(n=>frames.get(n).realHeight));this.finalBossScale=300/Math.max(1,maxH);this.crownArt.setPosition(925,510);this.setBossFrame('boss_idle',0);}
   }
   if(validFrames(this,this.tex('boss_projectiles'),6))this.crownEffect=this.add.image(280,640,this.tex('boss_projectiles'),'0').setOrigin(.5,1).setDepth(4).setVisible(false);
  }
+ private setBossFrame(sheet:string,index:number){
+  const art=this.crownArt;if(!art)return;
+  art.setTexture(this.tex(sheet),String(index));
+  if(this.worldId===14){art.setOrigin(art.frame.customPivot?art.frame.pivotX:.5,art.frame.customPivot?art.frame.pivotY:.5).setScale(this.finalBossScale);}
+  else art.setOrigin(.5,1).setScale(260/art.frame.realHeight);
+ }
+ private sectorCalm(x:number){return !!this.stage.journey&&restoredSector(this.stage.journey,this.lit,x);}
  private opalBlocked(ax:number,ay:number,bx:number,by:number):boolean{
   for(const child of this.terrain.getChildren()){
    const body=(child as Phaser.Physics.Arcade.Sprite).body;
@@ -540,7 +549,7 @@ export class Part2PilotScene extends Phaser.Scene{
    if(this.stage.journey&&nextAct(this.stage.journey,before)?.relay.id!==r.spec.id)continue;
    if(this.worldId===8&&!relayAvailable(r.spec,before)){playSfx(this,'staff_shield',0);continue;}
    if(this.bloom)this.bloom=lightBloom(this.bloom,r.spec.id);else if(this.stage.journey)this.lit=activateJourney(this.stage.journey,this.lit,r.spec.id);else this.lit=activateRelay(specs,this.lit,r.spec.id);
-   if((this.bloom?.lit??this.lit).includes(r.spec.id)){playSfx(this,'staff_hit',0);this.prismPulse(r.spec.x,r.spec.y,18,100);if(this.stage.journey)this.events.emit('toast',journeyComplete(this.stage.journey,this.lit)?'3/3 cristais restaurados!\nPortal final aberto: siga à direita até a saída.':'Cristal restaurado · caminho liberado');}
+   if((this.bloom?.lit??this.lit).includes(r.spec.id)){playSfx(this,'staff_hit',0);this.prismPulse(r.spec.x,r.spec.y,18,100);if(this.stage.journey){const message=this.worldId===9?'Erupções estabilizadas':this.worldId===10?'Plataformas de luz estabilizadas':this.worldId===11?'Correntes suavizadas':this.worldId===12?'Reflexos estabilizados':'Energia restaurada';this.events.emit('toast',journeyComplete(this.stage.journey,this.lit)?'3/3 cristais restaurados!\nPortal final aberto: siga à direita até a saída.':message+' · caminho liberado');}}
   }
  }
  private hitBoss(kind:'staff'|'shot'|'pound'='staff'){
@@ -590,7 +599,7 @@ export class Part2PilotScene extends Phaser.Scene{
   if(this.crownArt){
    const idle=s.phase==='guard'||s.phase==='bound'||s.phase==='sealed'||s.phase==='charging'||(this.worldId===8&&s.phase==='warning');
    const n=idle?Math.floor(this.t*4)%4:s.phase==='warning'?1:(strike||s.phase==='reflect')?(this.finalBoss?3:2):s.phase==='recovery'?3:4+Math.floor(this.t*3)%2;
-   if(s.phase!=='restored'){this.crownArt.setTexture(idle?this.tex('boss_idle'):this.tex('boss_attack'),String(n)).setOrigin(.5,1);this.crownArt.setScale((this.worldId===14?300:260)/this.crownArt.frame.realHeight);}
+   if(s.phase!=='restored'){this.setBossFrame(idle?'boss_idle':'boss_attack',n);}
   }
   if(this.crownEffect&&!this.leviathan&&!this.sovereign&&!this.crown&&!this.finalBoss){this.crownEffect.setVisible(s.phase==='warning'||strike).setPosition(this.crownTarget,640);if(s.phase==='warning'||strike)this.crownEffect.setFrame(s.phase==='warning'?'0':'1').setDisplaySize(146,s.phase==='warning'?36:320);}
   const core=this.crownView.list[1] as Phaser.GameObjects.Arc;
@@ -612,7 +621,7 @@ export class Part2PilotScene extends Phaser.Scene{
   this.crownEffect?.setVisible(false);this.crownDanger?.setVisible(false);this.crownDanger2?.setVisible(false);this.coreMarker?.setVisible(false);
   const after=()=>validFrames(this,this.tex('guardian'),8)?this.talk(this.worldId===14?NEXUS_AFTER:this.worldId===13?OBSIDIAN_AFTER:this.worldId===12?MERCURY_AFTER:this.worldId===11?JADE_AFTER:this.worldId===10?GROVE_AFTER:this.worldId===9?AMBER_AFTER:OPAL_AFTER,finish):finish();
   if(this.crownArt&&validFrames(this,this.tex('boss_end'),4)){
-   for(let i=0;i<4;i++)this.time.delayedCall(i*320,()=>{if(this.crownArt){this.crownArt.setTexture(this.tex('boss_end'),String(i)).setOrigin(.5,1);this.crownArt.setScale(260/this.crownArt.frame.realHeight);}});
+   for(let i=0;i<4;i++)this.time.delayedCall(i*320,()=>{if(this.crownArt){this.setBossFrame('boss_end',i);}});
    this.time.delayedCall(1450,after);
   }else {if(this.crownArt)this.crownArt.setTint(0xb9f0d6);after();}
  }
@@ -642,7 +651,7 @@ export class Part2PilotScene extends Phaser.Scene{
   for(const w of this.waterZones){const y=tideY(w.spec.tide,this.t);w.view.setY(y).setDisplaySize(w.spec.to-w.spec.from,850-y);w.surface.setY(y);}
   const wasWet=p.inWater;
   p.inWater=this.waterZones.some(w=>p.hit.x>=w.spec.from&&p.hit.x<w.spec.to&&p.hit.y>=tideY(w.spec.tide,this.t)+8&&p.hit.y<850);
-  if(p.inWater){p.wind+=currentAt(this.waterZones.map(w=>w.spec),p.hit.x,p.hit.y,this.t);if(!wasWet)this.waterRipple(p.hit.x,p.hit.y);}
+  if(p.inWater){p.wind+=currentAt(this.waterZones.map(w=>w.spec),p.hit.x,p.hit.y,this.t)*(this.sectorCalm(p.hit.x)?.35:1);if(!wasWet)this.waterRipple(p.hit.x,p.hit.y);}
   else if(wasWet){p.body.setGravityY(0);this.waterRipple(p.hit.x,p.hit.y);}
   for(const m of this.shuttles){
    const old=m.body.x,oldY=m.body.y-12,next=shuttleX(m.spec,this.t),dx=next-old;
@@ -652,17 +661,17 @@ export class Part2PilotScene extends Phaser.Scene{
    m.body.setPosition(next,nextY+12).refreshBody();m.art.setPosition(next,nextY);
    if(onTop&&p.dropTime<=0&&!this.opalBlocked(p.hit.x,p.hit.y,p.hit.x+dx,p.hit.y+dy)){p.hit.x+=dx;p.hit.y+=dy;p.body.position.x+=dx;p.body.position.y+=dy;p.body.prev.x+=dx;p.body.prev.y+=dy;}
   }
-  for(const v of this.vents){const phase=ventPhase(v.spec,this.t);v.view.setFillStyle(phase==='eruption'?0xffa04b:0xffd375,phase==='cool'?0:phase==='warning'?.22:.68);
+  for(const v of this.vents){const phase=this.sectorCalm(v.spec.x)?'cool':ventPhase(v.spec,this.t);v.view.setFillStyle(phase==='eruption'?0xffa04b:0xffd375,phase==='cool'?0:phase==='warning'?.22:.68);
    if(phase==='eruption'&&Math.abs(p.hit.x-v.spec.x)<v.spec.width/2+20&&p.hit.y>440)p.hurt(v.spec.x);
   }
   for(const l of this.lightPlatforms){
-   const phase=lightPhase(l.spec,this.t),standing=Math.abs(p.body.bottom-l.spec.y)<8&&Math.abs(p.hit.x-l.body.x)<l.spec.width/2+10&&p.body.velocity.y>=0;
+   const phase=this.sectorCalm(l.spec.x)?'bright':lightPhase(l.spec,this.t),standing=Math.abs(p.body.bottom-l.spec.y)<8&&Math.abs(p.hit.x-l.body.x)<l.spec.width/2+10&&p.body.velocity.y>=0;
    // A dim platform will not accept a new landing, but never drops an already standing player without warning.
    if(l.body.body)l.body.body.enable=phase!=='dim'||standing;
    l.art.setAlpha(phase==='bright'?1:phase==='fading'?.6:.24);
   }
   for(const m of this.mirrorPlatforms){
-   const phase=mirrorPhase(m.spec,this.t),standing=Math.abs(p.body.bottom-m.spec.y)<8&&Math.abs(p.hit.x-m.body.x)<m.spec.width/2+10&&p.body.velocity.y>=0;
+   const phase=this.sectorCalm(m.spec.x)?'solid':mirrorPhase(m.spec,this.t),standing=Math.abs(p.body.bottom-m.spec.y)<8&&Math.abs(p.hit.x-m.body.x)<m.spec.width/2+10&&p.body.velocity.y>=0;
    if(m.body.body)m.body.body.enable=phase!=='echo'||standing;
    m.art.setAlpha(phase==='solid'?1:phase==='warning'?.65:.23);
   }
