@@ -76,7 +76,7 @@ export class Player {
   slowTime = 0;
   private baseScale: number;
 
-  constructor(private scene: Phaser.Scene, x: number, y: number, private outfitPrefix='') {
+  constructor(private scene: Phaser.Scene, x: number, y: number, private outfitPrefix='', visualScale=1) {
     this.hit = scene.physics.add.sprite(x, y, 'pixel').setVisible(false);
     const body = this.body;
     body.setSize(40, 92);
@@ -84,7 +84,7 @@ export class Player {
 
     this.drawn = has(scene, 'iris_idle');
     const tex = this.drawn ? this.outfitTexture('iris_idle') : 'iris';
-    this.baseScale = 1 / texRes(scene, tex);
+    this.baseScale = visualScale / texRes(scene, tex);
     this.view = scene.add.sprite(x, y, tex, 0).setOrigin(0.5, 1).setScale(this.baseScale).setDepth(10);
     if (this.drawn) this.view.play(this.outfitAnimation('iris-idle'));
   }
