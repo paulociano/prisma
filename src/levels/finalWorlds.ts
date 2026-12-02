@@ -22,6 +22,19 @@ const ledge=(x:number,y:number,w:number):Slab=>({x,y,w,h:24});
 type TraversalProfile='dunes'|'canyon'|'bridges'|'pylons'|'gardens'|'sky';
 const PROFILE:Record<FinalWorld,readonly TraversalProfile[]>={13:['dunes','canyon','bridges'],14:['pylons','gardens','sky']};
 export const finalRouteProfile=(world:FinalWorld,id:number)=>PROFILE[world][id-1];
+
+// Authored patrol rhythms per traversal profile: entry, middle and elevated
+// encounter. Ground patrol ranges include the entire movement envelope.
+type PatrolRhythm=readonly [entryOffset:number,entryRange:number,middleOffset:number,middleRange:number];
+const PATROL_RHYTHMS:Record<TraversalProfile,readonly PatrolRhythm[]>={
+ dunes:[[300,38,705,30],[355,42,735,30],[325,32,720,40]],
+ canyon:[[365,32,735,30],[310,38,705,30],[345,40,720,35]],
+ bridges:[[335,30,720,35],[375,28,735,30],[305,38,705,30]],
+ pylons:[[320,32,735,30],[365,35,720,40],[340,38,705,30]],
+ gardens:[[350,38,705,30],[305,30,720,35],[375,30,735,30]],
+ sky:[[375,28,720,40],[340,35,705,30],[315,32,735,30]],
+};
+
 function traversal(profile:TraversalProfile,x:number,span:number,middle:number,high:number):Slab[]{
  const f=(dx:number,y:number,w:number)=>floor(x+dx,y,w),l=(dx:number,y:number,w:number)=>ledge(x+dx,y,w);
  const approach=Math.min(600,middle-100),upper=Math.min(610,high+125),exit=Math.min(520,high+130);
@@ -42,7 +55,10 @@ function makeRoute(world:FinalWorld,id:1|2|3,seed:Seed):OpalStage{
   // Stable entry, exit, crystal shelf and relay shelf preserve saved IDs and fixture anchors.
   slabs.push(floor(x,640,460),floor(end-380,640,380),ledge(x+260,475,190),ledge(relayX-105,high,210),
     ...traversal(finalRouteProfile(world,id),x,span,middle,high));
-  foes.push({x:x+170,y:640,air:false,range:38},{x:x+720,y:middle,air:false,range:45},{x:relayX+155,y:high-85,air:true,range:28});
+  const [entryOffset,entryRange,middleOffset,middleRange]=PATROL_RHYTHMS[finalRouteProfile(world,id)][i];
+  // Keep the checkpoint approach clear of contact damage. The middle patrol
+  // remains inside its previously audited envelope, and air targets are unchanged.
+  foes.push({x:x+entryOffset,y:640,air:false,range:entryRange},{x:x+middleOffset,y:middle,air:false,range:middleRange},{x:relayX+155,y:high-85,air:true,range:28});
   const relay={id:'w'+world+'-'+id+'-act-'+i,x:relayX,y:high-62,requires:i?'w'+world+'-'+id+'-act-'+(i-1):undefined};
   journey.push({name,hint,start:x,end,floor:640,checkpoint:{x:x+110,y:640},relay,gate:i<2?{x:end-22,y:0,w:44,h:depth}:undefined});
   if(world===13)hazards.push({x:x+span-565,y:middle,width:60,period:5.2+i*.35,offset:i*1.4});

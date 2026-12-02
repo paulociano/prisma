@@ -78,3 +78,25 @@ test('the final worlds have six authored traversal profiles, not one scaled plat
  assert.ok(OBSIDIAN_STAGES[1].slabs.some(s=>s.y>900),'canyon has a deep lower route');
  assert.ok(NEXUS_STAGES[2].slabs.some(s=>s.y===255),'sky has an elevated route');
 });
+
+test('final routes have distinct patrol rhythms and safe checkpoint approaches',()=>{
+ const signatures=new Set();
+ for(const [world,pack] of [[13,OBSIDIAN_STAGES],[14,NEXUS_STAGES]])for(const stage of pack.slice(0,3)){
+  assert.equal(stage.foes.length,9);
+  const rhythm=[];
+  for(const act of stage.journey){
+   const foes=stage.foes.filter(f=>f.x>=act.start&&f.x<act.end);
+   assert.equal(foes.length,3);assert.equal(foes.filter(f=>f.air).length,1);
+   const ground=foes.filter(f=>!f.air);
+   for(const f of ground){
+    assert.ok(hasFooting(stage.slabs,{x:f.x,y:f.y,halfWidth:f.range+20,height:60}),world+'-'+stage.id+' patrol '+f.x);
+    // At least 100px between a checkpoint and the nearest ground patrol's contact envelope.
+    if(Math.abs(f.y-act.checkpoint.y)<100)assert.ok(Math.abs(f.x-act.checkpoint.x)-f.range-49>=100,world+'-'+stage.id+' checkpoint safety');
+   }
+   rhythm.push(ground.map(f=>[f.x-act.start,f.range]));
+  }
+  assert.equal(new Set(rhythm.map(r=>JSON.stringify(r))).size,3);
+  signatures.add(JSON.stringify(rhythm));
+ }
+ assert.equal(signatures.size,6);
+});
