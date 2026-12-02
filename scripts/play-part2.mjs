@@ -32,6 +32,7 @@ try{
  for(let w=8;w<=14;w++){
   await wait(w=>{const g=window.game,m=g.scene.getScene('Map');return g.scene.isActive('Map')&&m.chapter===2&&m.cursor===(w-1)*4;},w);
   await sceneReady(wait,'Map');
+  await page.screenshot({path:out+'/overview-'+w+'.png'});
   await page.keyboard.press('Enter');
   await wait(w=>window.game.scene.isActive('WorldMap')&&window.game.scene.getScene('WorldMap').world===w,w);
   await sceneReady(wait,'WorldMap');
@@ -90,6 +91,10 @@ try{
    await continueResult();
   }
   await live(w,4);await dialogue();
+  const arena=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot'),a=s.arenaBackground,p=s.player;return {singleImage:a?.type==='Image'&&!s.bg,centerX:a?.x,width:a?.displayWidth,height:a?.displayHeight,collisionOnly:s.slabs.filter(q=>q.body.displayHeight>36).every(q=>!q.body.visible&&!q.top.visible),bodyWidth:p.body.width,bodyHeight:p.body.height,hiddenDanger:s.crownDanger.alpha===0&&(!s.crownDanger2||s.crownDanger2.alpha===0)};});
+  assert.equal(arena.singleImage,true);assert.equal(arena.centerX,640);assert.ok(arena.width>=1279&&arena.height>=719);assert.ok(arena.collisionOnly&&arena.hiddenDanger);assert.equal(arena.bodyWidth,40);assert.equal(arena.bodyHeight,92);
+  mark('arena presentation '+w+'-4',arena);
+  await page.screenshot({path:out+'/arena-'+w+'-4.png'});
   await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');s.player.invuln=120;});
   const hp=await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').bossState.hp);
   for(let i=0;i<hp;i++){
