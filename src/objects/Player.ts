@@ -163,6 +163,11 @@ export class Player {
     if (c.dashPressed && this.canDash && this.dashCd <= 0 && !(this.airDashUsed && !ground) && this.hurtTimer <= 0) {
       const dir = (c.right ? 1 : 0) - (c.left ? 1 : 0);
       if (dir !== 0) this.facing = dir;
+      // Dash owns the movement state until it ends; never resume a stale dive or glide.
+      this.pounding = false;
+      this.poundHang = 0;
+      this.gliding = this.wallSlide = false;
+      this.wallCoyote = this.wallLock = 0;
       this.dashTime = PHYS.dashTime;
       this.dashCd = PHYS.dashCooldown;
       if (!ground) this.airDashUsed = true;
@@ -182,8 +187,13 @@ export class Player {
 
     // debaixo d'água: nado livre (cada pulo é uma braçada), gravidade e velocidade reduzidas
     if (this.inWater) {
-      if(this.outfitPrefix==='part2_')b.setAllowGravity(true);
+      b.setAllowGravity(true);
       this.pounding = false;
+      this.poundHang = 0;
+      this.wallCoyote = this.wallLock = 0;
+      this.coyote = 0;
+      this.jumpBuffer = 0;
+      this.jumping = false;
       const dir = (c.right ? 1 : 0) - (c.left ? 1 : 0);
       if (this.hurtTimer <= 0) {
         b.setVelocityX(approach(b.velocity.x, dir * PHYS.swimSpeed + this.wind, PHYS.accelAir * dt));
@@ -342,7 +352,17 @@ export class Player {
 
   respawn(x: number, y: number) {
     this.hit.setPosition(x, y);
-    if(this.outfitPrefix==='part2_'){this.body.reset(x,y);this.pounding=false;this.gliding=false;this.inWater=false;this.airDashUsed=false;this.usedDouble=false;this.dropTime=0;this.onOneWayAt=-1e9;this.wallSlide=false;this.wallLock=0;this.wallCoyote=0;this.jumpBuffer=0;this.coyote=0;this.poundHang=0;this.poundLand=0;this.jumping=false;this.jumpHeldNow=false;this.wasOnGround=false;this.body.setGravityY(0);}
+    // The same recovery contract applies to both chapters. Keep HP, abilities and
+    // cooldowns, but discard transient motion and the previous body's contacts.
+    this.body.reset(x,y);
+    this.pounding=this.gliding=this.inWater=this.wallSlide=false;
+    this.airDashUsed=this.usedDouble=this.jumping=this.jumpHeldNow=false;
+    this.dropTime=this.wallLock=this.wallCoyote=this.jumpBuffer=this.coyote=0;
+    this.poundHang=this.poundLand=this.wallKickTime=this.flipTime=this.takeoffTimer=this.landTimer=0;
+    this.onOneWayAt=-1e9;
+    this.wasOnGround=false;
+    this.squash={x:1,y:1};
+    this.body.setGravityY(0);
     this.gdir = 1;
     this.body.setVelocity(0, 0).setAllowGravity(true);
     this.dashTime = 0;
@@ -364,6 +384,8 @@ export class Player {
     this.shootTime = Math.max(0, this.shootTime - dt);
 
     if (this.drawn) {
+      // Running changes animation speed; other poses must use their authored cadence.
+      this.view.anims.timeScale=1;
       this.pickFrame();
       // o desenho já tem pose; o esticar/amassar fica bem mais sutil
       const sx = 1 + (this.squash.x - 1) * 0.4, sy = 1 + (this.squash.y - 1) * 0.4;
