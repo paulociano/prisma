@@ -6,9 +6,9 @@
 
 ### 🌈 Uma aventura de plataforma sobre cor, coragem e pertencimento.
 
-**Sete mundos. Vinte e oito fases. Uma jornada para devolver a cada pessoa o direito de ser quem é.**
+**Dois capítulos. Quatorze mundos. Cinquenta e seis fases. Uma jornada para devolver a cada pessoa o direito de ser quem é.**
 
-[**Jogar no navegador**](https://paulociano.github.io/prisma/) · [**Explorar os mundos**](#os-sete-mundos) · [**Conhecer os personagens**](#personagens) · [**Executar o projeto**](#como-jogar-localmente)
+[**Jogar no navegador**](https://paulociano.github.io/prisma/) · [**Explorar os mundos**](#os-sete-mundos) · [**PRISMA II**](#prisma-ii-além-do-espectro) · [**Conhecer os personagens**](#personagens) · [**Executar o projeto**](#como-jogar-localmente)
 
 ### Linguagens utilizadas
 
@@ -29,17 +29,17 @@
 
 [Roadmap técnico PRISMA 2.0: Organic World Engine](docs/ORGANIC-WORLD-ENGINE.md)
 
-**PRISMA** é um jogo de plataforma 2D com visual 3D estilizado, exploração, combate não letal e progressão de habilidades. A aventura atravessa sete regiões inspiradas nas cores do arco-íris. Em cada uma delas, Íris enfrenta desafios, descobre histórias, encontra novos aliados e recupera partes de um mundo que está perdendo suas cores.
+**PRISMA** é um jogo de plataforma 2D com visual 3D estilizado, exploração, combate não letal e progressão de habilidades. A aventura atravessa quatorze regiões em dois capítulos, de PRISMA I a PRISMA II: Além do Espectro. Em cada uma delas, Íris enfrenta desafios, descobre histórias, encontra novos aliados e recupera partes de um mundo que está perdendo suas cores.
 
 A ideia central é simples: **ninguém precisa perder sua identidade para que outra pessoa possa brilhar.** Aqui, os Desbotados não são inimigos a eliminar, mas seres que podem recuperar suas cores.
 
 | Aventura | Conteúdo |
 |:--|:--|
-| 🌈 Mundos | **7** regiões temáticas |
-| 🗺️ Fases | **28**: 21 fases de exploração e 7 encontros com chefões |
-| 💎 Fragmentos | **63** fragmentos de prisma para coletar |
+| 🌈 Mundos | **14** regiões temáticas (7 por capítulo) |
+| 🗺️ Fases | **56**: 42 rotas e 14 encontros com chefões |
+| 💎 Fragmentos | **63** no Capítulo I e **63** cristais opcionais no Capítulo II |
 | ✨ Progressão | Pulo duplo, dash, pulo na parede, planar, disparo e mergulho estelar |
-| 🎮 Controles | Teclado e gamepad |
+| 🎮 Controles | Teclado, gamepad e toque |
 | 💾 Progresso | Salvo no navegador |
 | ♿ Acessibilidade | Dificuldade ajustável, filtros de cor, redução de flashes e tremores, sinais visuais extras |
 
@@ -114,9 +114,33 @@ As criaturas afetadas pelo desbotamento representam o que acontece quando a dive
 | 06 | 💙 **Ilhas do Céu Anil** | Ilhas flutuantes, estrelas e observatórios |
 | 07 | 💜 **Cidadela Cinza** | Uma fortaleza desbotada à espera das cores |
 
+## PRISMA II: Além do Espectro
+
+<img src="assets/raw/ui/world_map_part2.png" alt="Mapa ilustrado dos sete mundos do Capítulo II" width="100%" />
+
+Após concluir o primeiro capítulo, Íris integra a Aliança Prismática, usa o bastão retrátil e percorre novas rotas de exploração, mecanismos, resgate, voo e nado. Cada santuário restaurado concede uma memória.
+
+| Mundo | Região | Memória |
+|:--:|:--|:--|
+| 08 | Geleiras de Opala | Transformação |
+| 09 | Forjas de Âmbar | Equilíbrio |
+| 10 | Bosque de Ametista | Autenticidade |
+| 11 | Arquipélago de Jade | Liberdade |
+| 12 | Labirinto de Mercúrio | Singularidade |
+| 13 | Deserto de Obsidiana | Coragem |
+| 14 | Nexus Prismático | Harmonia |
+
+### Produção e validação
+
+- Campanha II: smoke automatizado de 28 fases, sete encontros e sete memórias; fixtures não substituem uma travessia manual.
+- Arena: composição única centralizada, colisões independentes da arte, escala visual dos personagens e efeitos de perigo sem contorno retangular.
+- Mapas: coordenadas próprias do Capítulo II e foco de menu sem moldura quadrada.
+- Dissonância: piloto Three.js 0.180.0 opcional com `?nexus3d=1` em qualidade média/alta; sprite oficial como fallback. Sem mudança na autoridade da física.
+- Homologação visual, desempenho em hardware e controles físicos continuam em validação. Veja os gates e evidências no [backlog de produção](docs/PRODUCTION-BACKLOG.md).
+
 ## Próximas melhorias
 
-O plano de desenvolvimento atualizado, com prioridades, critérios de aceite e verificações de QA, está em **[docs/ROADMAP.md](docs/ROADMAP.md)**.
+O plano de desenvolvimento atualizado, com prioridades, critérios de aceite e verificações de QA, está em **[docs/PRODUCTION-BACKLOG.md](docs/PRODUCTION-BACKLOG.md)**, complementado pelo [roadmap técnico](docs/ROADMAP.md).
 
 ## Como jogar localmente
 
@@ -138,6 +162,10 @@ O servidor de desenvolvimento abre em `http://localhost:5173`.
 | `npm run check-levels` | Verifica, por simulação, a alcançabilidade das fases |
 | `npm run test:save` | Testa a persistência de progresso |
 | `npm run test:input` | Testa o tratamento do analógico |
+| `npm run test:part2` | Testes unitários das rotas e progressão II |
+| `npm run audit:part2` | Auditoria estática de geometria II |
+| `npm run test:part2-play` | Smoke de integração das 28 fases II (Chrome) |
+| `npm run test:nexus-3d-play` | Smoke do piloto Three.js (Chrome) |
 | `npm run shots` | Salva capturas das fases em `.debug/shots/` (precisa do Google Chrome) |
 
 ### Controles
@@ -146,14 +174,14 @@ O servidor de desenvolvimento abre em `http://localhost:5173`.
 |:--|:--|
 | Mover | `←` `→` ou `A` `D` |
 | Pular | `Espaço` / `Z` |
-| Golpe de echarpe | `X` |
-| Disparo prismático | `C` |
+| Golpe de echarpe (I) / bastão (II) | `X` / `J` |
+| Disparo prismático | `C` / `I` |
 | Dash | `Shift` |
 | Mergulho estelar | `↓` no ar |
 | Pausar | `Esc` |
 | Som | `M` |
 
-As habilidades são liberadas ao longo da aventura.
+As habilidades são liberadas ao longo do Capítulo I e estão disponíveis no Capítulo II. Nos menus, use setas, Enter para confirmar e Esc para voltar.
 
 ### Acessibilidade
 

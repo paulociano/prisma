@@ -67,7 +67,7 @@ export class MapScene extends Phaser.Scene {
       const open = levels.length > 0 && this.open(levels[0]);
       const done = this.chapter===2?part2WorldDone(this.progress,w.id):levels.length > 0 && levels.every(l=>this.done(l));
       const frame = done ? ICON.done : open ? ICON.open : ICON.locked;
-      const icon = this.icon(w.map.x, w.map.y, frame, 0.55);
+      const icon = this.icon(w.map.x, w.map.y, frame, this.chapter===2?0.42:0.55);
       if (open) {
         icon.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.enterWorld(this.firstOpenOf(w.id)));
         if (!done && !getSettings().reduceMotion) this.tweens.add({ targets: icon, scale: icon.scale * 1.08, duration: 700, yoyo: true, repeat: -1 });
@@ -180,14 +180,14 @@ export class MapScene extends Phaser.Scene {
         wordWrap: { width: maxTextWidth, useAdvancedWrap: true },
       });
       // Títulos longos cabem sem quebrar a faixa inferior de fragmentos.
-      if (name.height > 51 || name.width > maxTextWidth) {
-        name.setFontSize(15);
+      if (name.height > 48 || name.width > maxTextWidth) {
+        name.setFontSize(14);
         name.setWordWrapWidth(maxTextWidth, true);
       }
       const items: Phaser.GameObjects.GameObject[] = [bg, icon, name];
       if (!l.boss && open) {
         const got=this.chapter===2?stageShardCount(this.progress.opalShards,l.world,l.stage):(this.save.shards[l.id]??[]).filter(Boolean).length;
-        items.push(this.add.text(x - cw / 2 + 76, y + 18, `◆ ${got}/3${this.chapter===1&&this.save.secrets[l.id] ? '  ✦' : ''}`, { ...textStyle(20, selected ? '#7a3cc0' : '#c9b6ff'), strokeThickness: selected ? 0 : 3 }));
+        items.push(this.add.text(x - cw / 2 + 76, y + 25, `◆ ${got}/3${this.chapter===1&&this.save.secrets[l.id] ? '  ✦' : ''}`, { ...textStyle(17, selected ? '#7a3cc0' : '#c9b6ff'), strokeThickness: selected ? 0 : 3 }));
       }
       if (open) bg.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.enterWorld(l.index));
       this.cards.add(items);

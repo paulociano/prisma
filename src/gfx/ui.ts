@@ -40,8 +40,8 @@ export function button(scene: Phaser.Scene, x: number, y: number, w: number, lab
   const text = scene.add.text(0, -2, label, textStyle(size)).setOrigin(0.5);
   if(text.width>w-36)text.setFontSize(Math.max(18,Math.floor(size*(w-36)/text.width)));
   // Keep the text at child index 1 for existing dynamic labels.
-  const outline=scene.add.rectangle(0,0,w-5,h-5,0x000000,0).setStrokeStyle(3,0xffefac,1).setVisible(false);
-  const root = scene.add.container(x, y, [bg, text, outline]).setSize(w, h).setInteractive({ useHandCursor: true });
+  const focusMark=scene.add.text(-w/2+18,-2,'›',{...textStyle(28,'#fff1a8'),strokeThickness:2}).setOrigin(.5).setVisible(false);
+  const root = scene.add.container(x, y, [bg, text, focusMark]).setSize(w, h).setInteractive({ useHandCursor: true });
   const setFrame = (frame: number) => {
     if (art) (bg as Phaser.GameObjects.NineSlice).setFrame(String(frame));
   };
@@ -50,9 +50,9 @@ export function button(scene: Phaser.Scene, x: number, y: number, w: number, lab
     root,
     setFocus(on) {
       focused=on;root.setData('menuFocused',on);
-      outline.setVisible(on);
+      focusMark.setVisible(on);text.setColor(on?'#fff5c9':'#ffffff');
       if(!pressing)setFrame(on ? UI.buttonHover : UI.button);
-      // Focus is a persistent shape and contrast cue, not a size change.
+      // Keep an accessible, persistent shape cue without a rectangular overlay.
     },
     press() {
       if (pressing || !root.active || !scene.sys.isActive()) return;

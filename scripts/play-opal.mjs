@@ -86,8 +86,8 @@ try{
  for(let n=0;n<12&&await page.evaluate(()=>window.game.scene.isActive('Dialogue'));n++){await page.keyboard.press('Enter');await page.waitForTimeout(200);}
  await wait(()=>!window.game.scene.isActive('Dialogue'));
  assert.equal(new Set(openings).size,3,'distinct stage openings');
- const arena=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');return {floor:s.slabs.filter(q=>q.body.displayHeight>36).every(q=>!q.body.visible&&!q.top.visible),bgOffset:s.bg.tilePositionX,hitboxAlpha:s.crownDanger.alpha};});
- assert.ok(arena.floor,'arena floor must be collision only');assert.equal(arena.bgOffset,0);assert.equal(arena.hitboxAlpha,0);
+ const arena=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');return {floor:s.slabs.filter(q=>q.body.displayHeight>36).every(q=>!q.body.visible&&!q.top.visible),singleImage:s.arenaBackground?.type==='Image'&&!s.bg,centerX:s.arenaBackground?.x,width:s.arenaBackground?.displayWidth,height:s.arenaBackground?.displayHeight,bodyWidth:s.player.body.width,bodyHeight:s.player.body.height,hitboxAlpha:s.crownDanger.alpha};});
+ assert.ok(arena.floor,'arena floor must be collision only');assert.equal(arena.singleImage,true);assert.equal(arena.centerX,640);assert.ok(arena.width>=1279&&arena.height>=719);assert.equal(arena.bodyWidth,40);assert.equal(arena.bodyHeight,92);assert.equal(arena.hitboxAlpha,0);
  mark('arena visual contract',arena);
  const locked=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');return {hp:s.crown.hp,remaining:s.crown.remaining,relays:s.relays.length,lit:s.lit.length};});
  assert.equal(locked.hp,6);assert.equal(locked.relays,2);assert.equal(locked.lit,0);

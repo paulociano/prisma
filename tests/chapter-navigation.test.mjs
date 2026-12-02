@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PART2_WORLDS,PART2_LEVELS,part2StageOpen,part2StageDone,part2WorldDone} from '../.debug/chapterNavigation.mjs';
+import {PART2_OVERVIEW_PINS,PART2_WORLDS,PART2_LEVELS,part2StageOpen,part2StageDone,part2WorldDone} from '../.debug/chapterNavigation.mjs';
 import {normalizePart2,finishOpalPreview,finishOpalWorld} from '../.debug/part2.mjs';
 test('shared navigation has seven Chapter II regions and four unique stages per region',()=>{
  assert.deepEqual(PART2_WORLDS.map(w=>w.id),[8,9,10,11,12,13,14]);
@@ -27,4 +27,11 @@ test('shared map follows the independent Chapter II progression',()=>{
  assert.equal(part2StageOpen(p,9,2),false);
  assert.equal(part2StageOpen(p,12,1),false);
  assert.equal(part2StageOpen(p,14,4),false);
+});
+
+test('Chapter II overview pins are distinct, visible and independent of Chapter I coordinates',()=>{
+ const points=PART2_WORLDS.map(w=>w.map);
+ assert.deepEqual(points.map(p=>[p.x,p.y]),[[170,470],[315,352],[470,223],[631,466],[824,300],[947,178],[1115,100]]);
+ assert.equal(new Set(points.map(p=>p.x+','+p.y)).size,7);
+ for(const w of PART2_WORLDS){assert.deepEqual(w.map,PART2_OVERVIEW_PINS[w.id]);assert.ok(w.map.x>50&&w.map.x<1230&&w.map.y>50&&w.map.y<530);}
 });
