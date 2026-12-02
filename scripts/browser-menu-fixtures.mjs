@@ -20,6 +20,8 @@ export async function openChapterII(page,wait,mark,method='keyboard'){
   await wait(()=>{const g=window.game,s=g.scene.getScene('Title');return g.scene.isActive('Title')&&s.children.list.some(o=>o.list?.some(c=>c.text?.includes('PRISMA II')));});
   await sceneReady(wait,'Title');
   await focusAt(420);
+  const focus=await page.evaluate(()=>{const s=window.game.scene.getScene('Title');const b=s.children.list.find(o=>o.getData?.('menuFocused')===true);return {type:b?.list?.[2]?.type,visible:b?.list?.[2]?.visible,text:b?.list?.[2]?.text};});
+  if(focus.type!=='Text'||!focus.visible||focus.text!=='›')throw Error('Invalid non-rectangular menu focus '+JSON.stringify(focus));
   mark('chapter selector ready',await menuSnapshot(page));
   if(method==='pointer'){
    const b=await page.locator('#game canvas').boundingBox();if(!b)throw Error('Canvas unavailable');
