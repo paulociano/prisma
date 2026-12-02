@@ -1,12 +1,18 @@
 // Readability and difficulty progression for regular Chapter II routes.
 export type RouteBalance={maxThreats:number;speedFactor:number;warningMin:number;healCheckpoint:number};
-export function routeBalance(stage:number):RouteBalance{
- if(stage===1)return {maxThreats:1,speedFactor:.82,warningMin:.65,healCheckpoint:1};
- if(stage===2)return {maxThreats:2,speedFactor:.94,warningMin:.6,healCheckpoint:1};
- return {maxThreats:2,speedFactor:1,warningMin:.55,healCheckpoint:1};
+export type RouteMode='free'|'mechanism'|'rescue'|'flight'|'swim';
+export const RECOVERY_GRACE=.8;
+export function routeBalance(stage:number,mode?:RouteMode):RouteBalance{
+ const base:RouteBalance=stage===1?{maxThreats:1,speedFactor:.82,warningMin:.65,healCheckpoint:1}:
+ stage===2?{maxThreats:2,speedFactor:.94,warningMin:.6,healCheckpoint:1}:
+ {maxThreats:2,speedFactor:1,warningMin:.55,healCheckpoint:1};
+ // Traversal is the challenge here: preserve currents, hazards and enemy
+ // defenses, but avoid simultaneous ranged attacks during committed motion.
+ if(mode==='flight'||mode==='swim')return {...base,maxThreats:1,speedFactor:Math.min(base.speedFactor,.86),warningMin:Math.max(base.warningMin,.7)};
+ return base;
 }
-export function canWarn(remaining:number,threats:number,balance:RouteBalance):boolean{
- return remaining>=balance.warningMin&&threats<balance.maxThreats;
+export function canWarn(remaining:number,threats:number,balance:RouteBalance,graceRemaining=0):boolean{
+ return graceRemaining<=0&&remaining>=balance.warningMin&&threats<balance.maxThreats;
 }
 export function checkpointHealth(hp:number,maxHp:number,balance:RouteBalance):number{
  return Math.min(maxHp,Math.max(0,hp)+balance.healCheckpoint);

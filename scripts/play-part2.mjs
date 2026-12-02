@@ -78,7 +78,10 @@ try{
    mark('practice '+w+'-'+n,{mode:route.mode});
    await exerciseRouteObjective(page,wait,move,route.mode);
    assert.ok(await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').routeFinished),'route objective satisfied');
-   await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').recoverCheckpoint());
+   const recovery=await page.evaluate(()=>{const s=window.game.scene.getScene('Part2Pilot');s.recoverCheckpoint();return {grace:s.recoveryGrace,shots:s.enemyShots.length,warnings:s.foes.filter(f=>f.warning||f.aim).length,lit:s.lit.length,practice:[...s.routePractice]};});
+   assert.equal(recovery.grace,.8,'checkpoint recovery grace');assert.equal(recovery.shots,0);assert.equal(recovery.warnings,0);assert.equal(recovery.lit,3);
+   assert.ok(await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').routeFinished),'checkpoint lost objective progress');
+   mark('checkpoint threat reset '+w+'-'+n,recovery);
    assert.equal(await page.evaluate(()=>window.game.scene.getScene('Part2Pilot').lit.length),3,'checkpoint lost restored relays');
    await move(route.exit,594);await wait(()=>window.game.scene.getScene('Part2Pilot').complete);
    assert.ok((await read())[clearedKeys[w-8]].includes(n));
