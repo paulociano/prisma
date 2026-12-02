@@ -71,6 +71,8 @@ export class Part2PilotScene extends Phaser.Scene{
  private terrain!:Phaser.Physics.Arcade.StaticGroup;
  private oneWays=new Set<Phaser.Physics.Arcade.Sprite>();
  private bg?:Phaser.GameObjects.TileSprite;
+ private arenaBackground?:Phaser.GameObjects.Image;
+ private effectFrameSafe=new Map<string,boolean>();
  private checkpoint=false;
  private respawnX=150;
  private respawnY=594;
@@ -194,11 +196,21 @@ export class Part2PilotScene extends Phaser.Scene{
   cam.setZoom(zoom).setBounds(0,0,width,stage.depth??GAME_H);
   const look=this.worldId===8?opalRouteLook(stage.id):undefined;
   const bgKey=stage.boss&&has(this,this.tex('boss_arena'))?this.tex('boss_arena'):this.tex('bg_far');
-  this.bg=this.add.tileSprite(GAME_W/2,GAME_H/2,GAME_W,GAME_H,bgKey).setDepth(-5).setScrollFactor(0);
-  if(stage.boss&&bgKey===this.tex('boss_arena')){this.bg.setTileScale(GAME_W/this.bg.texture.getSourceImage().width,GAME_H/this.bg.texture.getSourceImage().height);}
+  this.bg=undefined;this.arenaBackground=undefined;this.effectFrameSafe.clear();
+  if(stage.boss){
+   // Arena artwork is a single composition, not a repeating parallax texture.
+   const art=this.add.image(GAME_W/2,GAME_H/2,bgKey).setOrigin(.5).setDepth(-5).setScrollFactor(0);
+   const scale=Math.max(GAME_W/art.width,GAME_H/art.height);art.setScale(scale);
+   // Keep the painted foreground edge below the fixed collision plane (640).
+   // Opala's front edge is calibrated from the provided screenshot; other
+   // arenas use a conservative common anchor until their art is reviewed.
+   const floorRatio=this.worldId===8?.85:.83;
+   art.y=Phaser.Math.Clamp(650+(.5-floorRatio)*art.displayHeight,GAME_H-art.displayHeight/2,art.displayHeight/2);
+   this.arenaBackground=art;
+  }else this.bg=this.add.tileSprite(GAME_W/2,GAME_H/2,GAME_W,GAME_H,bgKey).setDepth(-5).setScrollFactor(0);
   if(!stage.boss&&has(this,this.tex('bg_mid')))this.mid=this.add.tileSprite(GAME_W/2,GAME_H/2,GAME_W,GAME_H,this.tex('bg_mid')).setDepth(-4).setScrollFactor(0);
   if(!stage.boss&&has(this,this.tex('bg_near')))this.near=this.add.tileSprite(GAME_W/2,GAME_H/2+(look?.nearY??160),GAME_W,GAME_H,this.tex('bg_near')).setDepth(-3).setScrollFactor(0);
-  if(look){this.bg.setTint(Phaser.Display.Color.GetColor(look.far[0],look.far[1],look.far[2]));this.mid?.setTint(Phaser.Display.Color.GetColor(look.mid[0],look.mid[1],look.mid[2]));this.near?.setTint(look.near);}
+  if(look){this.bg?.setTint(Phaser.Display.Color.GetColor(look.far[0],look.far[1],look.far[2]));this.mid?.setTint(Phaser.Display.Color.GetColor(look.mid[0],look.mid[1],look.mid[2]));this.near?.setTint(look.near);}
   for(const c of stage.caves??[]){
    this.add.rectangle((c.left+c.right)/2,1030,c.right-c.left,620,0x202743,.88).setDepth(-2);
    if(has(this,this.tex('bg_mid')))this.add.tileSprite((c.left+c.right)/2,1030,c.right-c.left,610,this.tex('bg_mid')).setTint(0x7686ba).setAlpha(.65).setDepth(-1);
@@ -418,7 +430,7 @@ export class Part2PilotScene extends Phaser.Scene{
    this.tweens.add({targets:marker,angle:90,duration:1500,repeat:-1});
    this.add.text(b.slabs[0].x+60,b.slabs[0].y-30,'✦',textStyle(20,'#e9d6ff')).setOrigin(.5).setDepth(6);
   }
-  this.player=new Player(this,150,594,'part2_');
+  this.player=new Player(this,150,594,'part2_',stage.boss?1.24:1);
   const p=this.player;p.canDoubleJump=p.canDash=p.canWallJump=p.canGlide=p.canShoot=p.canPound=true;p.hp=p.maxHp=4;
   this.physics.add.collider(p.hit,this.terrain,(_player,platform)=>{
    if(this.oneWays.has(platform as Phaser.Physics.Arcade.Sprite))p.onOneWayAt=this.time.now;
@@ -564,8 +576,8 @@ export class Part2PilotScene extends Phaser.Scene{
   if(this.worldId>=13?finalBossArtReady(this,this.worldId):this.worldId===12?mercuryBossArtReady(this):this.worldId===11?(validFrames(this,this.tex('boss_idle'),4)&&validFrames(this,this.tex('boss_attack'),6)):this.worldId===10?groveBossArtReady(this):this.worldId===9?amberBossArtReady(this):opalBossArtReady(this)){
    this.crownView.setVisible(false);
    this.crownArt=this.add.sprite(925,640,this.tex('boss_idle'),'0').setOrigin(.5,1).setDepth(5);
-   this.crownArt.setScale(260/this.crownArt.height);
-   if(this.worldId===14){const frames=this.textures.get(this.tex('boss_idle'));const maxH=Math.max(...frames.getFrameNames().filter(n=>/^\d+$/.test(n)).map(n=>frames.get(n).realHeight));this.finalBossScale=300/Math.max(1,maxH);this.crownArt.setPosition(925,510);this.setBossFrame('boss_idle',0);}
+   this.crownArt.setScale(310/this.crownArt.height);
+   if(this.worldId===14){const frames=this.textures.get(this.tex('boss_idle'));const maxH=Math.max(...frames.getFrameNames().filter(n=>/^\d+$/.test(n)).map(n=>frames.get(n).realHeight));this.finalBossScale=340/Math.max(1,maxH);this.crownArt.setPosition(925,510);this.setBossFrame('boss_idle',0);}
   }
   if(this.worldId===14&&this.crownArt&&new URLSearchParams(location.search).get('nexus3d')==='1'&&getSettings().quality!=='low')this.startNexus3D();
   // Known opaque source frames in W13/W14: use transparent procedural FX until approved sheets are repaired.
@@ -580,7 +592,7 @@ export class Part2PilotScene extends Phaser.Scene{
     this.nexus3D=new Nexus3D(size);
     this.nexusTexture=this.textures.createCanvas('prisma-nexus-3d-runtime',size,size)??undefined;
     if(!this.nexusTexture)throw Error('Nexus canvas texture unavailable');
-    this.nexusImage=this.add.image(925,510,this.nexusTexture.key).setDisplaySize(350,350).setDepth(5).setVisible(false);
+    this.nexusImage=this.add.image(925,510,this.nexusTexture.key).setDisplaySize(380,380).setDepth(5).setVisible(false);
     this.renderNexus3D('guard',0,0,0);
    }catch(error){console.warn('Nexus 3D fallback',error);this.disposeNexus3D();}
   }).catch(error=>{if(this.nexusSession===session){console.warn('Nexus 3D unavailable',error);this.disposeNexus3D();}});
@@ -610,26 +622,43 @@ export class Part2PilotScene extends Phaser.Scene{
   for(const z of [this.crownDanger,this.crownDanger2]){
    if(!z?.visible)continue;
    const x=z.x,y=z.y,w=z.width,h=z.height,bottom=y+h/2,top=y-h/2,left=x-w/2,right=x+w/2;
-   // Exact footprint, vertical extent and redundant boundary marks; never a filled opaque rectangle.
-   g.lineStyle(2,color,.9).strokeEllipse(x,bottom-3,w,Math.min(24,h));
-   g.lineStyle(2,0xffffff,.8);
-   for(const edge of [left,right]){g.beginPath();g.moveTo(edge,bottom);g.lineTo(edge,top);g.strokePath();}
-   g.lineStyle(2,color,.7);g.beginPath();g.moveTo(left,top);g.lineTo(right,top);g.strokePath();
-   if(!strike){g.lineStyle(1,0xffffff,.7).strokeEllipse(x,bottom-3,w*.8,Math.min(14,h));continue;}
-   if(still){g.lineStyle(4,color,.8);g.beginPath();g.moveTo(left,y);g.lineTo(right,y);g.strokePath();continue;}
+   // The collision bounds remain invisible. Communicate the footprint with
+   // concentric ground rings, not a rectangular wireframe around the effect.
+   const horizontal=h<=100||w>h*2;
+   g.lineStyle(3,color,.9).strokeEllipse(x,bottom-3,w,Math.min(24,h));
+   g.lineStyle(2,0xffffff,.8).strokeEllipse(x,bottom-3,w*.84,Math.min(15,h));
+   if(!strike){
+    if(!horizontal){g.lineStyle(2,color,.65).strokeEllipse(x,top+6,w*.55,12);}
+    continue;
+   }
+   if(still){g.lineStyle(5,color,.8);g.beginPath();g.moveTo(horizontal?left:x,horizontal?y:bottom);g.lineTo(horizontal?right:x,horizontal?y:top);g.strokePath();continue;}
    for(const strand of dangerStrands({x,y,w,h},this.t,this.worldId,settings.quality,false)){
     const draw=(width:number,c:number,alpha:number)=>{g.lineStyle(width,c,alpha);g.beginPath();g.moveTo(strand.points[0].x,strand.points[0].y);for(const point of strand.points.slice(1))g.lineTo(point.x,point.y);g.strokePath();};
     draw(12,color,.15);draw(4,color,strand.alpha);draw(1,0xffffff,.7);
    }
   }
  }
- private fitBossEffect(frame:string,w:number,h:number){const fx=this.crownEffect;if(!fx)return;fx.setFrame(frame);fx.setScale(Math.min(w/Math.max(1,fx.frame.realWidth),h/Math.max(1,fx.frame.realHeight)));}
+ private fitBossEffect(frame:string,w:number,h:number){
+  const fx=this.crownEffect;if(!fx)return;fx.setFrame(frame);
+  const key=fx.texture.key+':'+frame;
+  if(!this.effectFrameSafe.has(key)){
+   // A baked opaque/checkerboard cell must never cover the procedural attack.
+   // Check atlas-local corner alpha once per frame, retaining valid artwork.
+   const fw=fx.frame.realWidth,fh=fx.frame.realHeight;
+   let opaque=0;for(const x of [1,Math.max(1,fw-2)])for(const y of [1,Math.max(1,fh-2)]){
+    const alpha=this.textures.getPixelAlpha(x,y,fx.texture.key,frame);if(alpha!==null&&alpha>180)opaque++;
+   }
+   this.effectFrameSafe.set(key,opaque<3);
+  }
+  if(!this.effectFrameSafe.get(key)){fx.setVisible(false);return;}
+  fx.setScale(Math.min(w/Math.max(1,fx.frame.realWidth),h/Math.max(1,fx.frame.realHeight)));
+ }
  private setBossFrame(sheet:string,index:number){
   const art=this.crownArt;if(!art)return;
   const key=this.tex(sheet),frame=String(index);
   if(art.texture.key!==key||art.frame.name!==frame)art.setTexture(key,frame);
   if(this.worldId===14){art.setOrigin(art.frame.customPivot?art.frame.pivotX:.5,art.frame.customPivot?art.frame.pivotY:.5).setScale(this.finalBossScale);}
-  else art.setOrigin(.5,1).setScale(260/art.frame.realHeight);
+  else art.setOrigin(.5,1).setScale(310/art.frame.realHeight);
  }
  private presentBoss(phase:string,dt:number){
   const art=this.crownArt;if(!art)return;
