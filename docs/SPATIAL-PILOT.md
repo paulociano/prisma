@@ -1,0 +1,20 @@
+# PRISMA Spatial — piloto experimental
+Branch isolada. Não altera a campanha ou seus saves. Three.js r180, simulação fixa 120 Hz, duas rotas experimentais de Opala, 3 câmeras, pulo duplo, dash, restauração sequencial, fragmentos, inimigos, checkpoint em memória e portal. O primeiro protótipo usa colisão simples em plataformas retangulares; ainda não é a conversão de 8-1 inteira. Não há save persistente, chefão, gamepad ou mobile homologados.
+ 
+## Executar
+npm ci
+npm run assets
+npm run dev
+Abrir http://localhost:5173/spatial.html (ou ?debug para diagnóstico). V troca perspectiva, Q/E giram, WASD/setas movem, espaço pula, Shift dash, X bastão, C disparo, F interação, R checkpoint. Clique no cenário para capturar mouse em 1ª/3ª pessoa, Esc libera. 
+Testes: node --test tests/spatial.test.mjs; npm run build. Build inclui spatial.html. Sem merge/deploy em main.
+
+## Contrato de assets
+Salvar PNGs em public/spatial/ na branch experimental. Não sobrescrever originais.
+- iris_idle.png 1024x1024, grid 4x4. iris_run.png, iris_jump.png, iris_attack.png, iris_dash.png 1536x1024, grid 6x4. Células 256x256, linhas frente/direita/costas/esquerda, frames cronológicos, pés na base constante, alpha real, nenhuma legenda. Identidade de iris_part2_ref_sheet, alliance_staff_ref e sheets originais.
+- fps_staff.png 1536x512, 4x1 (384x512): repouso, antecipação, golpe, recuperação; mãos/bastão do ponto de vista de Íris; alpha, ancoragem inferior direita. 
+- opal_props.png 1536x1024, 3x2 (512x512): pinheiro gelado, conjunto de cristais, rocha congelada, flores, coluna de gelo, arbusto; alpha, contato inferior.
+- snow_top.png e ice_wall.png 1024x1024 cada: texturas seamless opacas, vista ortográfica perpendicular à superfície, sem iluminação direcional, sem perspectiva. Texturas e props baseados em w8.
+Fallback usa atlas processados e geometria. Os nove assets são opcionais para rodar, necessários para comparar arte final. Sem novos meshes externos.
+ 
+## Gates
+Testar sequência dos cristais, ponte física, pulo, dash, derrota/queda, portal 1->2, final, controles e câmera, comparar FPS e transparência. Testes de lógica usam fixtures, não equivalem a travessia humana. Playtest e QA visual pendentes até execução.
