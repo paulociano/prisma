@@ -24,6 +24,9 @@ export function skylineGeometry(radius,height,seed){
  const g=new THREE.CylinderGeometry(radius*.17,radius,height,7,3,false),a=g.attributes.position;
  for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),angle=Math.atan2(z,x);const k=.83+.17*Math.sin(angle*3+seed)+.08*Math.cos(angle*5+y*.3+seed);a.setXYZ(i,x*k+Math.sin(seed)*y*.1,y,z*k+Math.cos(seed)*y*.08);}g.computeVertexNormals();return g;
 }
-export function skyTexture(){
- const c=document.createElement('canvas');c.width=4;c.height=512;const ctx=c.getContext('2d'),g=ctx.createLinearGradient(0,0,0,512);g.addColorStop(0,'#779dc8');g.addColorStop(.45,'#c2d7ec');g.addColorStop(.7,'#e0e9f4');g.addColorStop(1,'#8ba9cb');ctx.fillStyle=g;ctx.fillRect(0,0,4,512);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+export function skyTexture(amber=false){
+ const c=document.createElement('canvas');c.width=4;c.height=512;const ctx=c.getContext('2d'),g=ctx.createLinearGradient(0,0,0,512);g.addColorStop(0,amber?'#5c3849':'#779dc8');g.addColorStop(.45,amber?'#ab7160':'#c2d7ec');g.addColorStop(.7,amber?'#edb27b':'#e0e9f4');g.addColorStop(1,amber?'#634045':'#8ba9cb');ctx.fillStyle=g;ctx.fillRect(0,0,4,512);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
+
+// Industrial slab: exact top and collider footprint; top UVs retain consistent scale.
+export function forgePlatform(p,top,side){const g=new THREE.BoxGeometry(p[2],.8,p[3]);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++){const face=Math.floor(i/4);uv.setXY(i,uv.getX(i)*(face<2?p[3]:p[2])/2.5,uv.getY(i)*(face===2||face===3?p[3]:.8)/2.5);}const m=new THREE.Mesh(g,[side,side,top,side,side,side]);m.position.set(p[0],p[4]-.4,p[1]);m.castShadow=true;m.receiveShadow=true;return m;}
