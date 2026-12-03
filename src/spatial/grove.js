@@ -1,0 +1,11 @@
+// World 10: light reveals real routes, without making collision depend on rendering.
+export const GROVE_STAGES=[
+ {world:10,name:'10-S1 · Trilha das Lanternas',spawn:[0,0,7],platforms:[[0,5,14,12,0],[0,-12,12,10,0],[5,-25,12,10,.6],[-10,5,6,8,0]],bridges:[],lightBridges:[{surface:[0,-3,4,8,0],beacon:[0,0,2],need:1},{surface:[2,-19,4,4,0],beacon:[0,0,-15],need:2}],crystals:[[0,0,0],[0,0,-13],[5,.6,-26]],shards:[[-10,0,5],[3,0,-13],[8,.6,-25]],optional:{platforms:[3],shard:0,name:'Clareira das Flores'},foes:[[4,0,3],[-3,0,-13]],exit:[5,.6,-28],shadows:[{x:4,y:0,z:-12,r:2.1}]},
+ {world:10,name:'10-S2 · Caminhos do Luar',spawn:[0,0,6],platforms:[[0,4,12,12,0],[-8,-8,10,10,1],[5,-19,12,10,1.6],[-17,-8,6,8,1]],bridges:[],lightBridges:[{surface:[-4,-3,5,4,0],beacon:[-3,0,0],need:1},{surface:[-2,-13,8,4,1],beacon:[-5,1,-10],need:2}],crystals:[[-3,0,1],[-8,1,-9],[5,1.6,-20]],shards:[[4,0,5],[-17,1,-8],[8,1.6,-18]],optional:{platforms:[3],shard:1,name:'Jardim Escondido'},foes:[[2,0,0],[-9,1,-7]],exit:[5,1.6,-22],shadows:[{x:-8,y:1,z:-7,r:2.4},{x:5,y:1.6,z:-17,r:2}]},
+ {world:10,boss:true,bossKind:'grove',name:'10-S3 · Flor do Silêncio',spawn:[0,0,8],platforms:[[0,-2,22,24,0]],bridges:[],crystals:[[-7,0,3],[7,0,3],[0,0,-10]],shards:[],foes:[],exit:[0,0,-12]}
+];
+export const LIGHT={duration:5,cooldown:7,radius:5.2};
+export function lightState(){return {light:0,lightCooldown:0,revealed:[],lightUses:0};}
+export function startLight(s,l){if(l.world!==10||s.lightCooldown>0||s.complete)return false;s.light=LIGHT.duration;s.lightCooldown=LIGHT.cooldown;s.lightUses++;s.message='Sparkle ilumina o caminho.';return true;}
+export function updateLight(s,l,dt,activate){s.light=Math.max(0,s.light-dt);s.lightCooldown=Math.max(0,s.lightCooldown-dt);if(activate)startLight(s,l);if(s.light>0)for(const [i,b] of (l.lightBridges||[]).entries()){if(!s.revealed.includes(i)&&s.lit>=b.need&&Math.hypot(s.pos[0]-b.beacon[0],s.pos[2]-b.beacon[2])<=LIGHT.radius&&Math.abs(s.pos[1]-b.beacon[1])<2){s.revealed.push(i);s.message='Caminho de luz revelado!';}}}
+export function tickShadow(s,l){if(s.light>0||s.invuln>0||s.dash>0)return;for(const a of l.shadows||[])if(Math.hypot(s.pos[0]-a.x,s.pos[2]-a.z)<a.r&&Math.abs(s.pos[1]-a.y)<1){s.hp--;s.invuln=1.05;s.message='Sombra densa: ilumine com L ou afaste-se.';return;}}
