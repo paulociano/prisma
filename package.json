@@ -40,7 +40,7 @@
     "test:boss-effects": "esbuild src/world/BossEffects.ts --bundle --platform=node --format=esm --outfile=.debug/boss-effects.mjs --log-level=error && node --test tests/boss-effects.test.mjs",
     "test:nexus-3d": "node --test tests/nexus-3d.test.mjs",
     "test:nexus-3d-play": "node scripts/play-nexus-3d.mjs",
-    "test:spatial": "node --test tests/spatial.test.mjs tests/spatial-terrain.test.mjs",
+    "test:spatial": "node --test tests/spatial.test.mjs tests/spatial-terrain.test.mjs tests/spatial-boss.test.mjs",
     "test:spatial-play": "node scripts/play-spatial.mjs",
     "check:spatial-assets": "node scripts/check-spatial-assets.mjs",
     "prepare:spatial": "node scripts/prepare-spatial-assets.mjs",
