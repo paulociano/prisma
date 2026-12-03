@@ -50,3 +50,6 @@ Upload d2773fd: Quality 47188090927 e Spatial preview package 47188073407 aprova
 
 ## 03/12 — 0.8: Forjas de Âmbar
 0.7 aprovada nas três Actions; pacote 15780474568. Expansão: 3 percursos de Âmbar anexados aos 3 de Opala; Galerias com ventilação cíclica, Oficina lateral, Chaminés com corrente ascendente (Z), plataformas elevadas, Coração da Fornalha com faixas térmicas, fornalhas pulsantes e rajada. Identidade e recompensa do amberStory.ts, sem cutscene/entrega de insígnia persistente; reutiliza atlases de criatura, props, chefão, chão e músicas w9. Geometria industrial procedural e iluminação quente; sem asset autoral adicional nesta rodada, revisão visual pendente. Auri permanece guardião, não chefe. Campanha original intacta.
+
+## 03/12 — 0.9: Bosque de Ametista
+0.8 aprovada nas três Actions: pacote 15784348154. 3 novos percursos, pontes físicas reveladas com L após cristal correspondente, luz temporária de Sparkle (5s, recarga 7s), sombra perigosa sem luz, jardins opcionais, Flor do Silêncio com sombra, pétalas e rajada. Reutiliza atlases, textura e música w10. Lúmen permanece guardião; Memória da Autenticidade aparece no fim, entrega narrativa/persistência ainda pendentes. Simulação contínua das duas rotas aprovada; smoke com fixtures da transição e luz real. Sem novos PNGs obrigatórios. Visual noturno aproximado, requer playtest.
