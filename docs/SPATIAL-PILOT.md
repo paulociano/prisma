@@ -33,3 +33,5 @@ Package 47148457148, Quality 47148476369 e Organic 47148476303 aprovados no comm
 
 ## 03/12 — arena espacial da Coroa da Geada
 Quality 47158306467, Organic 47158306518 e package 47158288125 aprovados no commit 9c1f72c. Terceiro percurso: arena procedural, três relays, Coroa com arte original (idle/attack/end), três ataques (geada marcada, onda radial e orbes), vulnerabilidade, restauração por bastão ou disparo, cooldown, vida, invulnerabilidade, reinício e portal condicionado. Niva e narrativa da campanha preservadas; piloto não concede insígnia nem escreve saves. Arena 3D própria, sem usar a imagem 2D como piso. Novos testes de contrato e smoke com fixtures; build e avaliação visual pendentes.
+
+Balanceamento: máximo de dois acertos por abertura; após a segunda restauração parcial, a Coroa passa imediatamente ao próximo ataque. A vitória exige ao menos três aberturas, portanto geada, onda e rajada. Teste puro cobre as três etapas e conclusão; smoke usa fixture para o golpe final. A revisão de sensações e dificuldade continua humana.
