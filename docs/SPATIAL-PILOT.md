@@ -18,3 +18,6 @@ Fallback usa atlas processados e geometria. Os nove assets são opcionais para r
  
 ## Gates
 Testar sequência dos cristais, ponte física, pulo, dash, derrota/queda, portal 1->2, final, controles e câmera, comparar FPS e transparência. Testes de lógica usam fixtures, não equivalem a travessia humana. Playtest e QA visual pendentes até execução.
+
+## Verificação adicionada
+npm run test:spatial: 4 contratos e 2 percursos contínuos por input simulado. npm run test:spatial-play após build: Chromium, captura das 3 câmeras, input real e fixture de transição. npm run check:spatial-assets: dimensões e alpha por célula; ausentes são pendências, não erro. Execução local de browser e build ainda não comprovada.
