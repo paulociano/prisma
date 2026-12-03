@@ -26,7 +26,7 @@ export function step(s,dt,input={}){
  let x=input.x||0,z=input.z||0,n=Math.hypot(x,z);if(n>1){x/=n;z/=n;}if(n>.05)s.facing=[x/Math.max(1e-6,Math.hypot(x,z)),z/Math.max(1e-6,Math.hypot(x,z))];
  if(input.jump&&(s.grounded||s.jumps<2)){s.vel[1]=6.8;s.grounded=false;s.jumps++;}
  if(input.dash&&s.cooldown===0){s.dash=.19;s.cooldown=.65;}
- if(input.staff||input.shot){s.attack=.28;s.attackKind=input.shot?'shot':'staff';interact(s,input.shot?'shot':'staff',input.aim||s.facing);}
+ if(input.staff||input.shot){const aim=input.aim||s.facing,n=Math.hypot(...aim);if(n>.01)s.facing=[aim[0]/n,aim[1]/n];s.attack=.28;s.attackKind=input.shot?'shot':'staff';interact(s,s.attackKind,s.facing);}
  if(input.interact)interact(s,'interact');
  const speed=s.dash>0?13:4.8;s.dash=Math.max(0,s.dash-dt);s.vel[0]=(s.dash>0?s.facing[0]:x)*speed;s.vel[2]=(s.dash>0?s.facing[1]:z)*speed;
  const boxes=surfaces(s),oldY=s.pos[1];

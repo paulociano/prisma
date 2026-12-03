@@ -2,7 +2,7 @@
 import fs from 'node:fs/promises';
 import sharp from 'sharp';
 import assert from 'node:assert/strict';
-export const contracts={iris_idle:[1024,1024,4,4],iris_run:[1536,1024,6,4],iris_jump:[1536,1024,6,4],iris_attack:[1536,1024,6,4],iris_dash:[1536,1024,6,4],fps_staff:[1536,512,4,1],opal_props:[1536,1024,3,2],snow_top:[1024,1024],ice_wall:[1024,1024]};
+export const contracts={iris_idle:[1024,1024,4,4],iris_run:[1536,1024,6,4],iris_jump:[1536,1024,6,4],iris_attack:[1536,1024,6,4],iris_dash:[1536,1024,6,4],fps_staff:[1536,512,4,1],opal_props:[1536,1024,3,2],snow_top:[1024,1024],ice_wall:[1024,1024],sparkle_hover:[1024,1024,4,4]};
 const src='public/spatial',out='public/spatial-ready';
 const exists=async p=>{try{await fs.access(p);return true;}catch{return false;}};
 async function alphaCheck(path,cols,rows){
@@ -28,7 +28,7 @@ for(const [name,[w,h,cols,rows]] of Object.entries(contracts)){
    const layers=[],cw=w/cols,ch=h/rows;
    for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
     const left=Math.round(x*m.width/cols),top=Math.round(y*m.height/rows),right=Math.round((x+1)*m.width/cols),bottom=Math.round((y+1)*m.height/rows);
-    const input=await sharp(source).extract({left,top,width:right-left,height:bottom-top}).resize(cw,ch,{fit:'contain',position:'south',background:{r:0,g:0,b:0,alpha:0}}).png().toBuffer();
+    const input=await sharp(source).extract({left,top,width:right-left,height:bottom-top}).resize(cw,ch,{fit:'contain',position:name==='sparkle_hover'?'centre':'south',background:{r:0,g:0,b:0,alpha:0}}).png().toBuffer();
     layers.push({input,left:x*cw,top:y*ch});
    }
    await sharp({create:{width:w,height:h,channels:4,background:{r:0,g:0,b:0,alpha:0}}}).composite(layers).png().toFile(target);
@@ -37,4 +37,4 @@ for(const [name,[w,h,cols,rows]] of Object.entries(contracts)){
   const status=m.width===w&&m.height===h?'exact':'normalized';report.push({name,status,source:[m.width,m.height],output:[w,h]});console.log('PASS',name,status,m.width+'x'+m.height+' -> '+w+'x'+h);
  }catch(e){await fs.rm(target,{force:true});errors++;report.push({name,status:'failed',error:e.message});console.error('FAIL',name,e.message);}
 }
-await fs.mkdir('.debug',{recursive:true});await fs.writeFile('.debug/spatial-assets.json',JSON.stringify(report,null,2));console.log(report.filter(a=>a.status==='exact'||a.status==='normalized').length+'/9 accepted; visual review still required');if(errors)process.exitCode=1;
+await fs.mkdir('.debug',{recursive:true});await fs.writeFile('.debug/spatial-assets.json',JSON.stringify(report,null,2));console.log(report.filter(a=>a.status==='exact'||a.status==='normalized').length+'/'+Object.keys(contracts).length+' accepted; visual review still required');if(errors)process.exitCode=1;

@@ -1,7 +1,7 @@
 // Pure guidance/telemetry helpers; no campaign data or network.
 import {STAGES} from './simulation.js';
 import {CROWN} from './boss.js';
-export const CAMERA_NAMES={iso:'Isométrica',third:'Terceira pessoa',first:'Primeira pessoa'};
+export const CAMERA_NAMES={third:'Terceira pessoa',first:'Primeira pessoa'};
 export function targetFor(s){const l=STAGES[s.stage];if(s.complete)return null;if(s.lit<l.crystals.length)return {pos:l.crystals[s.lit],name:'Cristal '+(s.lit+1)};if(s.boss&&!s.boss.restored)return {pos:[CROWN.x,0,CROWN.z],name:'Coroa da Geada'};return {pos:l.exit,name:'Portal'};}
 export function bearing(s,forward){const t=targetFor(s);if(!t)return null;const dx=t.pos[0]-s.pos[0],dz=t.pos[2]-s.pos[2];return {name:t.name,distance:Math.hypot(dx,dz),angle:Math.atan2(dx*(-forward[1])+dz*forward[0],dx*forward[0]+dz*forward[1])};}
 export function newMetrics(){return Object.fromEntries(Object.keys(CAMERA_NAMES).map(k=>[k,{seconds:0,distance:0,deaths:0,hits:0,crystals:0,restorations:0,completed:0,frames:0,frameMs:0}]));}
