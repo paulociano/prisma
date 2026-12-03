@@ -27,3 +27,6 @@ Originais mantidos em public/spatial. CI do upload 224056ee: cinco arquivos apro
 
 ## 03/12 — aprovação da integração e pacote de teste
 Quality 47143266318 (4e36f260): 9/9 assets aprovados e efetivamente carregados, seis testes espaciais, build e smoke Chromium com três câmeras e zero pageerrors. Validate Organic Terrain 47143266428: success. Nova Action Spatial preview package gera uma distribuição local reduzida, com HTML, JS compilado, assets de Opala, script Windows e instruções; executa o smoke contra o próprio pacote antes de disponibilizar o ZIP. Não publica em Pages, não mescla main. Revisão humana das capturas e sensação de jogo permanecem pendentes.
+
+## 03/12 — pass de ambiente orgânico
+Package 47148457148, Quality 47148476369 e Organic 47148476303 aprovados no commit 2ea2e39. ZIP: artifact 15747322905. Novo pass gera taludes glaciais triangulados e texturizados com topo coincidente com colisão retangular (sem mudança de layout/estado), montanhas irregulares distantes, fundo de vale abaixo da recuperação, céu em gradiente sem fog, iluminação ajustada e marcadores de objetivos. Câmera mantém orientação horizontal ao alternar, animação de golpe/dash usa progresso da ação e salto usa velocidade vertical. Testes geométricos e estatísticas de render adicionados. Não houve inspeção visual direta dos ZIPs nesta sessão; novo build e smoke pendentes.

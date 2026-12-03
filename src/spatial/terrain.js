@@ -1,0 +1,29 @@
+// The visual top exactly matches the canonical rectangular collision surface.
+import * as THREE from 'three';
+export function outline(w,d,segments=12){
+ const points=[];for(let i=0;i<segments;i++)points.push([-w/2+i*w/segments,-d/2]);for(let i=0;i<segments;i++)points.push([w/2,-d/2+i*d/segments]);for(let i=0;i<segments;i++)points.push([w/2-i*w/segments,d/2]);for(let i=0;i<segments;i++)points.push([-w/2,d/2-i*d/segments]);return points;
+}
+export function glacierGeometry(w,d,depth=2.8,seed=0){
+ const edge=outline(w,d),n=edge.length,positions=[],uvs=[];
+ const add=(x,y,z,u,v)=>{positions.push(x,y,z);uvs.push(u,v);};
+ // Clockwise when seen from below: top triangles face +Y.
+ for(let i=0;i<n;i++){const a=edge[i],b=edge[(i+1)%n];add(0,0,0,w/5,d/5);add(b[0],0,b[1],(b[0]+w/2)/2.5,(b[1]+d/2)/2.5);add(a[0],0,a[1],(a[0]+w/2)/2.5,(a[1]+d/2)/2.5);}
+ const topCount=positions.length/3;
+ const rings=[edge.map(([x,z])=>[x,0,z]),edge.map(([x,z],i)=>{const t=.90+.065*Math.sin(i*2.4+seed);return [x*t,-Math.min(.42,depth*.18),z*t];}),edge.map(([x,z],i)=>{const t=.68+.14*Math.sin(i*1.7+seed);return [x*t,-depth*(.61+.12*Math.cos(i*2.1+seed)),z*t];}),edge.map(([x,z],i)=>{const t=.40+.13*Math.cos(i*1.9+seed);return [x*t,-depth*(.9+.1*Math.sin(i*2.7+seed)),z*t];})];
+ const perimeter=[0];for(let i=1;i<=n;i++)perimeter.push(perimeter[i-1]+Math.hypot(edge[i%n][0]-edge[i-1][0],edge[i%n][1]-edge[i-1][1]));
+ const v=(p,u)=>add(...p,u/2.5,-p[1]/2.5);
+ for(let j=0;j<rings.length-1;j++)for(let i=0;i<n;i++){const k=(i+1)%n,a=rings[j][i],b=rings[j][k],c=rings[j+1][i],e=rings[j+1][k],u=perimeter[i],t=perimeter[i+1];v(a,u);v(b,t);v(c,u);v(b,t);v(e,t);v(c,u);}
+ // Close underside; no walkable geometry is added.
+ const bottom=rings.at(-1);for(let i=0;i<n;i++){v([0,-depth,0],0);v(bottom[i],perimeter[i]);v(bottom[(i+1)%n],perimeter[i+1]);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.addGroup(0,topCount,0);g.addGroup(topCount,positions.length/3-topCount,1);g.computeVertexNormals();g.computeBoundingBox();return g;
+}
+export function glacier(p,top,side,seed=0,bridge=false){
+ const m=new THREE.Mesh(glacierGeometry(p[2],p[3],bridge?.75:3.1,seed),[top,side]);m.position.set(p[0],p[4],p[1]);m.castShadow=true;m.receiveShadow=true;return m;
+}
+export function skylineGeometry(radius,height,seed){
+ const g=new THREE.CylinderGeometry(radius*.17,radius,height,7,3,false),a=g.attributes.position;
+ for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),angle=Math.atan2(z,x);const k=.83+.17*Math.sin(angle*3+seed)+.08*Math.cos(angle*5+y*.3+seed);a.setXYZ(i,x*k+Math.sin(seed)*y*.1,y,z*k+Math.cos(seed)*y*.08);}g.computeVertexNormals();return g;
+}
+export function skyTexture(){
+ const c=document.createElement('canvas');c.width=4;c.height=512;const ctx=c.getContext('2d'),g=ctx.createLinearGradient(0,0,0,512);g.addColorStop(0,'#779dc8');g.addColorStop(.45,'#c2d7ec');g.addColorStop(.7,'#e0e9f4');g.addColorStop(1,'#8ba9cb');ctx.fillStyle=g;ctx.fillRect(0,0,4,512);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
