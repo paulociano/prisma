@@ -42,7 +42,11 @@
     "test:nexus-3d-play": "node scripts/play-nexus-3d.mjs",
     "test:spatial": "node --test tests/spatial.test.mjs",
     "test:spatial-play": "node scripts/play-spatial.mjs",
-    "check:spatial-assets": "node scripts/check-spatial-assets.mjs"
+    "check:spatial-assets": "node scripts/check-spatial-assets.mjs",
+    "prepare:spatial": "node scripts/prepare-spatial-assets.mjs",
+    "predev": "npm run prepare:spatial",
+    "prebuild": "npm run prepare:spatial",
+    "precheck:spatial-assets": "npm run prepare:spatial"
   },
   "dependencies": {
     "phaser": "3.90.0",

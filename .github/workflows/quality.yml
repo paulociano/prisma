@@ -29,6 +29,12 @@ jobs:
           path: .debug/npm-audit.json
       - run: npm run test:spatial
       - run: npm run check:spatial-assets
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spatial-asset-report
+          path: .debug/spatial-assets.json
+          if-no-files-found: warn
       - run: npm run test:prerender
       - run: npm run test:camera-director
       - run: npm run test:wardrobe

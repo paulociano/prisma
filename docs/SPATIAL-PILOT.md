@@ -21,3 +21,6 @@ Testar sequência dos cristais, ponte física, pulo, dash, derrota/queda, portal
 
 ## Verificação adicionada
 npm run test:spatial: 4 contratos e 2 percursos contínuos por input simulado. npm run test:spatial-play após build: Chromium, captura das 3 câmeras, input real e fixture de transição. npm run check:spatial-assets: dimensões e alpha por célula; ausentes são pendências, não erro. Execução local de browser e build ainda não comprovada.
+
+## 03/12 — ingestão dos 9 PNGs
+Originais mantidos em public/spatial. CI do upload 224056ee: cinco arquivos aprovados; quatro divergências de largura (idle, staff, snow, ice). Novo prepare:spatial gera public/spatial-ready a cada dev/build/check, sem editar os originais. Sheets redimensionadas por célula com registro inferior e alpha validado na origem e na saída; texturas opacas redimensionadas. Rejeita aspecto divergente >15%, células vazias e ausência de alpha. Smoke exige que todos os PNGs realmente sejam carregados no renderer. Resultado da nova execução ainda pendente; inspeção de identidade e animação é manual.
