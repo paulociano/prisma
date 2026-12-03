@@ -1,0 +1,42 @@
+name: Spatial preview package
+on:
+  push:
+    branches: ["experimental/spatial-3d"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: spatial-preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:spatial
+      - run: npm run check:spatial-assets
+      - run: npm run assets
+      - run: npm run build
+      - run: node scripts/package-spatial-preview.mjs
+      - name: Smoke packaged player
+        run: npm run test:spatial-play
+        env:
+          SPATIAL_PREVIEW_DIR: .debug/spatial-preview
+          SPATIAL_SMOKE_REPORT: .debug/spatial-preview-smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prisma-spatial-preview
+          path: .debug/spatial-preview/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prisma-spatial-preview-smoke
+          path: .debug/spatial-preview-smoke/
+          if-no-files-found: warn
