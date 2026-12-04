@@ -3,13 +3,13 @@ import * as THREE from 'three';
 export function outline(w,d,segments=12){
  const points=[];for(let i=0;i<segments;i++)points.push([-w/2+i*w/segments,-d/2]);for(let i=0;i<segments;i++)points.push([w/2,-d/2+i*d/segments]);for(let i=0;i<segments;i++)points.push([w/2-i*w/segments,d/2]);for(let i=0;i<segments;i++)points.push([-w/2,d/2-i*d/segments]);return points;
 }
-export function glacierGeometry(w,d,depth=2.8,seed=0){
+export function glacierGeometry(w,d,depth=2.8,seed=0,rooted=false){
  const edge=outline(w,d),n=edge.length,positions=[],uvs=[];
  const add=(x,y,z,u,v)=>{positions.push(x,y,z);uvs.push(u,v);};
  // Clockwise when seen from below: top triangles face +Y.
  for(let i=0;i<n;i++){const a=edge[i],b=edge[(i+1)%n];add(0,0,0,w/5,d/5);add(b[0],0,b[1],(b[0]+w/2)/2.5,(b[1]+d/2)/2.5);add(a[0],0,a[1],(a[0]+w/2)/2.5,(a[1]+d/2)/2.5);}
  const topCount=positions.length/3;
- const rings=[edge.map(([x,z])=>[x,0,z]),edge.map(([x,z],i)=>{const t=.90+.065*Math.sin(i*2.4+seed);return [x*t,-Math.min(.42,depth*.18),z*t];}),edge.map(([x,z],i)=>{const t=.68+.14*Math.sin(i*1.7+seed);return [x*t,-depth*(.61+.12*Math.cos(i*2.1+seed)),z*t];}),edge.map(([x,z],i)=>{const t=.40+.13*Math.cos(i*1.9+seed);return [x*t,-depth*(.9+.1*Math.sin(i*2.7+seed)),z*t];})];
+ const rings=[edge.map(([x,z])=>[x,0,z]),edge.map(([x,z],i)=>{const t=.90+.065*Math.sin(i*2.4+seed);return [x*t,-Math.min(.42,depth*.18),z*t];}),edge.map(([x,z],i)=>{const t=rooted?.87+.10*Math.sin(i*1.7+seed):.68+.14*Math.sin(i*1.7+seed);return [x*t,-depth*(.61+.12*Math.cos(i*2.1+seed)),z*t];}),edge.map(([x,z],i)=>{const t=rooted?.84+.13*Math.cos(i*1.9+seed):.40+.13*Math.cos(i*1.9+seed);return [x*t,-depth*(.9+.1*Math.sin(i*2.7+seed)),z*t];})];
  const perimeter=[0];for(let i=1;i<=n;i++)perimeter.push(perimeter[i-1]+Math.hypot(edge[i%n][0]-edge[i-1][0],edge[i%n][1]-edge[i-1][1]));
  const v=(p,u)=>add(...p,u/2.5,-p[1]/2.5);
  for(let j=0;j<rings.length-1;j++)for(let i=0;i<n;i++){const k=(i+1)%n,a=rings[j][i],b=rings[j][k],c=rings[j+1][i],e=rings[j+1][k],u=perimeter[i],t=perimeter[i+1];v(a,u);v(b,t);v(c,u);v(b,t);v(e,t);v(c,u);}
@@ -30,3 +30,7 @@ export function skyTexture(theme=8){const amber=theme===9||theme===true,grove=th
 
 // Industrial slab: exact top and collider footprint; top UVs retain consistent scale.
 export function forgePlatform(p,top,side){const g=new THREE.BoxGeometry(p[2],.8,p[3]);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++){const face=Math.floor(i/4);uv.setXY(i,uv.getX(i)*(face<2?p[3]:p[2])/2.5,uv.getY(i)*(face===2||face===3?p[3]:.8)/2.5);}const m=new THREE.Mesh(g,[side,side,top,side,side,side]);m.position.set(p[0],p[4]-.4,p[1]);m.castShadow=true;m.receiveShadow=true;return m;}
+
+// Keep the exact walkable top; lower strata reach the continuous non-playable valley.
+export function rootedGlacier(p,top,side,seed=0,bridge=false){const depth=p[4]+10.5;const g=glacierGeometry(p[2],p[3],depth,seed,true),m=new THREE.Mesh(g,[top,side]);m.position.set(p[0],p[4],p[1]);m.castShadow=true;m.receiveShadow=true;return m;}
+export function opalBasinGeometry(level){const g=new THREE.PlaneGeometry(300,300,100,100);g.rotateX(-Math.PI/2);const a=g.attributes.position,uv=g.attributes.uv;const xs=level.platforms.flatMap(p=>[p[0]-p[2]/2,p[0]+p[2]/2]),zs=level.platforms.flatMap(p=>[p[1]-p[3]/2,p[1]+p[3]/2]);const minX=Math.min(...xs)-9,maxX=Math.max(...xs)+9,minZ=Math.min(...zs)-9,maxZ=Math.max(...zs)+9;for(let i=0;i<a.count;i++){const x=a.getX(i),z=a.getZ(i)-10,away=Math.hypot(Math.max(minX-x,0,x-maxX),Math.max(minZ-z,0,z-maxZ));const ripple=.48*Math.sin(x*.19+z*.12)+.42*Math.cos(z*.23-x*.06);const ridge=Math.min(12,Math.max(0,away-5)*.20)*(.55+.45*Math.sin(x*.09+z*.07)**2);a.setXYZ(i,x,-9.4+ripple+ridge,z);uv.setXY(i,x/5,z/5);}g.computeVertexNormals();g.computeBoundingBox();return g;}
