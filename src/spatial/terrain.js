@@ -43,3 +43,6 @@ export const LANDSCAPE_LAYERS=Object.freeze([
 export function landscapePlacements(layers=LANDSCAPE_LAYERS){return layers.flatMap(({name,radius,count,size,offset})=>Array.from({length:count},(_,i)=>{const a=i*2*Math.PI/count+offset,r=radius+3*Math.sin(i*2.4);return {name,cell:i%6,x:Math.cos(a)*r,z:-10+Math.sin(a)*r,size:size*(.86+.18*Math.sin(i*1.7))};}));}
 // Anchor the base to the actual triangulated visible terrain.
 export function landscapeBase(basin,x,z){basin.updateMatrixWorld(true);const hit=new THREE.Raycaster(new THREE.Vector3(x,100,z),new THREE.Vector3(0,-1,0),0,200).intersectObject(basin,false)[0];return hit?hit.point.y-.35:null;}
+
+// Basalt strata use the same exact rectangular playable top; the visual foundation runs down into the valley.
+export function rootedForge(p,top,side,seed=0){return rootedGlacier(p,top,side,seed);}
