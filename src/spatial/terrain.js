@@ -24,8 +24,8 @@ export function skylineGeometry(radius,height,seed){
  const g=new THREE.CylinderGeometry(radius*.17,radius,height,7,3,false),a=g.attributes.position;
  for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),angle=Math.atan2(z,x);const k=.83+.17*Math.sin(angle*3+seed)+.08*Math.cos(angle*5+y*.3+seed);a.setXYZ(i,x*k+Math.sin(seed)*y*.1,y,z*k+Math.cos(seed)*y*.08);}g.computeVertexNormals();return g;
 }
-export function skyTexture(theme=8){const amber=theme===9||theme===true,grove=theme===10;
- const c=document.createElement('canvas');c.width=4;c.height=512;const ctx=c.getContext('2d'),g=ctx.createLinearGradient(0,0,0,512);g.addColorStop(0,grove?'#17192f':amber?'#5c3849':'#779dc8');g.addColorStop(.45,grove?'#3b315e':amber?'#ab7160':'#c2d7ec');g.addColorStop(.7,grove?'#6d598d':amber?'#edb27b':'#e0e9f4');g.addColorStop(1,grove?'#282239':amber?'#634045':'#8ba9cb');ctx.fillStyle=g;ctx.fillRect(0,0,4,512);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+export function skyTexture(theme=8){const amber=theme===9||theme===true,grove=theme===10,jade=theme===11;
+ const c=document.createElement('canvas');c.width=4;c.height=512;const ctx=c.getContext('2d'),g=ctx.createLinearGradient(0,0,0,512);g.addColorStop(0,jade?'#408eaa':grove?'#17192f':amber?'#5c3849':'#779dc8');g.addColorStop(.45,jade?'#83c5c5':grove?'#3b315e':amber?'#ab7160':'#c2d7ec');g.addColorStop(.7,jade?'#b0e5d7':grove?'#6d598d':amber?'#edb27b':'#e0e9f4');g.addColorStop(1,jade?'#235466':grove?'#282239':amber?'#634045':'#8ba9cb');ctx.fillStyle=g;ctx.fillRect(0,0,4,512);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
 
 // Industrial slab: exact top and collider footprint; top UVs retain consistent scale.
