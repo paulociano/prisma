@@ -46,3 +46,14 @@ export function landscapeBase(basin,x,z){basin.updateMatrixWorld(true);const hit
 
 // Basalt strata use the same exact rectangular playable top; the visual foundation runs down into the valley.
 export function rootedForge(p,top,side,seed=0){return rootedGlacier(p,top,side,seed);}
+
+// Living root ribs are visual-only, within the original collision footprint and below the walkable top.
+export function rootedGrove(p,top,side,seed=0,bridge=false){
+ const m=rootedGlacier(p,top,side,seed,bridge);
+ for(let i=0;i<(bridge?3:5);i++){
+ const a=(i/(bridge?3:5))*Math.PI*2+seed*.13,dx=Math.cos(a)*p[2]/2,dz=Math.sin(a)*p[3]/2,depth=p[4]+10.5;
+ const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(dx*.92,-.35,dz*.92),new THREE.Vector3(dx*.75,-depth*.22,dz*.82),new THREE.Vector3(dx*.64,-depth*.55,dz*.62),new THREE.Vector3(dx*.82,-depth*.95,dz*.82)]);
+ const root=new THREE.Mesh(new THREE.TubeGeometry(curve,12,Math.min(.38,p[2]*.035,p[3]*.035),6,false),side);root.receiveShadow=true;m.add(root);
+ }
+ return m;
+}
