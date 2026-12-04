@@ -8,5 +8,5 @@ export function ventPhase(v,time){const t=((time+v.phase)%v.period+v.period)%v.p
 export function liftAt(level,pos){return level.lifts?.find(v=>Math.hypot(pos[0]-v.x,pos[2]-v.z)<=v.r&&pos[1]>=v.y-.2&&pos[1]<v.ceiling)||null;}
 export function tickHeat(s,level){for(const v of level.vents||[]){if(ventPhase(v,s.time)!=='active'||s.invuln>0||s.dash>0)continue;if(Math.hypot(s.pos[0]-v.x,s.pos[2]-v.z)<=v.r&&s.pos[1]>=v.y-.2&&s.pos[1]<v.y+1.05){s.hp--;s.invuln=1.05;s.message='Calor intenso: aguarde a ventilação ou salte.';}}}
 export const worldOf=l=>l.world||8;
-export const bossName=l=>l.bossKind==='mercury'?'Soberano dos Reflexos':l.bossKind==='jade'?'Leviatã das Correntes':l.bossKind==='grove'?'Flor do Silêncio':l.bossKind==='amber'?'Coração da Fornalha':'Coroa da Geada';
+export const bossName=l=>l.bossKind==='obsidian'?'Devorador do Eclipse':l.bossKind==='mercury'?'Soberano dos Reflexos':l.bossKind==='jade'?'Leviatã das Correntes':l.bossKind==='grove'?'Flor do Silêncio':l.bossKind==='amber'?'Coração da Fornalha':'Coroa da Geada';
 export const musicKey=(l,complete=false)=>complete&&l.boss?'music_victory_part2':(l.boss?'music_boss_w':'music_w')+worldOf(l);

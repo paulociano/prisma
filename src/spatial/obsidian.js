@@ -1,0 +1,14 @@
+// Eclipse clock and permanent attunement. No disappearing collision under a player.
+export const ECLIPSE={period:12,warning:4,shadow:6,return:11};
+export function eclipsePhase(t){const a=((t%ECLIPSE.period)+ECLIPSE.period)%ECLIPSE.period;return a<4?'sun':a<6?'warning':a<11?'eclipse':'return';}
+export function eclipseRemaining(t){const a=((t%12)+12)%12;return (a<4?4:a<6?6:a<11?11:12)-a;}
+export const OBSIDIAN_STAGES=[
+{world:13,name:'13-S1 · Dunas do Eclipse',spawn:[0,0,9],platforms:[[0,6,16,12,0],[0,-9,16,8,0],[0,-23,16,10,0],[-11,-9,6,8,0]],bridges:[],crystals:[[0,0,7],[0,0,-7],[0,0,-23]],shards:[[5,0,7],[-11,0,-9],[5,0,-23]],foes:[[5,0,5],[-5,0,-9]],exit:[0,0,-26],optional:{platforms:[3],shard:1,name:'Abrigo de Basalto'},eclipseGates:[{need:1,beacon:[0,0,1],bridge:[0,-2.5,4,5,0]},{need:2,beacon:[0,0,-12],bridge:[0,-15.5,4,5,0]}],sunFields:[{x:0,z:-9,y:0,w:8,d:3}],shelters:[{x:0,z:-7,y:0,r:1.5}]},
+{world:13,name:'13-S2 · Desfiladeiro da Coragem',spawn:[0,0,9],platforms:[[0,6,16,12,0],[-7,-9,14,10,0],[6,-22,16,12,0],[-17,-9,6,6,0]],bridges:[],crystals:[[-3,0,7],[-7,0,-7],[6,0,-23]],shards:[[5,0,7],[-17,0,-9],[10,0,-22]],foes:[[5,0,8],[-11,0,-8]],exit:[6,0,-26],optional:{platforms:[3],shard:1,name:'Oásis de Obsidiana'},eclipseGates:[{need:1,beacon:[-4,0,1],bridge:[-4,-2,5,4,0]},{need:2,beacon:[-2,0,-13],bridge:[-1,-15,4,2,0]}],sunFields:[{x:-7,z:-10,y:0,w:10,d:5},{x:6,z:-20,y:0,w:10,d:5}],shelters:[{x:-7,z:-7,y:0,r:1.6},{x:-2,z:-13,y:0,r:1.6},{x:6,z:-23,y:0,r:1.6}]},
+{world:13,boss:true,bossKind:'obsidian',name:'13-S3 · Devorador do Eclipse',spawn:[0,0,8],platforms:[[0,-2,22,24,0]],bridges:[],crystals:[[-7,0,3],[7,0,3],[0,0,-10]],shards:[],foes:[],exit:[0,0,-12]}
+];
+export function eclipseState(){return {attuned:[]};}
+export function attuneEclipse(s,l){const i=(l.eclipseGates||[]).findIndex((g,j)=>s.lit>=g.need&&!s.attuned.includes(j)&&Math.hypot(...g.beacon.map((v,k)=>v-s.pos[k]))<1.65);if(i<0)return false;if(eclipsePhase(s.time)!=='eclipse'){s.message='Aguarde a sombra total para sintonizar (F).';return true;}s.attuned.push(i);s.message='Eclipse sintonizado. Caminho estabilizado!';return true;}
+export function eclipseUnlocked(s,l,index){return !(l.eclipseGates||[]).some((g,i)=>g.need<=index&&!s.attuned.includes(i));}
+export function tickSun(s,l){if(!l.sunFields||eclipsePhase(s.time)==='eclipse'||s.invuln>0||s.dash>0)return;const [x,y,z]=s.pos;if((l.shelters||[]).some(a=>Math.hypot(x-a.x,z-a.z)<=a.r&&Math.abs(y-a.y)<1.4))return;if(l.sunFields.some(a=>Math.abs(x-a.x)<a.w/2&&Math.abs(z-a.z)<a.d/2&&y>=a.y-.1&&y<a.y+1.2)){s.hp--;s.invuln=1.05;s.message='Sol intenso: procure abrigo ou aguarde o eclipse.';}}
+export function eclipseBossSafe(b,x,z){return b.pattern==='umbra'?Math.hypot(x-b.target[0],z-b.target[1])<=2.4:Math.hypot(x,z+3)>3.2&&Math.hypot(x,z+3)<6.4;}
