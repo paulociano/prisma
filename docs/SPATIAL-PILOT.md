@@ -53,3 +53,6 @@ Upload d2773fd: Quality 47188090927 e Spatial preview package 47188073407 aprova
 
 ## 03/12 — 0.9: Bosque de Ametista
 0.8 aprovada nas três Actions: pacote 15784348154. 3 novos percursos, pontes físicas reveladas com L após cristal correspondente, luz temporária de Sparkle (5s, recarga 7s), sombra perigosa sem luz, jardins opcionais, Flor do Silêncio com sombra, pétalas e rajada. Reutiliza atlases, textura e música w10. Lúmen permanece guardião; Memória da Autenticidade aparece no fim, entrega narrativa/persistência ainda pendentes. Simulação contínua das duas rotas aprovada; smoke com fixtures da transição e luz real. Sem novos PNGs obrigatórios. Visual noturno aproximado, requer playtest.
+
+### 0.9.1 — correção de sincronização de HUD
+Quality 47232309218 e preview 47232303280 falharam na mesma asserção `#lightHud.isVisible()` após entrada em Ametista. 46/46 testes espaciais, assets e build aprovados. A transição `build()` atualizava estado e música imediatamente, mas visibilidade do HUD apenas no próximo frame. Corrigido com sincronização de HUD na entrada, bloqueio de avanço duplicado e espera por estado visível no smoke (mantendo verificação de texto e luz ativa). Smoke registra screenshot/estado em falha. Regressão mínima de estado DOM executada; validação completa depende da nova Action.
