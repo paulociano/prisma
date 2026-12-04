@@ -34,3 +34,12 @@ export function forgePlatform(p,top,side){const g=new THREE.BoxGeometry(p[2],.8,
 // Keep the exact walkable top; lower strata reach the continuous non-playable valley.
 export function rootedGlacier(p,top,side,seed=0,bridge=false){const depth=p[4]+10.5;const g=glacierGeometry(p[2],p[3],depth,seed,true),m=new THREE.Mesh(g,[top,side]);m.position.set(p[0],p[4],p[1]);m.castShadow=true;m.receiveShadow=true;return m;}
 export function opalBasinGeometry(level){const g=new THREE.PlaneGeometry(300,300,100,100);g.rotateX(-Math.PI/2);const a=g.attributes.position,uv=g.attributes.uv;const xs=level.platforms.flatMap(p=>[p[0]-p[2]/2,p[0]+p[2]/2]),zs=level.platforms.flatMap(p=>[p[1]-p[3]/2,p[1]+p[3]/2]);const minX=Math.min(...xs)-9,maxX=Math.max(...xs)+9,minZ=Math.min(...zs)-9,maxZ=Math.max(...zs)+9;for(let i=0;i<a.count;i++){const x=a.getX(i),z=a.getZ(i)-10,away=Math.hypot(Math.max(minX-x,0,x-maxX),Math.max(minZ-z,0,z-maxZ));const ripple=.48*Math.sin(x*.19+z*.12)+.42*Math.cos(z*.23-x*.06);const ridge=Math.min(12,Math.max(0,away-5)*.20)*(.55+.45*Math.sin(x*.09+z*.07)**2);a.setXYZ(i,x,-9.4+ripple+ridge,z);uv.setXY(i,x/5,z/5);}g.computeVertexNormals();g.computeBoundingBox();return g;}
+
+// Shared composition contract: monumental intermediate massifs, smaller near forms.
+export const LANDSCAPE_LAYERS=Object.freeze([
+ Object.freeze({name:'bg_mid',radius:76,count:14,size:72,offset:0}),
+ Object.freeze({name:'bg_near',radius:39,count:11,size:15,offset:.24})
+]);
+export function landscapePlacements(layers=LANDSCAPE_LAYERS){return layers.flatMap(({name,radius,count,size,offset})=>Array.from({length:count},(_,i)=>{const a=i*2*Math.PI/count+offset,r=radius+3*Math.sin(i*2.4);return {name,cell:i%6,x:Math.cos(a)*r,z:-10+Math.sin(a)*r,size:size*(.86+.18*Math.sin(i*1.7))};}));}
+// Anchor the base to the actual triangulated visible terrain.
+export function landscapeBase(basin,x,z){basin.updateMatrixWorld(true);const hit=new THREE.Raycaster(new THREE.Vector3(x,100,z),new THREE.Vector3(0,-1,0),0,200).intersectObject(basin,false)[0];return hit?hit.point.y-.35:null;}
