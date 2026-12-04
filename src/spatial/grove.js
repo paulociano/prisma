@@ -6,6 +6,6 @@ export const GROVE_STAGES=[
 ];
 export const LIGHT={duration:5,cooldown:7,radius:5.2};
 export function lightState(){return {light:0,lightCooldown:0,revealed:[],lightUses:0};}
-export function startLight(s,l){if(l.world!==10||s.lightCooldown>0||s.complete)return false;s.light=LIGHT.duration;s.lightCooldown=LIGHT.cooldown;s.lightUses++;s.message='Sparkle ilumina o caminho.';return true;}
+export function startLight(s,l){if((l.world!==10&&l.world!==14)||s.lightCooldown>0||s.complete)return false;s.light=LIGHT.duration;s.lightCooldown=LIGHT.cooldown;s.lightUses++;s.message='Sparkle ilumina o caminho.';return true;}
 export function updateLight(s,l,dt,activate){s.light=Math.max(0,s.light-dt);s.lightCooldown=Math.max(0,s.lightCooldown-dt);if(activate)startLight(s,l);if(s.light>0)for(const [i,b] of (l.lightBridges||[]).entries()){if(!s.revealed.includes(i)&&s.lit>=b.need&&Math.hypot(s.pos[0]-b.beacon[0],s.pos[2]-b.beacon[2])<=LIGHT.radius&&Math.abs(s.pos[1]-b.beacon[1])<2){s.revealed.push(i);s.message='Caminho de luz revelado!';}}}
 export function tickShadow(s,l){if(s.light>0||s.invuln>0||s.dash>0)return;for(const a of l.shadows||[])if(Math.hypot(s.pos[0]-a.x,s.pos[2]-a.z)<a.r&&Math.abs(s.pos[1]-a.y)<1){s.hp--;s.invuln=1.05;s.message='Sombra densa: ilumine com L ou afaste-se.';return;}}
