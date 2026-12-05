@@ -73,3 +73,11 @@ export function oceanBands(w,extent=300){
  const x0=w.x-w.w/2,x1=w.x+w.w/2,z0=w.z-w.d/2,z1=w.z+w.d/2;
  return [[(min+x0)/2,-10,x0-min,extent],[(x1+max)/2,-10,max-x1,extent],[w.x,(zmin+z0)/2,w.w,z0-zmin],[w.x,(z1+zmax)/2,w.w,zmax-z1]].filter(p=>p[2]>0&&p[3]>0);
 }
+
+// Silver shelves preserve their exact collision footprint. Puzzle bridges retain a narrow deck and rooted end supports.
+export function mercuryPlatform(p,top,side,seed=0,bridge=false){
+ if(!bridge)return rootedGlacier(p,top,side,seed);
+ const m=forgePlatform(p,top,side),alongX=p[2]>=p[3],len=alongX?p[2]:p[3],cross=alongX?p[3]:p[2],depth=p[4]+10.1;
+ for(const sign of [-1,1]){const w=Math.min(1.4,cross*.48,len*.24),g=glacierGeometry(w,w,depth,seed+(sign+1),true),o=new THREE.Mesh(g,[side,side]);o.position.set(alongX?sign*len*.33:0,-.4,alongX?0:sign*len*.33);o.receiveShadow=true;m.add(o);}
+ return m;
+}
