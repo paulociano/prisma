@@ -14,19 +14,20 @@ export async function openChapterII(page,wait,mark,method='keyboard'){
  try{
   await page.mouse.move(8,8);
   await sceneReady(wait,'Title');
-  const focusAt=y=>wait(y=>{const g=window.game,s=g.scene.getScene('Title');return g.scene.isActive('Title')&&s.children.list.filter(o=>o.getData?.('menuFocused')===true).length===1&&s.children.list.some(o=>o.y===y&&o.getData?.('menuFocused')===true);},y);
+  const focusAt=(y,label)=>wait(([y,label])=>{const g=window.game,s=g.scene.getScene('Title');return g.scene.isActive('Title')&&!s.transitioning&&s.children.list.filter(o=>o.getData?.('menuFocused')===true).length===1&&s.children.list.some(o=>o.y===y&&o.getData?.('menuFocused')===true&&(!label||o.list?.[1]?.text===label));},[y,label??null]);
   await focusAt(420);
   await page.keyboard.press('Enter');
-  await wait(()=>{const g=window.game,s=g.scene.getScene('Title');return g.scene.isActive('Title')&&s.children.list.some(o=>o.list?.some(c=>c.text?.includes('PRISMA II')));});
+  // Wait for the actual chapter selector, not the similarly named Spatial shortcut.
+  await wait(()=>{const g=window.game,s=g.scene.getScene('Title');return g.scene.isActive('Title')&&!s.transitioning&&s.children.list.some(o=>o.getData?.('menuFocused')!==undefined&&o.list?.[1]?.text==='PRISMA I · Mundos 1–7')&&s.children.list.some(o=>o.getData?.('menuFocused')!==undefined&&o.list?.[1]?.text==='PRISMA II · Mundos 8–14');});
   await sceneReady(wait,'Title');
-  await focusAt(420);
+  await focusAt(420,'PRISMA I · Mundos 1–7');
   mark('chapter selector ready',await menuSnapshot(page));
   if(method==='pointer'){
    const b=await page.locator('#game canvas').boundingBox();if(!b)throw Error('Canvas unavailable');
    const x=b.x+490*b.width/1280,y=b.y+500*b.height/720;
-   await page.mouse.move(x,y);await focusAt(500);await page.mouse.click(x,y);
+   await page.mouse.move(x,y);await focusAt(500,'PRISMA II · Mundos 8–14');await page.mouse.click(x,y);
   }else{
-   await page.keyboard.press('ArrowDown');await focusAt(500);
+   await page.keyboard.press('ArrowDown');await focusAt(500,'PRISMA II · Mundos 8–14');
    mark('keyboard selected chapter II',await menuSnapshot(page));
    await page.keyboard.press('Enter');
   }

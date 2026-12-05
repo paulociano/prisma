@@ -89,3 +89,6 @@ Jade 0.17 passou nas três Actions. W12: 12 assets, 10 runtime no WORLD_ART; dua
 
 ## Preview pública 0.18
 Promove a revisão 224e008, com as três Actions aprovadas, sem incluir 0.19 enquanto o timeout de Quality no eclipse não for resolvido. 7 mundos jogáveis, 21 percursos, arte orgânica W8–W12, W13/W14 com arte anterior. Menu inicial da campanha e URL /spatial.html são entradas independentes; sem migração de saves. Deploy Pages prepara e valida os assets Spatial, executa smoke no build real e mantém o gate da campanha. Publicação só confirmada após sucesso do workflow Pages. Rollback por novo commit que restaure a árvore anterior de main, e não force-push.
+
+## Correção de integração do menu público
+Os três workflows da primeira promoção falharam no mesmo helper de navegação da campanha: o seletor genérico `includes('PRISMA II')` aceitava o novo atalho Spatial antes do seletor de capítulos existir. Agora aguarda os rótulos exatos das duas campanhas, a conclusão da transição e o foco na opção correta, preservando os testes de teclado e mouse. Smoke de publicação também verifica o clique real no atalho Spatial em sessão nova. A publicação ainda depende da nova CI.
