@@ -1,0 +1,1 @@
+Assets PNG do piloto: consulte ../../docs/SPATIAL-PILOT.md. Não substituir arte original.\n

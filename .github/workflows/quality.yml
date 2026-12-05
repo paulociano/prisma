@@ -27,6 +27,14 @@ jobs:
         with:
           name: dependency-security-audit
           path: .debug/npm-audit.json
+      - run: npm run test:spatial
+      - run: npm run check:spatial-assets
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spatial-asset-report
+          path: .debug/spatial-assets.json
+          if-no-files-found: warn
       - run: npm run test:prerender
       - run: npm run test:camera-director
       - run: npm run test:wardrobe
@@ -54,6 +62,15 @@ jobs:
       - name: Build game
         id: build
         run: npm run build
+      - name: Spatial pilot browser smoke
+        run: npm run test:spatial-play
+        timeout-minutes: 5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prisma-spatial-play
+          path: .debug/spatial-play
+          if-no-files-found: warn
       - name: Nexus 3D focused browser smoke
         run: npm run test:nexus-3d-play
         timeout-minutes: 5
