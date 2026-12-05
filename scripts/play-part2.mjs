@@ -28,6 +28,18 @@ try{
  const dialogue=async()=>{for(let i=0;i<40&&await page.evaluate(()=>window.game.scene.isActive('Dialogue'));i++){await page.keyboard.press('Enter');await page.waitForTimeout(120);}await wait(()=>!window.game.scene.isActive('Dialogue'));};
  const clearedKeys=['opalPreviewCleared','amberPreviewCleared','grovePreviewCleared','jadePreviewCleared','mercuryPreviewCleared','obsidianCleared','nexusCleared'];
  await page.goto('http://localhost:5204/?debug');
+ // The Spatial shortcut must actually open the independent player from a fresh title.
+ const launch=await browser.newPage({viewport:{width:1280,height:720}});try{
+  launch.on('pageerror',e=>report.errors.push(e.stack??String(e)));
+  await launch.goto('http://localhost:5204/?debug');
+  await launch.waitForFunction(()=>{const g=window.game,s=g?.scene.getScene('Title');return !!s&&g.scene.isActive('Title')&&!s.cameras.main.fadeEffect.isRunning&&s.children.list.some(o=>o.list?.[1]?.text==='PRISMA II · Spatial 3D');},null,{timeout:90000});
+  const button=await launch.evaluate(()=>{const s=window.game.scene.getScene('Title'),o=s.children.list.find(o=>o.list?.[1]?.text==='PRISMA II · Spatial 3D');return {x:o.x,y:o.y};});
+  const box=await launch.locator('#game canvas').boundingBox();assert.ok(box);
+  await Promise.all([launch.waitForURL('**/spatial.html',{timeout:90000}),launch.mouse.click(box.x+button.x*box.width/1280,box.y+button.y*box.height/720)]);
+  await launch.locator('canvas.world').waitFor({state:'visible',timeout:90000});
+  assert.equal(await launch.locator('#error').isVisible(),false);
+  mark('independent Spatial shortcut opened from fresh title',{url:launch.url()});
+ }finally{await launch.close();}
  await openChapterII(page,wait,mark,'pointer');
  for(let w=8;w<=14;w++){
   await wait(w=>{const g=window.game,m=g.scene.getScene('Map');return g.scene.isActive('Map')&&m.chapter===2&&m.cursor===(w-1)*4;},w);

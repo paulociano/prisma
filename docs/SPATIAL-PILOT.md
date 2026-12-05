@@ -1,12 +1,12 @@
 # PRISMA Spatial — piloto experimental
-Branch isolada. Não altera a campanha ou seus saves. Three.js r180, simulação fixa 120 Hz, duas rotas experimentais de Opala, 3 câmeras, pulo duplo, dash, restauração sequencial, fragmentos, inimigos, checkpoint em memória e portal. O primeiro protótipo usa colisão simples em plataformas retangulares; ainda não é a conversão de 8-1 inteira. Não há save persistente, chefão, gamepad ou mobile homologados.
+Preview pública independente em main, com a campanha original e seus saves preservados. Desenvolvimento dos próximos assets permanece na branch experimental/spatial-3d. Histórico a seguir descreve o protótipo inicial. Three.js r180, simulação fixa 120 Hz, duas rotas experimentais de Opala, 3 câmeras, pulo duplo, dash, restauração sequencial, fragmentos, inimigos, checkpoint em memória e portal. O primeiro protótipo usa colisão simples em plataformas retangulares; ainda não é a conversão de 8-1 inteira. Não há save persistente, chefão, gamepad ou mobile homologados.
  
 ## Executar
 npm ci
 npm run assets
 npm run dev
 Abrir http://localhost:5173/spatial.html (ou ?debug para diagnóstico). V troca perspectiva, Q/E giram, WASD/setas movem, espaço pula, Shift dash, X bastão, C disparo, F interação, R checkpoint. Clique no cenário para capturar mouse em 1ª/3ª pessoa, Esc libera. 
-Testes: node --test tests/spatial.test.mjs; npm run build. Build inclui spatial.html. Sem merge/deploy em main.
+Testes: node --test tests/spatial.test.mjs; npm run build. Build inclui spatial.html. Para build público, executar npm run check:spatial-assets antes de npm run build. O workflow Pages exige os testes Spatial e o smoke do navegador antes de publicar.
 
 ## Contrato de assets
 Salvar PNGs em public/spatial/ na branch experimental. Não sobrescrever originais.
@@ -87,5 +87,19 @@ Ametista 0.16 e revisão posterior f002d12 passaram nas três Actions. W11: 12 a
 ## 0.18 — Mercúrio orgânico
 Jade 0.17 passou nas três Actions. W12: 12 assets, 10 runtime no WORLD_ART; duas referências preservadas. Vale 300m texturizado, 25 formações 72m/15m ancoradas, fundações minerais e pontes de tabuleiro estreito com apoios nas extremidades. Materiais metálicos com reflexos aproximados do panorama por PMREM (não reflexão em tempo real de personagens); ambiente descartado na troca de fase. Enigmas, feixes e colisões inalterados. Arena com oito estruturas externas e três sheets frontais. Novos testes de geometria e smoke. Sintaxe e contrato conferidos; build, alpha, inspeção visual e desempenho ainda dependem da CI e playtest. Imagens de referência não inspecionadas visualmente nesta sessão.
 
+## Preview pública 0.18
+Promove a revisão 224e008, com as três Actions aprovadas, sem incluir 0.19 enquanto o timeout de Quality no eclipse não for resolvido. 7 mundos jogáveis, 21 percursos, arte orgânica W8–W12, W13/W14 com arte anterior. Menu inicial da campanha e URL /spatial.html são entradas independentes; sem migração de saves. Deploy Pages prepara e valida os assets Spatial, executa smoke no build real e mantém o gate da campanha. Publicação só confirmada após sucesso do workflow Pages. Rollback por novo commit que restaure a árvore anterior de main, e não force-push.
+
+## Correção de integração do menu público
+Os três workflows da primeira promoção falharam no mesmo helper de navegação da campanha: o seletor genérico `includes('PRISMA II')` aceitava o novo atalho Spatial antes do seletor de capítulos existir. Agora aguarda os rótulos exatos das duas campanhas, a conclusão da transição e o foco na opção correta, preservando os testes de teclado e mouse. Smoke de publicação também verifica o clique real no atalho Spatial em sessão nova. A publicação ainda depende da nova CI.
+
+## 0.18.1 — correção do blockout quadrado e santuários
+A versão pública anterior mantinha todos os topos retangulares e sete arenas 22×24 com geometrias equivalentes. O conceito W8 foi inspecionado: praça oval, gelo, portais ornamentais e cristais. Novo contrato compartilhado de contorno convexo arredondado, sete perfis de arena e recorte de colisão, disparos, minimapa e overlays. Fundações orgânicas para todas as fases, inclusive W13/W14 com materiais anteriores até seus assets serem promovidos. Santuários 3D com pilares enraizados, arcos de perímetro, borda e três pedestais nivelados, mantendo o centro desobstruído. Imagens boss_arena são referências, não meshes; resultado procedural aproximado, não reprodução pixel a pixel. Validação visual e navegador pendentes de CI.
+
+Revisadas visualmente as referências W8 e W9: ambos têm praça arredondada e portal principal monumental; gelo e icicles para Opala, fornalha e tubos para Âmbar. Acrescentados portais duplos, detalhes de gelo e fornalha, e teste de criação das sete arquiteturas. Checagem lógica executada em 21 fases, 4 travessias contínuas Opala/Jade e 33 regressões de simulação dos outros mundos/projéteis (sem falhas). Teste Three.js, browser e comparação visual ainda não executados localmente.
+
 ## 0.19 — Obsidiana orgânica
 Mercúrio 0.18 passou nas três Actions. W13: 12 assets, 10 runtime em WORLD_ART; referências preservadas. Vale texturizado de 300m com relevo de dunas fora do percurso, 25 formações 72m/15m ancoradas. Fundações de basalto e pontes com suportes; abrigos com dois pilares decorativos por cobertura, sem alteração da zona segura. Ciclo de 12s preservado; tint das formações acompanha iluminação existente durante eclipse. Oito estruturas externas da arena; três sheets frontais. Nenhuma alteração de regras de combate, travessia ou eclipse. Novos testes de geometria e smoke. Sintaxe e contratos conferidos; CI, PNGs e estética pendentes. Referências binárias não inspecionadas visualmente nesta sessão.
+
+## 0.19.1
+Sincronizada a main pública com os contornos e santuários novos; arte de Obsidiana mantida. Smoke espera fase total do eclipse com margem de tempo de simulação, timeout de 60s para runner de software; mantém input real, confirmação da ponte e mudança visual. Aguardar validação antes de promover.

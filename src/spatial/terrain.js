@@ -1,10 +1,11 @@
+import {surfaceContour} from './footprint.js';
 // The visual top exactly matches the canonical rectangular collision surface.
 import * as THREE from 'three';
 export function outline(w,d,segments=12){
  const points=[];for(let i=0;i<segments;i++)points.push([-w/2+i*w/segments,-d/2]);for(let i=0;i<segments;i++)points.push([w/2,-d/2+i*d/segments]);for(let i=0;i<segments;i++)points.push([w/2-i*w/segments,d/2]);for(let i=0;i<segments;i++)points.push([-w/2,d/2-i*d/segments]);return points;
 }
-export function glacierGeometry(w,d,depth=2.8,seed=0,rooted=false){
- const edge=outline(w,d),n=edge.length,positions=[],uvs=[];
+export function glacierGeometry(w,d,depth=2.8,seed=0,rooted=false,contour=null){
+ const edge=contour||outline(w,d),n=edge.length,positions=[],uvs=[];
  const add=(x,y,z,u,v)=>{positions.push(x,y,z);uvs.push(u,v);};
  // Clockwise when seen from below: top triangles face +Y.
  for(let i=0;i<n;i++){const a=edge[i],b=edge[(i+1)%n];add(0,0,0,w/5,d/5);add(b[0],0,b[1],(b[0]+w/2)/2.5,(b[1]+d/2)/2.5);add(a[0],0,a[1],(a[0]+w/2)/2.5,(a[1]+d/2)/2.5);}
@@ -80,6 +81,15 @@ export function mercuryPlatform(p,top,side,seed=0,bridge=false){
  const m=forgePlatform(p,top,side),alongX=p[2]>=p[3],len=alongX?p[2]:p[3],cross=alongX?p[3]:p[2],depth=p[4]+10.1;
  for(const sign of [-1,1]){const w=Math.min(1.4,cross*.48,len*.24),g=glacierGeometry(w,w,depth,seed+(sign+1),true),o=new THREE.Mesh(g,[side,side]);o.position.set(alongX?sign*len*.33:0,-.4,alongX?0:sign*len*.33);o.receiveShadow=true;m.add(o);}
  return m;
+}
+
+// Production terrain uses the gameplay footprint, not the old rectangular blockout.
+export function organicPlatform(p,top,side,seed=0,{water=null,grove=false}={}){
+ const wet=water&&Math.abs(p[0]-water.x)<=(p[2]+water.w)/2&&Math.abs(p[1]-water.z)<=(p[3]+water.d)/2;
+ const depth=wet?.8:p[4]+10.5,edge=surfaceContour(p).points;
+ const m=grove?rootedGrove(p,top,side,seed):new THREE.Mesh();
+ if(grove)m.geometry.dispose();
+ m.geometry=glacierGeometry(p[2],p[3],depth,seed,!wet,edge);m.material=[top,side];m.position.set(p[0],p[4],p[1]);m.castShadow=true;m.receiveShadow=true;m.userData.organicContour=edge.length;return m;
 }
 
 // Desert dunes vary the macro relief, but never intrude into the playable canyon.

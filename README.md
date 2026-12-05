@@ -8,7 +8,7 @@
 
 **Sete mundos. Vinte e oito fases. Uma jornada para devolver a cada pessoa o direito de ser quem é.**
 
-[**Jogar no navegador**](https://paulociano.github.io/prisma/) · [**Explorar os mundos**](#os-sete-mundos) · [**Conhecer os personagens**](#personagens) · [**Executar o projeto**](#como-jogar-localmente)
+[**Jogar no navegador**](https://paulociano.github.io/prisma/) · [**PRISMA II Spatial 3D**](https://paulociano.github.io/prisma/spatial.html) · [**Explorar os mundos**](#os-sete-mundos) · [**Conhecer os personagens**](#personagens) · [**Executar o projeto**](#como-jogar-localmente)
 
 ### Linguagens utilizadas
 
@@ -24,6 +24,10 @@
 </div>
 
 ---
+
+## PRISMA II Spatial 3D — preview pública
+
+[Jogar Spatial no navegador](https://paulociano.github.io/prisma/spatial.html) · 7 mundos (8–14), 21 percursos incluindo 7 encontros com chefões, terceira pessoa como padrão e primeira pessoa opcional. Preview independente: a campanha original e seus saves não são substituídos. A revisão 0.18 inclui a nova arte dos mundos 8–12; Obsidiana e Nexus permanecem jogáveis com apresentação anterior até a validação dos novos recursos. Requer WebGL e teclado/mouse; controle e mobile ainda não homologados. Progressão Spatial em memória, sem save persistente.
 
 ## O jogo
 

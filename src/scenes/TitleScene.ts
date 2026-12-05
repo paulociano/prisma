@@ -68,6 +68,11 @@ export class TitleScene extends Phaser.Scene {
       buttons.push(reset);
     }
     buttons.push(button(this, x, saved ? 580 : 500, 360, 'Opções', () => this.scene.start('Options', { from: 'Title' })));
+    buttons.push(button(this, x, saved ? 650 : 580, 360, 'PRISMA II · Spatial 3D', () => {
+      if(this.transitioning)return;
+      this.transitioning=true;
+      window.location.assign(new URL('./spatial.html', window.location.href).href);
+    }));
     menuNav(this, buttons);
 
     if (!isTouchDevice()) this.add.text(16, GAME_H - 38, '↑ ↓ escolher · ENTER confirmar', textStyle(22)).setAlpha(0.85);
