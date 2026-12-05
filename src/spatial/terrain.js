@@ -57,3 +57,19 @@ export function rootedGrove(p,top,side,seed=0,bridge=false){
  }
  return m;
 }
+
+// Marine shelf: keep visual thickness aligned with swimming collision under submerged ledges.
+// Dry islands outside the swim volume can descend all the way to the macro seabed.
+export function reefPlatform(p,top,side,seed=0,water=null){
+ const intersects=water&&Math.abs(p[0]-water.x)<=(p[2]+water.w)/2&&Math.abs(p[1]-water.z)<=(p[3]+water.d)/2;
+ if(!intersects)return rootedGlacier(p,top,side,seed);
+ const m=new THREE.Mesh(glacierGeometry(p[2],p[3],.8,seed),[top,side]);m.position.set(p[0],p[4],p[1]);m.castShadow=true;m.receiveShadow=true;return m;
+}
+// Four non-overlapping decorative ocean bands surround, but never change, the bounded swim volume.
+// The boss sanctuary has no swimming volume: its dry combat floor occludes a full visual ocean.
+export function oceanBands(w,extent=300){
+ const min=-extent/2,max=extent/2,zmin=min-10,zmax=max-10;
+ if(!w)return [[0,-10,extent,extent]];
+ const x0=w.x-w.w/2,x1=w.x+w.w/2,z0=w.z-w.d/2,z1=w.z+w.d/2;
+ return [[(min+x0)/2,-10,x0-min,extent],[(x1+max)/2,-10,max-x1,extent],[w.x,(zmin+z0)/2,w.w,z0-zmin],[w.x,(z1+zmax)/2,w.w,zmax-z1]].filter(p=>p[2]>0&&p[3]>0);
+}
