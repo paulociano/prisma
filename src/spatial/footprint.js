@@ -8,7 +8,7 @@ export function surfaceContour(p){
  if(small<=5&&!arena)points=[[-a,-b],[a,-b],[a,b],[-a,b]];
  else {
   // Four independently rounded corners retain the axial connection points.
-  const strength=arena?({8:.44,9:.30,10:.43,11:.40,12:.32,13:.36,14:.44}[theme]):.20;
+  const strength=arena?({8:.44,9:.42,10:.43,11:.40,12:.32,13:.36,14:.44}[theme]):.20;
   const seed=(theme||0)*1.27+x*.33+z*.19;
   points=[];
   for(let k=0;k<4;k++){const angle=-Math.PI/2+k*Math.PI/2,signs=[[1,-1],[1,1],[-1,1],[-1,-1]][k],r=small*strength*(.86+.14*Math.cos(seed+k*1.7));const cx=signs[0]*(a-r),cz=signs[1]*(b-r);for(let i=0;i<=8;i++){const t=angle+i*Math.PI/16;points.push([cx+r*Math.cos(t),cz+r*Math.sin(t)]);}}
