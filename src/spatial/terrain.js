@@ -81,3 +81,9 @@ export function mercuryPlatform(p,top,side,seed=0,bridge=false){
  for(const sign of [-1,1]){const w=Math.min(1.4,cross*.48,len*.24),g=glacierGeometry(w,w,depth,seed+(sign+1),true),o=new THREE.Mesh(g,[side,side]);o.position.set(alongX?sign*len*.33:0,-.4,alongX?0:sign*len*.33);o.receiveShadow=true;m.add(o);}
  return m;
 }
+
+// Desert dunes vary the macro relief, but never intrude into the playable canyon.
+export function obsidianBasinGeometry(level){const g=opalBasinGeometry(level),a=g.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i),z=a.getZ(i),away=Math.min(...level.platforms.map(p=>Math.hypot(Math.max(0,Math.abs(x-p[0])-p[2]/2),Math.max(0,Math.abs(z-p[1])-p[3]/2))));const dune=Math.min(1,Math.max(0,away-9)/14)*1.65*(1+Math.sin(x*.13+z*.075+Math.sin(z*.09)));a.setY(i,a.getY(i)+dune);}a.needsUpdate=true;g.computeVertexNormals();g.computeBoundingBox();return g;}
+export function obsidianPlatform(p,top,side,seed=0,bridge=false){return bridge?mercuryPlatform(p,top,side,seed,true):rootedGlacier(p,top,side,seed);}
+// Visual support locations are at the shelter rim, not in the marked safe center.
+export function shelterSupports(a){return [-1,1].map(sign=>[a.x+sign*a.r*.80,a.y+1.4,a.z+a.r*.18]);}
