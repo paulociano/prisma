@@ -1,12 +1,12 @@
 # PRISMA Spatial — piloto experimental
-Branch isolada. Não altera a campanha ou seus saves. Three.js r180, simulação fixa 120 Hz, duas rotas experimentais de Opala, 3 câmeras, pulo duplo, dash, restauração sequencial, fragmentos, inimigos, checkpoint em memória e portal. O primeiro protótipo usa colisão simples em plataformas retangulares; ainda não é a conversão de 8-1 inteira. Não há save persistente, chefão, gamepad ou mobile homologados.
+Preview pública independente em main, com a campanha original e seus saves preservados. Desenvolvimento dos próximos assets permanece na branch experimental/spatial-3d. Histórico a seguir descreve o protótipo inicial. Three.js r180, simulação fixa 120 Hz, duas rotas experimentais de Opala, 3 câmeras, pulo duplo, dash, restauração sequencial, fragmentos, inimigos, checkpoint em memória e portal. O primeiro protótipo usa colisão simples em plataformas retangulares; ainda não é a conversão de 8-1 inteira. Não há save persistente, chefão, gamepad ou mobile homologados.
  
 ## Executar
 npm ci
 npm run assets
 npm run dev
 Abrir http://localhost:5173/spatial.html (ou ?debug para diagnóstico). V troca perspectiva, Q/E giram, WASD/setas movem, espaço pula, Shift dash, X bastão, C disparo, F interação, R checkpoint. Clique no cenário para capturar mouse em 1ª/3ª pessoa, Esc libera. 
-Testes: node --test tests/spatial.test.mjs; npm run build. Build inclui spatial.html. Sem merge/deploy em main.
+Testes: node --test tests/spatial.test.mjs; npm run build. Build inclui spatial.html. Para build público, executar npm run check:spatial-assets antes de npm run build. O workflow Pages exige os testes Spatial e o smoke do navegador antes de publicar.
 
 ## Contrato de assets
 Salvar PNGs em public/spatial/ na branch experimental. Não sobrescrever originais.
@@ -86,3 +86,6 @@ Ametista 0.16 e revisão posterior f002d12 passaram nas três Actions. W11: 12 a
 
 ## 0.18 — Mercúrio orgânico
 Jade 0.17 passou nas três Actions. W12: 12 assets, 10 runtime no WORLD_ART; duas referências preservadas. Vale 300m texturizado, 25 formações 72m/15m ancoradas, fundações minerais e pontes de tabuleiro estreito com apoios nas extremidades. Materiais metálicos com reflexos aproximados do panorama por PMREM (não reflexão em tempo real de personagens); ambiente descartado na troca de fase. Enigmas, feixes e colisões inalterados. Arena com oito estruturas externas e três sheets frontais. Novos testes de geometria e smoke. Sintaxe e contrato conferidos; build, alpha, inspeção visual e desempenho ainda dependem da CI e playtest. Imagens de referência não inspecionadas visualmente nesta sessão.
+
+## Preview pública 0.18
+Promove a revisão 224e008, com as três Actions aprovadas, sem incluir 0.19 enquanto o timeout de Quality no eclipse não for resolvido. 7 mundos jogáveis, 21 percursos, arte orgânica W8–W12, W13/W14 com arte anterior. Menu inicial da campanha e URL /spatial.html são entradas independentes; sem migração de saves. Deploy Pages prepara e valida os assets Spatial, executa smoke no build real e mantém o gate da campanha. Publicação só confirmada após sucesso do workflow Pages. Rollback por novo commit que restaure a árvore anterior de main, e não force-push.

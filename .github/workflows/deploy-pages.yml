@@ -26,6 +26,7 @@ jobs:
       - run: npm ci
       - name: Tests and level check
         run: |
+          npm run test:spatial
           npm run test:save
           npm run test:input
           npm run test:levels
@@ -37,6 +38,7 @@ jobs:
           npm run check-levels
       - name: Process game assets
         run: |
+          npm run check:spatial-assets
           npm run assets
           node scripts/check-wardrobe-assets.mjs
           node scripts/check-cutscene-assets.mjs
@@ -44,6 +46,15 @@ jobs:
           node scripts/check-opal-alpha.mjs
       - name: Build game
         run: npm run build
+      - name: Spatial browser integration smoke
+        run: npm run test:spatial-play
+        timeout-minutes: 10
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prisma-spatial-pages-smoke
+          path: .debug/spatial-play
+          if-no-files-found: warn
       - name: Chapter II browser integration smoke
         run: npm run test:part2-play
       - uses: actions/upload-artifact@v4
@@ -55,6 +66,9 @@ jobs:
       - name: Check deployment artifacts
         run: |
           test -s dist/index.html
+          test -s dist/spatial.html
+          test -s dist/spatial-ready/w8_bg_far.png
+          test -s dist/spatial-ready/w12_boss_end_front.png
           test -s dist/assets/manifest.json
           test -d dist/assets
           grep -q 'src=' dist/index.html
