@@ -38,8 +38,8 @@ export function opalBasinGeometry(level){const g=new THREE.PlaneGeometry(300,300
 
 // Shared composition contract: monumental intermediate massifs, smaller near forms.
 export const LANDSCAPE_LAYERS=Object.freeze([
- Object.freeze({name:'bg_mid',radius:76,count:14,size:72,offset:0}),
- Object.freeze({name:'bg_near',radius:39,count:11,size:15,offset:.24})
+ Object.freeze({name:'bg_mid',radius:90,count:8,size:72,offset:0}),
+ Object.freeze({name:'bg_near',radius:42,count:8,size:15,offset:.24})
 ]);
 export function landscapePlacements(layers=LANDSCAPE_LAYERS){return layers.flatMap(({name,radius,count,size,offset})=>Array.from({length:count},(_,i)=>{const a=i*2*Math.PI/count+offset,r=radius+3*Math.sin(i*2.4);return {name,cell:i%6,x:Math.cos(a)*r,z:-10+Math.sin(a)*r,size:size*(.86+.18*Math.sin(i*1.7))};}));}
 // Anchor the base to the actual triangulated visible terrain.
@@ -84,10 +84,10 @@ export function mercuryPlatform(p,top,side,seed=0,bridge=false){
 }
 
 // Production terrain uses the gameplay footprint, not the old rectangular blockout.
-export function organicPlatform(p,top,side,seed=0,{water=null,grove=false}={}){
+export function organicPlatform(p,top,side,seed=0,{water=null,grove=false,theme=8}={}){
  const wet=water&&Math.abs(p[0]-water.x)<=(p[2]+water.w)/2&&Math.abs(p[1]-water.z)<=(p[3]+water.d)/2;
  const depth=wet?.8:p[4]+10.5,edge=surfaceContour(p).points;
  const m=grove?rootedGrove(p,top,side,seed):new THREE.Mesh();
  if(grove)m.geometry.dispose();
- m.geometry=glacierGeometry(p[2],p[3],depth,seed,!wet,edge);m.material=[top,side];m.position.set(p[0],p[4],p[1]);m.castShadow=true;m.receiveShadow=true;m.userData.organicContour=edge.length;return m;
+ m.geometry=glacierGeometry(p[2],p[3],depth,seed,!wet,edge);const pos=m.geometry.attributes.position,topCount=m.geometry.groups[0].count;for(let i=topCount;i<pos.count;i++){const y=pos.getY(i),f=Math.max(0,-y/depth),x=pos.getX(i),z=pos.getZ(i);let k=1;if(theme===9)k=1+.16*Math.sin(f*16+seed)*f;else if(theme===10)k=1+.18*Math.sin(Math.atan2(z,x)*5+seed)*f;else if(theme===11)k=1+.19*Math.cos(f*12)*f;else if(theme===12)k=1-.18*Math.sin(f*Math.PI);else if(theme===13)k=1+.22*f;else if(theme===14)k=1+.12*Math.cos(f*18)*f;pos.setXYZ(i,x*k,y,z*k);}pos.needsUpdate=true;m.geometry.computeVertexNormals();m.geometry.computeBoundingBox();m.material=[top,side];m.position.set(p[0],p[4],p[1]);m.castShadow=true;m.receiveShadow=true;m.userData.organicContour=edge.length;return m;
 }
