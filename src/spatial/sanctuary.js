@@ -12,7 +12,37 @@ const THEMES={
  14:{stone:0xc5bbd5,trim:0xf0deba,gem:0xd9c7ff,height:9.6,columns:12,style:'prism'}
 };
 export function sanctuaryProfile(w){return THEMES[w]||THEMES[8];}
+// Opal reference: broad ice plaza, triple rear arcade, suspended prism, side shrines, frozen cascades.
+export function buildOpalSanctuary(mesh,level,basin,side){
+ const p=level.platforms[0],floor=p[4],items=[],rock=new THREE.MeshStandardMaterial({map:side||null,color:side?0xffffff:0x9fbcdf,roughness:.65}),snow=new THREE.MeshStandardMaterial({color:0xe5efff,roughness:.8}),gold=new THREE.MeshStandardMaterial({color:0xd8ad65,metalness:.45,roughness:.35}),crystal=new THREE.MeshStandardMaterial({color:0xadaef4,emissive:0x625caa,emissiveIntensity:.2,roughness:.24,metalness:.15}),ice=new THREE.MeshStandardMaterial({color:0x9cddf7,emissive:0x2e7299,emissiveIntensity:.2,roughness:.3});
+ const make=(g,m,x,y,z,part)=>{const o=mesh(g,m,x,y,z);o.castShadow=false;o.receiveShadow=true;o.userData.part=part;items.push(o);return o;};
+ const foot=(x,z,r,top=floor)=>{const bottom=landscapeBase(basin,x,z)??-9,h=top-bottom;return make(skylineGeometry(r,h,Math.round(x*11+z*7)),rock,x,bottom+h/2,z,'opal-foundation');};
+ const gem=(x,y,z,r,h)=>{const o=make(new THREE.OctahedronGeometry(r),crystal,x,y,z,'opal-crystal');o.scale.y=h;return o;};
+ // Low snowy rim and faceted ledges follow the collision boundary without blocking movement.
+ const edge=surfaceContour(p).points;
+ for(let i=0;i<edge.length;i+=4){const [dx,dz]=edge[i],x=p[0]+dx*1.11,z=p[1]+dz*1.11;foot(x,z,1.6,floor-.15);const o=make(new THREE.SphereGeometry(1.45,12,6),snow,x,floor-.34,z,'opal-snow-rim');o.scale.set(1,.34,.8);if(dz<4||Math.abs(dx)>7){gem(x,floor+.34,z,.48,1.7);gem(x+.4,floor+.16,z-.3,.28,1.4);}}
+ const rear=p[1]-p[3]/2-2.8;
+ const arch=(cx,r,h)=>{for(const sign of [-1,1]){const x=cx+sign*r;foot(x,rear,1.45);make(new THREE.CylinderGeometry(.58,.78,h,10),rock,x,floor+h/2,rear,'opal-column');for(const y of [.18,h-.25])make(new THREE.CylinderGeometry(.87,.89,.35,12),gold,x,floor+y,rear,'opal-trim');}
+  const curve=new THREE.CatmullRomCurve3(Array.from({length:31},(_,i)=>{const a=Math.PI*i/30;return new THREE.Vector3(cx+Math.cos(a)*r,floor+h+Math.sin(a)*r*.95,rear);}));
+  make(new THREE.TubeGeometry(curve,44,.68,10,false),rock,0,0,0,'opal-arch');
+  make(new THREE.TubeGeometry(curve,44,.13,8,false),gold,0,0,.63,'opal-arch-trim');
+  make(new THREE.TubeGeometry(curve,44,.78,10,false),snow,0,.35,-.18,'opal-snow-arch');
+  for(let j=1;j<8;j++){const a=Math.PI*j/8,x=cx+Math.cos(a)*r,y=floor+h+Math.sin(a)*r*.95;const o=make(new THREE.ConeGeometry(.18+(j%3)*.07,.65+(j%3)*.42,5),ice,x,y-.50,rear+.62,'opal-icicle');o.rotation.z=Math.PI;}
+ };
+ arch(0,3.55,5.8);arch(-6.85,2.3,4.9);arch(6.85,2.3,4.9);
+ gem(0,floor+6.0,rear+.45,1.2,1.65);
+ for(const tilt of [-.27,.27]){const o=make(new THREE.TorusGeometry(2.05,.055,8,64),gold,0,floor+6.1,rear+.5,'opal-prism-orbit');o.rotation.x=Math.PI/2+tilt;}
+ // Frozen waterfalls and ledges behind each side arch, physically rooted into the surrounding basin.
+ for(const sign of [-1,1]){for(let j=0;j<3;j++){const x=sign*(10.5+j*2.3),z=rear+1.5+j*.4,h=3.5+j*1.1;foot(x,z,2.0,floor+h);const cap=make(new THREE.SphereGeometry(1.9,12,6),snow,x,floor+h,z,'opal-glacial-cap');cap.scale.y=.28;for(let k=0;k<3;k++)make(new THREE.CylinderGeometry(.23,.36,h+2,7),ice,x+(k-1)*.45,floor+h/2-1,z+1.4,'opal-frozen-fall');}
+  const x=sign*12.3,z=1.3;foot(x,z,2.3);for(const [r,y,h] of [[2.1,-.28,.42],[1.7,.08,.26],[1.25,.30,.19]])make(new THREE.CylinderGeometry(r,r,h,24),rock,x,floor+y,z,'opal-shrine-step');gem(x,floor+1.25,z,.69,1.9);const halo=make(new THREE.TorusGeometry(1.25,.065,8,40),gold,x,floor+1.45,z,'opal-shrine-orbit');halo.rotation.y=sign*.18;
+ }
+ // Foreground shrine is offset from the approach axis, leaving the player and combat visible.
+ const fx=-5.4,fz=p[1]+p[3]/2+2.0;foot(fx,fz,2);make(new THREE.CylinderGeometry(1.75,2.05,.45,24),rock,fx,floor-.16,fz,'opal-front-shrine');gem(fx,floor+.95,fz,.72,1.55);
+ for(const [x,y,z] of level.crystals){make(new THREE.CylinderGeometry(.95,1.15,.06,24),gold,x,y-.028,z,'opal-activation-plinth');const o=make(new THREE.RingGeometry(.92,1.08,48),ice,x,y+.022,z,'opal-activation-ring');o.rotation.x=-Math.PI/2;}
+ return items;
+}
 export function buildSanctuary(mesh,level,w,basin,side,deck){
+ if(w===8)return buildOpalSanctuary(mesh,level,basin,side);
  const p=level.platforms[0],theme=sanctuaryProfile(w),floor=p[4],{style,height,columns}=theme;
  const rock=new THREE.MeshStandardMaterial({color:theme.stone,map:side||null,roughness:.72}),trim=new THREE.MeshStandardMaterial({color:theme.trim,roughness:.38,metalness:['silver','forge'].includes(style)?.55:.18}),gem=new THREE.MeshStandardMaterial({color:theme.gem,roughness:.28,metalness:.12});
  const items=[],make=(g,m,x,y,z)=>{const o=mesh(g,m,x,y,z);o.castShadow=false;o.receiveShadow=true;items.push(o);return o;};
